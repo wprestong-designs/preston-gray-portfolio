@@ -25,7 +25,7 @@ import {
   useScroll,
   useTransform,
 } from 'motion/react'
-import { aboutOverlay, getProof } from '../data/projects.js'
+import { aboutOverlay, getProof, projects } from '../data/projects.js'
 import { useProofOverlay } from '../context/overlay-context.js'
 import ProofMedia from './ProofMedia.jsx'
 import Quote from './Quote.jsx'
@@ -65,16 +65,44 @@ const WIPE_ROTATION = ['diagonal', 'half-circle', 'quarter-round']
 /* How far (in vw) a wipe front sweeps back over the outgoing panel */
 const WIPE_BLEED_VW = 40
 
+/* B — the end-of-proof controls. The only new words the merged end panel
+   needs; everything else on it is existing proof copy. */
+// DRAFT COPY — Preston to approve (rendered "Next proof — Ourco")
+const NEXT_PROOF_LABEL = 'Next proof'
+// DRAFT COPY — Preston to approve (reuses the Contact layer's own title)
+const CONTACT_PROMPT_LABEL = 'Start a job ticket'
+
+/* B — one end panel per proof. The data keeps its two closing panels
+   ('points' then 'end'; proof copy is frozen), but they RENDER as one:
+   the points ride into the end panel, which also carries the next proof
+   and the contact prompt. Proofs without an 'end' panel (About) pass
+   through untouched. */
+function storyPanels(proof) {
+  if (!proof.panels.some((p) => p.type === 'end')) return proof.panels
+  const pts = proof.panels.find((p) => p.type === 'points')
+  return proof.panels
+    .filter((p) => p.type !== 'points')
+    .map((p) =>
+      p.type === 'end' ? { ...p, points: pts?.points ?? [], label: pts?.label } : p,
+    )
+}
+
+/* Catalogue order, wrapping 06 → 01 */
+function nextProofOf(id) {
+  const i = projects.findIndex((p) => p.id === id)
+  return i === -1 ? null : projects[(i + 1) % projects.length]
+}
+
 /* Per-panel surface (P7): the statement keeps the DEEP FLOOD (the brand
    anchor); later panels cycle the project's REAL brand surfaces from
    projects.js palette (each an AA-verified bg/fg pair — see the palette
    block in index.css, incl. the single-fg-polarity wipe law). About has
    no palette → stays cream end to end. */
-function computeSurfaces(proof) {
+function computeSurfaces(proof, panels) {
   const steps = proof.palette?.surfaces
-  if (!steps?.length) return proof.panels.map(() => null)
+  if (!steps?.length) return panels.map(() => null)
   let k = 0
-  return proof.panels.map((panel, i) => {
+  return panels.map((panel, i) => {
     if (i === 0 || panel.type === 'statement') return null
     const step = steps[k % steps.length]
     const surface = {
@@ -256,7 +284,8 @@ export default function ProjectOverlay() {
   // (motion binds layoutId at mount — a flipped-on id never registers).
   const originLayoutId = originKey ? `proof-${originKey.replace(':', '-')}` : null
 
-  const panelCount = proof ? proof.panels.length : 1
+  const panels = useMemo(() => (proof ? storyPanels(proof) : []), [proof])
+  const panelCount = proof ? panels.length : 1
 
   const scrollerRef = useRef(null)
   const closeBtnRef = useRef(null)
@@ -266,7 +295,10 @@ export default function ProjectOverlay() {
   // U2: panel surfaces (bg ramp member + matrix fg + seam geometry).
   // Hook order: must precede the no-proof early return; declared before
   // the scroll handlers that colour the chrome from it.
-  const surfaces = useMemo(() => (proof ? computeSurfaces(proof) : []), [proof])
+  const surfaces = useMemo(
+    () => (proof ? computeSurfaces(proof, panels) : []),
+    [proof, panels],
+  )
   // The surface physically UNDER each piece of the floating chrome (label,
   // close). The active panel (45% visible / under viewport centre) is the
   // wrong surface to colour the chrome from — it sits at the top-left and
@@ -390,12 +422,16 @@ export default function ProjectOverlay() {
   // math stays MEASURED, not unit-counted (travel = track scrollWidth −
   // viewport; the active panel is whichever cell sits under the viewport
   // center) — so any future cell-width change keeps working.
-  const trackRef = useRef(null)
+  // B: the track is a STATE ref — after a next-proof hop the new track
+  // mounts only once the old one has exited (AnimatePresence mode="wait"),
+  // so a displayId-keyed effect measured the outgoing track and left the
+  // runway sized for the previous proof's panel count.
+  const [trackEl, setTrackEl] = useState(null)
   const [travel, setTravel] = useState(0)
   const cellOffsets = useRef([])
   useLayoutEffect(() => {
     if (!horizontal) return undefined
-    const track = trackRef.current
+    const track = trackEl
     if (!track) return undefined
     const measure = () => {
       setTravel(Math.max(0, track.scrollWidth - window.innerWidth))
@@ -406,7 +442,7 @@ export default function ProjectOverlay() {
     ro.observe(track)
     Array.from(track.children).forEach((c) => ro.observe(c))
     return () => ro.disconnect()
-  }, [horizontal, displayId])
+  }, [horizontal, trackEl])
 
   const { scrollYProgress } = useScroll({ container: scrollerRef })
   const trackX = useTransform(scrollYProgress, [0, 1], [0, -travel])
@@ -432,11 +468,13 @@ export default function ProjectOverlay() {
     }
   })
 
-  // Vertical stack: active panel via IntersectionObserver
+  // Vertical stack: active panel via IntersectionObserver. Keyed on the
+  // mounted stack element (state ref) for the same hop reason as trackEl.
+  const [stackEl, setStackEl] = useState(null)
   useEffect(() => {
     if (horizontal) return undefined
     const scroller = scrollerRef.current
-    if (!scroller) return undefined
+    if (!scroller || !stackEl) return undefined
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -447,9 +485,9 @@ export default function ProjectOverlay() {
       },
       { root: scroller, threshold: 0.45 },
     )
-    stackRefs.current.forEach((el) => el && observer.observe(el))
+    Array.from(stackEl.children).forEach((el) => observer.observe(el))
     return () => observer.disconnect()
-  }, [horizontal, displayId, panelCount])
+  }, [horizontal, stackEl])
 
   // Vertical stack: hit-test the chrome's midline against the panel rects
   // on scroll (rAF-throttled; a handful of rects per frame). Panels are
@@ -513,6 +551,16 @@ export default function ProjectOverlay() {
 
   useEffect(() => {
     if (scrollerRef.current) scrollerRef.current.scrollTop = 0
+  }, [displayId])
+
+  // B: a next-proof hop swaps the content under a still-open dialog; the
+  // control that was clicked leaves with the old proof, so focus lands on
+  // the dialog's close button (as on open) instead of falling to <body>.
+  const focusedIdRef = useRef(displayId)
+  useEffect(() => {
+    if (focusedIdRef.current === displayId) return
+    focusedIdRef.current = displayId
+    closeBtnRef.current?.focus()
   }, [displayId])
 
   if (!proof) return null
@@ -722,32 +770,119 @@ export default function ProjectOverlay() {
             </button>
           </section>
         )
-      case 'end':
-        // X2: quiet return panel — the ring is retired. Same close-morph
-        // as the X, same focus/scroll restoration. P7: the live site
-        // gets the display-size door here too.
+      case 'end': {
+        // B: ONE end panel — the job ticket that closes every proof. Left:
+        // the proof's sign-off (kicker, name, "What carried the proof"
+        // points as numbered line items, the live-site door when there is
+        // one). Right: the ticket — next proof (flooded in ITS pinned
+        // brand, so the next object is already in view), the contact
+        // prompt, and the quiet return. Prosource and the CRM have no
+        // liveUrl, so no live door renders for them (data-gated).
+        const next = nextProofOf(proof.id)
         return (
-          <section className="ov-panel ov-panel--end" key={`e-${i}`}>
-            {proof.liveUrl && (
+          <section
+            className="ov-panel ov-panel--fin"
+            key={`e-${i}`}
+            // the surface this panel sits on — the contact block inverts it
+            style={{ '--fin-bg': surfaces[i]?.bg ?? 'var(--ov)' }}
+          >
+            <div className="ov-fin__sheet">
+              <div className="ov-fin__head">
+                <p className="ov-mono">{`Proof ${proof.index} · ${proof.tag}`}</p>
+                {/* the cover's monument again, at sign-off scale — the
+                    back cover of the same object (same fit math) */}
+                <p className="ov-fin__name">
+                  <span className="sr-only">{proof.name}</span>
+                  {monLines.map((line) => (
+                    <span key={line} className="ov-fin__name-line" aria-hidden="true">
+                      {line}
+                    </span>
+                  ))}
+                </p>
+              </div>
+              <div className="ov-fin__story">
+                {panel.points.length > 0 && (
+                  <>
+                    <h3 className="ov-mono ov-fin__label">
+                      {panel.label ?? 'What carried the proof'}
+                    </h3>
+                    <ol className="ov-fin__points">
+                      {panel.points.map((point) => (
+                        <li key={point}>{point}</li>
+                      ))}
+                    </ol>
+                  </>
+                )}
+                {proof.liveUrl && (
+                  <a
+                    className="ov-fin__live"
+                    href={proof.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Visit the live site <span aria-hidden="true">&#8599;</span>
+                  </a>
+                )}
+              </div>
+            </div>
+            <div className="ov-fin__ticket">
+              {next && (
+                <a
+                  className="ov-fin__next"
+                  href={`/#proof-${next.id}`}
+                  aria-label={`${NEXT_PROOF_LABEL} — ${next.name}`}
+                  style={{ '--next-bg': next.color, '--next-fg': next.colorFg }}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    jumpTo(next.id)
+                  }}
+                >
+                  <span className="ov-fin__next-top">
+                    <span className="ov-fin__next-kicker">{NEXT_PROOF_LABEL}</span>
+                    <span className="ov-fin__next-index" aria-hidden="true">
+                      {next.index}
+                    </span>
+                  </span>
+                  <span className="ov-fin__next-foot">
+                    <span className="ov-fin__next-name">
+                      {next.name}&nbsp;<span aria-hidden="true">&rarr;</span>
+                    </span>
+                    <span className="ov-fin__next-tag" aria-hidden="true">
+                      {next.tag}
+                    </span>
+                  </span>
+                </a>
+              )}
+              {/* Contact: the overlay closes (its exit plays above the
+                  layer) and the job ticket opens; OverlayProvider hands
+                  focus to the ticket once the overlay has gone. */}
               <a
-                className="ov-next ov-next--live"
-                href={proof.liveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                className="ov-fin__row ov-fin__row--contact"
+                href="/#contact"
+                onClick={(e) => {
+                  e.preventDefault()
+                  setContactOpen(true)
+                  close()
+                }}
               >
-                Visit the live site <span aria-hidden="true">&#8599;</span>
+                {CONTACT_PROMPT_LABEL}&nbsp;<span aria-hidden="true">&rarr;</span>
               </a>
-            )}
-            <button type="button" className="ov-return" onClick={close}>
-              <span aria-hidden="true">&larr;&nbsp;</span>Return to the catalog
-            </button>
-            {proof.id === 'fieldintel' && (
-              <button type="button" className="ov-about-link" onClick={() => jumpTo('about')}>
-                About Preston <span aria-hidden="true">&rarr;</span>
+              <button type="button" className="ov-fin__row ov-fin__row--return" onClick={close}>
+                <span aria-hidden="true">&larr;&nbsp;</span>Return to the catalog
               </button>
-            )}
+              {proof.id === 'fieldintel' && (
+                <button
+                  type="button"
+                  className="ov-fin__row ov-fin__row--return"
+                  onClick={() => jumpTo('about')}
+                >
+                  About Preston&nbsp;<span aria-hidden="true">&rarr;</span>
+                </button>
+              )}
+            </div>
           </section>
         )
+      }
       default:
         return null
     }
@@ -868,11 +1003,11 @@ export default function ProjectOverlay() {
                 >
                   <div className="overlay__sticky">
                     <motion.div
-                      ref={trackRef}
+                      ref={setTrackEl}
                       className="overlay__track"
                       style={{ x: trackX }}
                     >
-                      {proof.panels.map((panel, i) => (
+                      {panels.map((panel, i) => (
                         <div
                           className="overlay__cell"
                           key={`${panel.type}-${i}`}
@@ -905,10 +1040,10 @@ export default function ProjectOverlay() {
                   </div>
                 </div>
               ) : (
-                <div className="overlay__stack">
+                <div className="overlay__stack" ref={setStackEl}>
                   {/* U2 fallback: touch + reduced-motion stacks take the
                       SOLID surface blocks — no wipes, per spec */}
-                  {proof.panels.map((panel, i) => (
+                  {panels.map((panel, i) => (
                     <div
                       key={`${panel.type}-${i}`}
                       data-panel={i}
