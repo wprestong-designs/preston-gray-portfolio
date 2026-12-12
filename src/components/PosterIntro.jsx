@@ -4,8 +4,8 @@
  * DOM poster. Owner-approved exception to the Framer-only motion rule: the
  * clip is a video; the handoff itself is a motion/react MICRO fade (0.2s).
  *
- * Contract with the clip: its frame IS the stage rectangle (same fit
- * transform as .comp__stage) and its last ~6 frames are a still of the
+ * Contract with the clip: its frame IS the stage rectangle plus CLIP_BLEED
+ * on every side (same fit transform as .comp__stage) and its last ~6 frames are a still of the
  * opening poster (registration × memphis), so a 0.2s cross-fade is the whole
  * handoff. The layer is an opaque paper cover over the stage wrapper; the
  * poster renders fully underneath it from the first paint (links in the DOM,
@@ -41,7 +41,7 @@ const FADE_S = 0.2 // MICRO content fade
 // Design px the clip extends past the stage on every side. The DOM poster
 // bleeds shapes up to 20px past the stage into the wrapper's gutters; a clip
 // rendered with that margin covers them too. 0 = the clip is exactly the stage.
-const CLIP_BLEED = 0
+const CLIP_BLEED = 20 // = the exported geometry's `bleed` (scripts/intro)
 
 export default function PosterIntro({ orientation, stage, fit, fitMeasured, skip, onDone }) {
   const videoRef = useRef(null)
