@@ -1,6 +1,6 @@
 /*
- * Constrained-random cycle engine (run-2 R2). Pure + seedable — the poster,
- * the harness coverage proof, and the Node unit test all import this. No React,
+ * Constrained-random cycle engine (run-2 R2). Pure + seedable — the poster and
+ * the harness coverage proof (scripts/visual-matrix.mjs) both import this. No React,
  * no DOM, no Math.random(): every draw comes from a seeded RNG so live (time-
  * seeded), harness (fixed-seed), and reduced-motion (static) runs are all
  * reproducible.
