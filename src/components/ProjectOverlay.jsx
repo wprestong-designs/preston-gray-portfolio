@@ -14,7 +14,7 @@
  * - role="dialog" aria-modal, page behind is inert, ESC + X close, focus
  *   returns to the origin via OverlayProvider.finalizeClose.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   AnimatePresence,
   animate,
@@ -414,6 +414,28 @@ export default function ProjectOverlay() {
     return () => controls.forEach((c) => c.stop())
   }, [closingId, displayId, flipFrom, monX, monY, monScale, monOpacity])
 
+  // Jump (next proof / About): the outgoing monument's exit drives these
+  // shared motion values to its exit target (opacity 0, or the FLIP
+  // origin), and the measured-FLIP effects above only run for the first
+  // proof. So when a jumped-to monument mounts, reset the transform and
+  // fade it in place — otherwise the new cover title stays invisible.
+  const jumpedRef = useRef(false)
+  useEffect(() => {
+    if (displayId !== initialOpenId) jumpedRef.current = true
+  }, [displayId, initialOpenId])
+  const setMonumentEl = useCallback(
+    (el) => {
+      monumentRef.current = el
+      if (!el || !jumpedRef.current) return
+      monX.jump(0)
+      monY.jump(0)
+      monScale.jump(1)
+      monOpacity.jump(0)
+      animate(monOpacity, 1, { duration: reducedMotion ? 0 : 0.25 })
+    },
+    [monX, monY, monScale, monOpacity, reducedMotion],
+  )
+
   // Phase A: the origin-rect measurement + collapse proxy are retired — the
   // shared element's morph-source is visible now, so the layout handoff owns a
   // VISIBLE close (open played backward). No explicit exit rect needed.
@@ -581,7 +603,7 @@ export default function ProjectOverlay() {
                 pre-paint, then animated to identity — see the FLIP block
                 above for why props can't do this here). */}
             <motion.h2
-              ref={monumentRef}
+              ref={setMonumentEl}
               className={`ov-monument misregister${Array.isArray(proof.monument) ? ' ov-monument--multi' : ''}`}
               aria-label={proof.name}
               style={{
