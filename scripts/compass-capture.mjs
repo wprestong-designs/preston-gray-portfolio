@@ -64,8 +64,9 @@ const SHOTS = [
       await page.evaluate(() => document.activeElement?.blur())
     } },
   // Analytics on a phone (manager): More → Analytics. The app-bar title is too long
-  // for the badge here, so it sits just above the tab bar instead.
-  { name: 'crm-analytics-mobile', user: 'manager', vp: 'mobile', go: 'Home', kind: 'still', webp: true, badge: 'bottom',
+  // for the badge here, so it runs as a full-width strip under the app bar, in the
+  // empty gap above the page's first row (covers no text at the top of the page).
+  { name: 'crm-analytics-mobile', user: 'manager', vp: 'mobile', go: 'Home', kind: 'still', webp: true, badge: 'strip',
     prep: async (page) => {
       await page.getByRole('button', { name: /^More$/ }).first().click({ timeout: 5000 })
       await page.waitForTimeout(600)
@@ -136,7 +137,8 @@ const BADGE_CSS = `
     pointer-events: none; white-space: nowrap;
   }
   @media (max-width: 600px) { #pg-demo-badge { top: 13px; left: 106px; transform: none; font-size: 9px; padding: 5px 6px; } }
-  @media (max-width: 600px) { #pg-demo-badge.pg-bottom { top: auto; bottom: 66px; left: 50%; transform: translateX(-50%); font-size: 11px; padding: 6px 9px; } }
+  /* strip: a slim full-width band right under the app bar, in the empty gap above the page */
+  @media (max-width: 600px) { #pg-demo-badge.pg-strip { top: 48px; left: 0; right: 0; transform: none; text-align: center; font-size: 10px; padding: 3px 0; border-width: 2px 0; } }
   * { caret-color: transparent !important; }
 `
 
@@ -177,13 +179,13 @@ async function open(browser, shot) {
   if (shot.prep) await shot.prep(page)
   await page.waitForLoadState('networkidle')
   await page.addStyleTag({ content: BADGE_CSS })
-  await page.evaluate((bottom) => {
+  await page.evaluate((strip) => {
     const b = document.createElement('div')
     b.id = 'pg-demo-badge'
-    if (bottom) b.className = 'pg-bottom'
+    if (strip) b.className = 'pg-strip'
     b.textContent = 'DEMO · SAMPLE DATA'
     document.body.appendChild(b)
-  }, shot.badge === 'bottom')
+  }, shot.badge === 'strip')
   await page.waitForTimeout(1500)
   return { ctx, page }
 }
