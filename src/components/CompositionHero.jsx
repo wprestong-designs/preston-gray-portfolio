@@ -471,7 +471,7 @@ function ComposerView({ cast }) {
 /* ------------------------------------------------------------------
    The live composition
 ------------------------------------------------------------------- */
-export default function CompositionHero({ poster = false }) {
+export default function CompositionHero({ poster = false, stopped = false, onInteract }) {
   const cast = useCast()
   const reducedMotion = useReducedMotion()
   const { flood, clearFlood } = useFloodColor()
@@ -600,7 +600,12 @@ export default function CompositionHero({ poster = false }) {
     return () => document.removeEventListener('visibilitychange', onVisibility)
   }, [])
   useEffect(() => {
-    if (composer || staticLayout || paused || overlayOpen || harness || tabHidden) return undefined
+    // `stopped` is the visitor's own pause control (WCAG 2.2.2, Poster.jsx):
+    // it holds the cycle until they press play, independent of the
+    // hover/focus/overlay pauses above.
+    if (composer || staticLayout || stopped || paused || overlayOpen || harness || tabHidden) {
+      return undefined
+    }
     const t = setInterval(() => {
       // R2 constrained-random walk: the next state is a legal neighbour of the
       // current one (arrangement differs, min-motion enforced), excluding the
@@ -616,7 +621,7 @@ export default function CompositionHero({ poster = false }) {
       setPosterTheme(engine.current.themeBag.next())
     }, CYCLE_MS)
     return () => clearInterval(t)
-  }, [composer, staticLayout, paused, overlayOpen, harness, tabHidden])
+  }, [composer, staticLayout, stopped, paused, overlayOpen, harness, tabHidden])
 
   // Grammar check while art-directing + cycle-motion validator (dev warn if
   // any adjacent pair fails the §5 minimum-motion threshold).
@@ -690,6 +695,7 @@ export default function CompositionHero({ poster = false }) {
   // Entering always TAKES the hover, replacing any previous shape's claim
   // — shared by pointer-enter and keyboard focus so the two can't stack.
   const enterShape = (shape) => {
+    onInteract?.()
     clearTimeout(resumeTimer.current)
     hoveredRef.current = shape.id
     setPaused(true)
@@ -723,6 +729,7 @@ export default function CompositionHero({ poster = false }) {
   }
 
   const arm = (shape) => {
+    onInteract?.()
     clearTimeout(armTimer.current)
     clearTimeout(resumeTimer.current)
     armedRef.current = shape.id
@@ -759,6 +766,13 @@ export default function CompositionHero({ poster = false }) {
     ) {
       return
     }
+    openShape(shape, e.currentTarget)
+  }
+
+  // Shared open path — the shape's own click and the armed label's open
+  // affordance (touch) both land here; originEl is the shape anchor.
+  const openShape = (shape, originEl) => {
+    onInteract?.()
     // Opening: clear the armed preview without scheduling a resume — the
     // overlay's own open state pauses the cycle from here.
     clearTimeout(armTimer.current)
@@ -774,41 +788,61 @@ export default function CompositionHero({ poster = false }) {
       else clearFlood()
     }
     clearTimeout(resumeTimer.current)
-    open(shape.overlayId, `shape:${shape.overlayId}`, e.currentTarget)
+    open(shape.overlayId, `shape:${shape.overlayId}`, originEl)
   }
 
   // Tapping empty stage disarms (coarse pointers only)
   const framePointerUp = (e) => {
     if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return
-    if (e.target.closest('.comp-shape')) return
+    if (e.target.closest('.comp-shape, .comp-label')) return
     disarm()
   }
 
   // Dim keys off the VALIDATED hovered shape, so siblings can only dim
   // while a shape is actually rendering at full strength.
   const hoveredShape = hoveredId ? cast.find((s) => s.id === hoveredId) ?? null : null
-  const hoveredLayout = hoveredShape ? layout[hoveredShape.id] : null
+  // Phase 2: an ARMED shape (touch, tap 1) shows the same mono label desktop
+  // hover shows, plus an open affordance — the label becomes a tappable
+  // plate with an ink arrow cell. Hover wins if a hybrid device holds both.
+  const armedShape = armedId ? cast.find((s) => s.id === armedId) ?? null : null
+  const labelShape = hoveredShape ?? armedShape
+  const labelArmed = hoveredShape === null && armedShape !== null
+  const labelLayout = labelShape ? layout[labelShape.id] : null
 
-  // Edge-aware label placement (F2): prefer right of the shape, flip left
+  // The over-layer shares the stage's fit scale, so a 13px label rendered
+  // at ~8px on phones. lk counter-scales it (never below design size) —
+  // the label reads at a true 13px everywhere and its tap cell at 44px.
+  const lk = Math.max(1, 1 / (fit.scale || 1))
+  const PAD = 8
+  // Mono advance ≈ 0.6em + 0.1em tracking; plate padding + keyline on top.
+  const labelTextW = labelShape ? labelShape.label.length * 13 * 0.7 * lk : 0
+  const LABEL_W = labelTextW + 22 * lk + (labelArmed ? 44 * lk : 0)
+  const LABEL_H = (labelArmed ? 44 : 32) * lk
+  const clampX = (x) => Math.max(PAD, Math.min(x, stage.w - LABEL_W - PAD))
+  const clampY = (y) => Math.max(PAD, Math.min(y, stage.h - LABEL_H - PAD))
+
+  // Hover — edge-aware placement (F2): prefer right of the shape, flip left
   // when cramped, and hard-clamp inside the stage on both axes so no
   // label is ever clipped — including for bleeding shapes.
-  const LABEL_W = 280
-  const LABEL_H = 44
-  const PAD = 8
+  // Armed — the plate sits ON the shape (its visible top-left), so the
+  // open affordance reads as part of the armed object.
   let labelX = 0
   let labelY = 0
   let labelFlips = false
-  if (hoveredLayout) {
-    labelX = hoveredLayout.x + hoveredLayout.w + 16
+  if (labelLayout && labelArmed) {
+    labelX = clampX(Math.max(labelLayout.x, 0) + 16 * lk)
+    labelY = clampY(Math.max(labelLayout.y, 0) + 16 * lk)
+  } else if (labelLayout) {
+    labelX = labelLayout.x + labelLayout.w + 16
     if (labelX + LABEL_W > stage.w - PAD) {
       labelFlips = true
-      labelX = hoveredLayout.x - 16
+      labelX = labelLayout.x - 16
       if (labelX - LABEL_W < PAD) {
         labelFlips = false
-        labelX = Math.max(PAD, Math.min(hoveredLayout.x + hoveredLayout.w + 16, stage.w - LABEL_W - PAD))
+        labelX = clampX(labelLayout.x + labelLayout.w + 16)
       }
     }
-    labelY = Math.max(PAD, Math.min(hoveredLayout.y + 8, stage.h - LABEL_H - PAD))
+    labelY = clampY(labelLayout.y + 8)
   }
 
   return (
@@ -1116,23 +1150,44 @@ export default function CompositionHero({ poster = false }) {
               labels, the two-labels-at-once failure in the screenshot.
               Enter/exit fades only run at the edges of a hover session. */}
           <AnimatePresence>
-            {hoveredShape && (
+            {labelShape && (
               <motion.div
                 key="hover-label"
-                className={`comp-label${labelFlips ? ' comp-label--flip' : ''}`}
-                style={{ left: labelX, top: labelY }}
+                className={`comp-label${labelFlips ? ' comp-label--flip' : ''}${labelArmed ? ' comp-label--armed' : ''}`}
+                style={{ left: labelX, top: labelY, '--lk': lk }}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }}
+                // Armed only: the plate is the open affordance (touch). The
+                // over-layer stays aria-hidden — AT and keyboards open on
+                // the shape link's first activation and never arm.
+                onClick={
+                  labelArmed
+                    ? () =>
+                        openShape(
+                          armedShape,
+                          document.querySelector(`.comp-shape[data-shape="${armedShape.id}"]`),
+                        )
+                    : undefined
+                }
               >
-                <span className="comp-label__text">{hoveredShape.label}</span>
-                <motion.i
-                  className="comp-label__rule"
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: 1 }}
-                  transition={{ duration: reducedMotion ? 0 : MICRO_FADE_S, ease: 'easeOut' }}
-                />
+                <span className="comp-label__body">
+                  <span className="comp-label__text">{labelShape.label}</span>
+                  <motion.i
+                    className="comp-label__rule"
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: 1 }}
+                    transition={{ duration: reducedMotion ? 0 : MICRO_FADE_S, ease: 'easeOut' }}
+                  />
+                </span>
+                {labelArmed && (
+                  <span className="comp-label__open">
+                    <svg viewBox="0 0 20 20" focusable="false">
+                      <path d="M3 10h13M11 5l5 5-5 5" />
+                    </svg>
+                  </span>
+                )}
               </motion.div>
             )}
           </AnimatePresence>

@@ -759,10 +759,51 @@
      OPAQUE paper plate + ink keyline + ink text in CONSTANT chrome tokens, so
      the mono proof-indicator reads over ANY ground it lands on — shape fills,
      the white paper ground, or dark states. */
-  padding: 4px 8px;
+  /* --lk (set inline) counter-scales the stage's fit so the plate reads
+     at its true size on phones; 1 at desktop sizes. */
+  padding: calc(4px * var(--lk, 1)) calc(8px * var(--lk, 1));
   background: var(--chrome-paper);
-  border: 2px solid var(--chrome-ink);
+  border: calc(2px * var(--lk, 1)) solid var(--chrome-ink);
   border-radius: 0;
+}
+
+.comp-label__body {
+  display: block;
+}
+
+/* Armed (touch, tap 1): the plate is the open affordance — the label
+   plus an ink arrow cell, the whole plate a ≥44px tap target */
+.comp-label--armed {
+  display: flex;
+  align-items: stretch;
+  min-height: calc(44px * var(--lk, 1));
+  padding: 0;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.comp-label--armed .comp-label__body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 calc(8px * var(--lk, 1));
+}
+
+.comp-label__open {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: calc(44px * var(--lk, 1));
+  background: var(--chrome-ink);
+}
+
+.comp-label__open svg {
+  width: calc(20px * var(--lk, 1));
+  height: calc(20px * var(--lk, 1));
+  fill: none;
+  stroke: var(--chrome-paper);
+  stroke-width: 2;
+  stroke-linecap: square;
 }
 
 .comp-label--flip {
@@ -771,7 +812,7 @@
 
 .comp-label__text {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: calc(13px * var(--lk, 1));
   font-weight: 700;
   letter-spacing: 0.1em;
   color: var(--chrome-ink);
@@ -779,8 +820,8 @@
 
 .comp-label__rule {
   display: block;
-  height: 2px;
-  margin-top: 4px;
+  height: calc(2px * var(--lk, 1));
+  margin-top: calc(4px * var(--lk, 1));
   background: var(--chrome-ink);
   transform-origin: left;
 }
