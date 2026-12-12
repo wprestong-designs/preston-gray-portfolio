@@ -1,27 +1,26 @@
 /*
  * VISUAL MATRIX HARNESS (run-2 R0) — the permanent motion/geometry verifier.
  *
- * Screenshots EVERY geometry state × EVERY palette (the 8 data-themes = the
- * 64-color system), both orientations, from the real poster, plus mid-
- * transition frames and an analytic contrast-vs-ground audit. Output is a
+ * Screenshots the live poster in every layout, palette and orientation.
+ * Includes transition frames and a separate site-wide palette audit. Output is a
  * state×theme contact grid (index.html) + individual PNGs + audit.json.
  *
  * Needs the DEV server (the ?harness=1 control surface is stripped from prod).
  *   npm run dev -- --port 5199 --strictPort &
  *   BASE_URL=http://localhost:5199 node scripts/visual-matrix.mjs
- *   # PASS=M|T|C subset (default MTC). SEED=n deterministic. OUT=/abs override.
+ *   # PASS=M|T|C|V subset (default MTCV). SEED=n deterministic. OUT=/abs override.
  *
  * Passes:
  *   M  matrix     — live poster, every state × theme × orientation
- *   T  transitions— triangle-boundary morph frames (morph-untouched check)
+ *   T  transitions— sphere, release and handoff checks
  *   C  contrast   — analytic fill-vs-ground ratio for every theme×family×step
  */
 import { chromium } from 'playwright'
 import { mkdir, writeFile, rm } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { buildTransitionGraph } from '../src/components/composition-geometry.js'
-import { walkCoverage, bagCoverage, THEMES as ENGINE_THEMES } from '../src/components/composition-random.js'
+import { buildTransitionGraph, contrastRatio, GROUND_CONTRAST_FLOOR, POSTER_STATES as STATES } from '../src/components/composition-geometry.js'
+import { walkCoverage, bagCoverage, THEMES, SITE_THEMES } from '../src/components/composition-random.js'
 
 const BASE = process.env.BASE_URL || 'http://localhost:5173'
 const PASSES = (process.env.PASS || 'MTCV').toUpperCase()
@@ -29,16 +28,6 @@ const SEED = Number(process.env.SEED || 1) // deterministic transition-theme pic
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const OUT = process.env.OUT || join(ROOT, 'scratchpad', 'visual-matrix')
 
-const STATES = [
-  'registration', 'circles', 'columns', 'pillrhythm', 'quarters',
-  'swatches', 'tiles', 'pinwheel',
-  'blocks', 'proofstrips', 'vortex', 'burst', 'arch',
-]
-// the palette axis = the 8 data-themes (the 64-color system)
-const THEMES = [
-  'memphis', 'cartoon', 'windbreaker', 'techlab',
-  'foodcourt', 'lisafrank', 'arcade', 'splash',
-]
 const FAMILIES = ['green', 'orange', 'sage', 'sky', 'red', 'purple']
 const STEPS = ['tint', 'soft', 'vivid', 'deep']
 const ORIENTS = {
@@ -70,6 +59,17 @@ async function passM(page) {
       for (const theme of THEMES) {
         await setTheme(page, theme)
         await sleep(150)
+        if (state === 'registration' && orient === 'landscape') {
+          const colors = await page.locator('a.comp-shape').evaluateAll((links) =>
+            links.map((link) => getComputedStyle(link).backgroundColor))
+          if (new Set(colors).size !== 6) throw Error(`Missing or duplicate ink in ${theme}`)
+          for (const color of colors) {
+            const rgb = color.match(/[\d.]+/g).map(Number)
+            if (contrastRatio(rgb, [255, 255, 255]) < GROUND_CONTRAST_FLOOR) {
+              throw Error(`Low contrast on the white poster in ${theme}: ${color}`)
+            }
+          }
+        }
         await comp.screenshot({ path: join(OUT, 'matrix', `${orient}__${theme}__${state}.png`) })
       }
       process.stdout.write(`  M ${orient} ${state}\n`)
@@ -78,33 +78,67 @@ async function passM(page) {
 }
 
 async function passT(page) {
-  // Morph continuity across representative edges (incl. the new T states),
-  // sampled through the ~1s tween. No clip-path — every morph is border-radius
-  // + rotate, so this doubles as a blank-frame check at the edges.
+  // Sample each phase on real links and verify the very first flat frame.
   await mkdir(join(OUT, 'trans'), { recursive: true })
-  const SAMPLES = [120, 320, 560, 850]
+  const SAMPLES = [250, 560, 735, 885, 1120]
   const pairs = [
     ['circles', 'blocks'], ['blocks', 'burst'], ['burst', 'vortex'],
     ['vortex', 'arch'], ['arch', 'proofstrips'], ['proofstrips', 'circles'],
     ['quarters', 'vortex'], ['swatches', 'blocks'],
+    ['registration', 'bloom'], ['bloom', 'slant'], ['pinwheel', 'columns'],
   ]
   const rand = rng(SEED)
   for (const orient of ['landscape', 'portrait']) {
     await page.setViewportSize(ORIENTS[orient])
     await page.goto(`${BASE}/?harness=1`, { waitUntil: 'networkidle' })
     await page.waitForFunction(() => Boolean(window.__comp))
-    const theme = THEMES[Math.floor(rand() * THEMES.length)]
-    await setTheme(page, theme)
+
     const comp = await page.$('.comp')
     for (const [a, b] of pairs) {
-      await page.evaluate(([A]) => window.__comp.setState(A), [a])
-      await sleep(1300)
-      await page.evaluate(([B]) => window.__comp.setState(B), [b])
+      await page.evaluate((name) => window.__comp.setState(name), a)
+      await page.waitForFunction((s) =>
+        document.querySelector('.comp:not([data-turning])')?.dataset.state === s, a)
+      const theme = THEMES[Math.floor(rand() * THEMES.length)]
       const t0 = Date.now()
+      await page.evaluate(([name, ink]) => {
+        const el = document.querySelector('.comp')
+        // Check the first still frame. A later screenshot can miss a fade
+        // from transparent when CSS takes over from the SVG.
+        window.__compHandoff = null
+        const observer = new MutationObserver(() => {
+          if (el.hasAttribute('data-turning')) return
+          observer.disconnect()
+          const links = [...el.querySelectorAll('a.comp-shape')]
+          window.__compHandoff = links.length === 6 && links.every((link) => {
+            const style = getComputedStyle(link)
+            return style.backgroundColor.startsWith('rgb(') && style.opacity === '1'
+          })
+        })
+        observer.observe(el, { attributes: true, attributeFilter: ['data-turning'] })
+        window.__comp.setState(name, ink)
+      }, [b, theme])
       for (let s = 0; s < SAMPLES.length; s += 1) {
         const wait = SAMPLES[s] - (Date.now() - t0)
         if (wait > 0) await sleep(wait)
+        if (s === 1) {
+          // Project each slice's origin, not the corners of a rotated
+          // bounding rectangle. All six axes must meet at stage centre.
+          await page.waitForFunction(() => {
+            const faces = [...document.querySelectorAll('.comp-slice path[pointer-events]')]
+            const stage = document.querySelector('.comp__stage').getBoundingClientRect()
+            return faces.length === 6 && faces.every((face) => {
+              const { e, f } = face.getScreenCTM()
+              return face.getTotalLength() > 0 &&
+                Math.abs(e - stage.x - stage.width / 2) < 1 &&
+                Math.abs(f - stage.y - stage.height / 2) < 1
+            })
+          }, null, { timeout: 1000 })
+        }
         await comp.screenshot({ path: join(OUT, 'trans', `${orient}__${theme}__${a}-${b}__f${s}.png`) })
+      }
+      await page.waitForFunction(() => window.__compHandoff !== null, null, { timeout: 2000 })
+      if (!await page.evaluate(() => window.__compHandoff)) {
+        throw Error(`Transparent handoff at ${orient} ${a}->${b}`)
       }
       process.stdout.write(`  T ${orient} ${theme} ${a}->${b}\n`)
     }
@@ -112,8 +146,8 @@ async function passT(page) {
 }
 
 async function passC(page) {
-  // Analytic contrast-vs-ground: resolve every theme×family×step fill + the
-  // ground, compute WCAG ratio. This is the permanent paper-on-paper audit.
+  // Keep the site-wide ramp audit comparable. Pass M separately checks
+  // all live poster inks, including the two poster-only palettes, on white.
   await page.setViewportSize(ORIENTS.landscape)
   await page.goto(`${BASE}/?harness=1&state=registration`, { waitUntil: 'networkidle' })
   const rows = await page.evaluate(
@@ -170,7 +204,7 @@ async function passC(page) {
       probe.remove()
       return out
     },
-    { themes: THEMES, families: FAMILIES, steps: STEPS },
+    { themes: SITE_THEMES, families: FAMILIES, steps: STEPS },
   )
   const FLAG = 1.5 // below this a fill is near-indistinguishable from ground
   const fails = rows.filter((r) => r.ratio < FLAG).sort((a, b) => a.ratio - b.ratio)
@@ -187,7 +221,7 @@ async function passV() {
   const graph = buildTransitionGraph()
   const STEPS = 900
   const walk = walkCoverage(graph, SEED, STEPS)
-  const bag = bagCoverage(ENGINE_THEMES, SEED, STEPS)
+  const bag = bagCoverage(THEMES, SEED, STEPS)
   const walkVals = Object.values(walk)
   const bagVals = Object.values(bag)
   const report = {

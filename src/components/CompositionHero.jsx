@@ -3,23 +3,11 @@
  *
  * The proof shapes (plus non-interactive ornaments) on a fixed design
  * canvas per orientation, walking the named states in LAYOUTS
- * (composition-geometry.js) by a seeded, constrained-random walk: 3s per
- * state (CYCLE_MS), the AMBIENT spring {stiffness:50, damping:17} (MORPH,
- * ≈1s settle), 45ms ripple stagger (STAGGER_MS), and an 8-theme palette
- * re-ink coupled to each morph. Shapes are links; hover/focus pauses the
- * cycle, dims siblings, sets a mono label, and drives the shared flood
- * context. The cycle also pauses while an overlay is open or the tab is
- * hidden.
- *
- * Geometry notes:
- * - The canvas renders at a fixed 1200×600 and is scaled to fit its wrapper
- *   (aspect-ratio 2/1), so the composition resizes as one piece — no CLS.
- * - x/y/rotate animate as transforms. width/height/border-radius animate
- *   directly — the accepted Appendix A fallback (non-uniform scale distorts
- *   the radius language unacceptably; the hero is a fixed-size layer either
- *   way).
- * - Radii are normalized to 4-value px strings in every state so framer can
- *   tween them (mixed %/px strings don't interpolate).
+ * (composition-geometry.js) by a seeded, constrained-random walk. The
+ * six links fold into one rotating sphere, re-ink and fan out on a single
+ * Motion clock. The DOM poster holds each result for three seconds.
+ * A link's projected SVG only exists during the flight. Hover, keyboard,
+ * touch and the proof handoff all use the original anchor.
  *
  * Fallbacks (built here, not later):
  * - prefers-reduced-motion: static Registration; hover/focus still dims
@@ -29,7 +17,9 @@
  * - ?compose=1: static composer view of every state, shape ids labeled.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { animate, AnimatePresence, motion, motionValue, useReducedMotion } from 'motion/react'
+import SphereSlice from './SphereSlice.jsx'
+import { TURN_SECONDS } from './sphere-geometry.js'
 import PosterIntro from './PosterIntro.jsx'
 import { projects } from '../data/projects.js'
 import {
@@ -46,13 +36,10 @@ import {
   FIDELITY_STATES,
   HOVER_R,
   LAYOUTS,
-  MORPH,
   ORIENTATION_QUERY,
   ORNAMENT_IDS,
   STAGES,
-  STAGGER_MS,
-  STAGGER_ORDER,
-  STATE_ORDER,
+  POSTER_STATES,
   Z,
   buildFidelityLayout,
   buildTransitionGraph,
@@ -67,11 +54,7 @@ import {
 } from './composition-geometry.js'
 
 /* --- Poster tuning knobs (art-direct by feel) ------------------------- */
-/* D0 pacing: 3000ms per state against the ≈1s MORPH settle keeps
-   dwell:motion ≈ 2:1 (2s at rest, 1s in motion). Retune BOTH knobs
-   together — the ratio is the design. Guardrail: never chase the
-   reference toward a literal 1s cycle. */
-const CYCLE_MS = 3000
+const CYCLE_MS = 3000 // time at rest, measured from the end of the turn
 const HOVER_MORPH = { type: 'spring', stiffness: 300, damping: 24 } // hover radius/scale
 /* MICRO register (CLAUDE.md motion scale): the 0.25s ink-in/fade timing
    for state-texture fades (strip hatching, crop marks) and the hover
@@ -102,13 +85,7 @@ const DIM_FILTER = 'saturate(0.55) brightness(1.05)'
 const AT_REST_MODE = 'none'
 const TYPE_MODES = ['none', 'anchor', 'all']
 const TYPE_REVEAL_MS = 250
-/* U0b: at-rest type hides while the composition is mid-morph (huge type
-   smears into a white gash otherwise). Fade out/in duration, and how long
-   after a layout change the comp counts as morphing — sized to outlast
-   the MORPH spring plus the full ripple stagger (D0: ≈1.05s settle +
-   8×45ms stagger → 1500). */
 const TYPE_MORPH_FADE_MS = 150
-const TYPE_SETTLE_MS = 1500
 /* P1.6 (oneshot): decisive uppercase crops — best-effort art direction
    targeting 30–50% letterform mass visible per shape; every value stays
    composer-editable for Preston's pass. */
@@ -171,7 +148,7 @@ const HATCH_STATES = ['columns']
    color, so a scoped [data-theme] can't re-hue it. Role tokens ARE redefined in
    every [data-theme] block, so .comp[data-theme=X] re-hues these. The mapping
    mirrors index.css's display tier (green→lead, orange→pop-2, …) so memphis is
-   pixel-identical to before; the other 7 themes now actually appear. */
+   pixel-identical to before; the other themes now actually appear. */
 const POSTER_ROLE = {
   summit: '--lead',
   ourco: '--pop-2',
@@ -237,7 +214,7 @@ function Stage({ wrapRef, fit, stage, aspect = true, children, over = null }) {
 }
 
 /* ------------------------------------------------------------------
-   ?compose=1 — static art-direction view of all 13 states, with an
+   ?compose=1 — static art-direction view of all poster states, with an
    orientation toggle (also honors ?orient=portrait for deep links)
 ------------------------------------------------------------------- */
 function ComposerStage({ stateName, cast, orientation, typeMode, scrim, hatch, colorway, fitMode }) {
@@ -455,7 +432,7 @@ function ComposerView({ cast }) {
           ))}
         </div>
       </div>
-      {STATE_ORDER.map((name) => (
+      {POSTER_STATES.map((name) => (
         <ComposerStage
           key={name}
           stateName={name}
@@ -475,6 +452,15 @@ function ComposerView({ cast }) {
 /* ------------------------------------------------------------------
    The live composition
 ------------------------------------------------------------------- */
+function nextScene(scene, name, theme, clock) {
+  if (name === scene.name) return { ...scene, theme }
+  const direction = POSTER_STATES.indexOf(name) % 2 ? -1 : 1
+  return {
+    name, theme,
+    turn: { name: scene.name, theme: scene.theme, nextTheme: theme, direction, clock },
+  }
+}
+
 export default function CompositionHero({
   poster = false,
   stopped = false,
@@ -486,7 +472,7 @@ export default function CompositionHero({
   const cast = useCast()
   const reducedMotion = useReducedMotion()
   const { flood, clearFlood } = useFloodColor()
-  const { open, openId, closingId } = useProofOverlay()
+  const { open, openId, closingId, layerOpen, contactOpen } = useProofOverlay()
 
   const params = useMemo(() => new URLSearchParams(window.location.search), [])
   // Composer + A/B overrides are dev only (like ?tune / ?harness): production
@@ -507,18 +493,17 @@ export default function CompositionHero({
   // intro morph) for the state×palette matrix. Stripped from prod builds.
   const harness = import.meta.env.DEV && params.get('harness') === '1'
   const forcedState =
-    harness && STATE_ORDER.includes(params.get('state')) ? params.get('state') : null
+    harness && POSTER_STATES.includes(params.get('state')) ? params.get('state') : null
   const forcedTheme = harness && THEMES.includes(params.get('theme')) ? params.get('theme') : null
 
-  // R2 constrained-random engine (seedable, created once). Seed: harness &
-  // reduced-motion use a FIXED seed (reproducible); the live site seeds from
-  // time. The walk (geometry) and the palette shuffle-bag (8 themes) share one
-  // RNG and both advance ONLY at a geometry boundary — palette stays coupled.
+  // The layout walk and palette bag share one seed. Local previews can
+  // replay a sequence with ?seed=, while production always seeds from time.
   const engine = useRef(null)
   useEffect(() => {
     if (engine.current) return
     // Time seed lives in an effect (impure — not allowed during render).
-    const liveSeed = harness ? Number(params.get('seed')) || 1 : Date.now() >>> 0 || 1
+    const previewSeed = import.meta.env.DEV && Number(params.get('seed'))
+    const liveSeed = previewSeed || (harness ? 1 : Date.now() >>> 0 || 1)
     const rng = makeRng(reducedMotion ? 1 : liveSeed)
     engine.current = {
       walk: makeWalk(buildTransitionGraph(), rng, { start: 'registration' }),
@@ -541,18 +526,12 @@ export default function CompositionHero({
   // would otherwise surface over the cover).
   const [introHoverSkip, setIntroHoverSkip] = useState(false)
   const introActive = poster && intro
-  const [stateName, setStateName] = useState(forcedState ?? 'registration')
-  // stateRef mirrors stateName for the walk's successor selection (no side
-  // effects inside setState updaters).
-  const stateRef = useRef(forcedState ?? 'registration')
-  // R2: the palette axis is now the DATA-THEME (the 64-color system), scoped to
-  // the poster (data-theme on .comp — the rest of the page stays memphis). It
-  // advances via an 8-theme shuffle-bag COUPLED to the geometry morph — a shape
-  // re-inks only as it changes silhouette (staggered CSS transition), never at
-  // rest. Fills read the CANONICAL display tier, which resolves through the
-  // active theme's roles → no tint wash-out (the R1 paper-on-paper fix). Reduced
-  // motion / first paint pin memphis; ?theme= pins any (harness).
-  const [posterTheme, setPosterTheme] = useState(forcedTheme ?? 'memphis')
+  const [scene, setScene] = useState({
+    name: forcedState ?? 'registration',
+    theme: forcedTheme ?? 'memphis',
+    turn: null,
+  })
+  const { name: stateName, theme: posterTheme, turn } = scene
   // B1a: hover is SINGLE-OWNER, flood-context semantics. hoveredId is the
   // one source of truth for label, sibling dim, ink-in fill, and (when T1
   // lands) the type-reveal. The ref mirrors it for event-time ownership
@@ -589,25 +568,12 @@ export default function CompositionHero({
   // .comp so shapes re-hue through their role tokens (POSTER_ROLE).
   const displayTheme = staticLayout ? forcedTheme ?? 'memphis' : posterTheme
 
-  // U0b: at-rest letterforms hide while the comp is morphing. The flag
-  // drops in the same render the layout target changes (state cycle OR
-  // orientation flip — render-phase adjust) and restores TYPE_SETTLE_MS
-  // later via the effect below. Hover/arm reveals ignore it: those are
-  // deliberate, and the cycle pauses under them anyway.
-  const layoutKey = `${displayState}|${orientation}`
-  const [typeSettled, setTypeSettled] = useState(true)
-  const [lastLayoutKey, setLastLayoutKey] = useState(layoutKey)
-  if (lastLayoutKey !== layoutKey) {
-    setLastLayoutKey(layoutKey)
-    setTypeSettled(false)
-  }
-
   // Cycle: shuffled-without-repeat — any state except the current one.
   // Paused on hover/focus, and while any overlay/layer is open (R3);
   // resumes 1.5s after leave / on overlay close.
   // Phase A: the cycle stays paused through the CLOSE animation too (closingId),
   // so the origin shape holds still while the panel shrinks back into it.
-  const overlayOpen = openId !== null || closingId !== null
+  const overlayOpen = openId !== null || closingId !== null || layerOpen || contactOpen
   // Hidden tab: stop walking. Background timers kept advancing the state
   // while rAF (and so the morph) was suspended — wasted wake-ups, and the
   // poster resumed mid-jump on return. The cycle restarts on its normal
@@ -618,40 +584,34 @@ export default function CompositionHero({
     document.addEventListener('visibilitychange', onVisibility)
     return () => document.removeEventListener('visibilitychange', onVisibility)
   }, [])
+  // Finish on a complete, usable poster on any interruption. Removing the
+  // six SVGs reveals the already-positioned anchors in the same commit.
+  const held = composer || staticLayout || stopped || paused || overlayOpen || tabHidden || introActive
+  if (turn && (held || lastOrientation !== orientation)) {
+    setScene({ ...scene, turn: null })
+  }
+
   useEffect(() => {
-    // `stopped` is the visitor's own pause control (WCAG 2.2.2, Poster.jsx):
-    // it holds the cycle until they press play, independent of the
-    // hover/focus/overlay pauses above.
-    // The intro holds the cycle until its layer is gone; the first 3s
-    // dwell then starts from that moment.
-    if (
-      composer ||
-      staticLayout ||
-      stopped ||
-      paused ||
-      overlayOpen ||
-      harness ||
-      tabHidden ||
-      introActive
-    ) {
-      return undefined
-    }
-    const t = setInterval(() => {
-      // R2 constrained-random walk: the next state is a legal neighbour of the
-      // current one (arrangement differs, min-motion enforced), excluding the
-      // last 3 and weighted toward least-recently-seen. The palette advances via
-      // an independent 8-theme shuffle-bag IN THE SAME TICK, so the re-ink stays
-      // coupled to the geometry morph (a shape re-inks only as it changes
-      // silhouette). Both are seeded, so the choreography is reproducible. Every
-      // silhouette morphs via border-radius + rotate — no clip-path.
+    if (!turn) return undefined
+    const animation = animate(turn.clock, 1, {
+      duration: TURN_SECONDS,
+      ease: 'linear',
+      onComplete: () => setScene((s) => s.turn === turn ? { ...s, turn: null } : s),
+    })
+    return () => animation.stop()
+  }, [turn])
+
+  useEffect(() => {
+    if (held || harness || turn) return undefined
+    const timer = setTimeout(() => {
       if (!engine.current) return
-      const nxt = engine.current.walk.advance()
-      stateRef.current = nxt
-      setStateName(nxt)
-      setPosterTheme(engine.current.themeBag.next())
+      const name = engine.current.walk.advance()
+      const theme = engine.current.themeBag.next()
+      const clock = motionValue(0)
+      setScene((s) => nextScene(s, name, theme, clock))
     }, CYCLE_MS)
-    return () => clearInterval(t)
-  }, [composer, staticLayout, stopped, paused, overlayOpen, harness, tabHidden, introActive])
+    return () => clearTimeout(timer)
+  }, [held, harness, turn])
 
   // Grammar check while art-directing + cycle-motion validator (dev warn if
   // any adjacent pair fails the §5 minimum-motion threshold).
@@ -670,7 +630,8 @@ export default function CompositionHero({
       // ground — the constant WHITE (memphis --paper), since the poster keeps a
       // white ground regardless of theme. Flags any fill within the floor.
       const probe = document.createElement('div')
-      probe.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px'
+      probe.className = 'comp'
+      probe.style.cssText = 'transition-property:none;position:fixed;left:-9999px;top:-9999px;width:1px;height:1px'
       document.body.appendChild(probe)
       const read = (theme, cssVar) => {
         probe.dataset.theme = theme
@@ -684,14 +645,6 @@ export default function CompositionHero({
     }
   }, [composer])
 
-  // U0b settle timer — the async callback flips the flag back once the
-  // spring + stagger have landed
-  useEffect(() => {
-    if (typeSettled) return undefined
-    const t = setTimeout(() => setTypeSettled(true), TYPE_SETTLE_MS)
-    return () => clearTimeout(t)
-  }, [typeSettled])
-
   useEffect(
     () => () => {
       clearTimeout(resumeTimer.current)
@@ -700,26 +653,25 @@ export default function CompositionHero({
     [],
   )
 
-  // R0 harness control surface — dev only, torn down on unmount. Lets
-  // scripts/visual-matrix.mjs drive live transitions (setState → real
-  // framer morph) and clip arming without a page reload.
+  // The visual matrix drives the live turn without a reload (dev only).
   useEffect(() => {
     if (!harness) return undefined
     window.__comp = {
-      states: STATE_ORDER,
+      states: POSTER_STATES,
       themes: THEMES,
-      setState: (n) => {
-        stateRef.current = n
-        setStateName(n)
+      setState: (name, theme) => {
+        const clock = motionValue(0)
+        setScene((s) => nextScene(s, name, theme ?? s.theme, clock))
       },
-      setTheme: (t) => setPosterTheme(t),
-      getState: () => stateRef.current,
+      setTheme: (theme) => setScene((s) => ({ ...s, theme })),
+      getState: () => stateName,
     }
     return () => {
       delete window.__comp
     }
-  }, [harness])
+  }, [harness, stateName])
 
+  const arrivalDelay = turn ? TURN_SECONDS - MICRO_FADE_S : 0
   if (composer) return <ComposerView cast={cast} />
 
   // Entering always TAKES the hover, replacing any previous shape's claim
@@ -819,7 +771,10 @@ export default function CompositionHero({
       else clearFlood()
     }
     clearTimeout(resumeTimer.current)
-    open(shape.overlayId, `shape:${shape.overlayId}`, originEl)
+    setPaused(false)
+    // During the turn there is no stationary title to grow from. Fade
+    // the proof in place, but keep the actual link for focus restoration.
+    open(shape.overlayId, turn ? null : `shape:${shape.overlayId}`, originEl)
   }
 
   // Tapping empty stage disarms (coarse pointers only)
@@ -891,6 +846,7 @@ export default function CompositionHero({
       className={`comp${poster ? ' comp--poster' : ''}`}
       data-theme={displayTheme}
       data-state={displayState}
+      data-turning={turn ? true : undefined}
       aria-label="Project composition — each shape opens its proof"
     >
       {/* T2: taps that land outside every shape disarm */}
@@ -936,14 +892,7 @@ export default function CompositionHero({
           const isOpen = openId === shape.overlayId || closingId === shape.overlayId
           const showBrand = isActive || isOpen
           const isDimmed = hoveredShape !== null && !isHovered
-          // V1a: the settle gate now covers REVEALED type too — with
-          // at-rest letterforms off, hover/arm early in a state morph was
-          // the remaining smear path; the reveal simply waits out the tween.
-          const typeVisible =
-            (isActive || showsTypeAtRest(shape.id, typeMode)) && typeSettled
-          const staggerDelay = staticLayout
-            ? 0
-            : (STAGGER_ORDER.indexOf(shape.id) * STAGGER_MS) / 1000
+          const typeVisible = !turn && (isActive || showsTypeAtRest(shape.id, typeMode))
           // R3+R5: every shape is a live link on every input class —
           // proofs open their project overlay, about opens the About overlay.
           const Shape = motion.a
@@ -962,15 +911,11 @@ export default function CompositionHero({
                 // instant but still colour-truthful (spec §B). Idle → the
                 // themed role fill.
                 background: showBrand ? shape.brandColor : fill,
-                // G1: the cycle re-ink rides THIS shape's own morph — same
-                // stagger delay as its geometry, duration matched to the
-                // spring's main travel — so a repaint can never land on a
-                // resting shape ahead of its movement (the "second color
-                // mid-step" glitch, G0-measured). Arm/open ink-in stays snappy
-                // and undelayed, always beating an in-flight cycle repaint.
-                transition: showBrand
+                // Only brand previews fade. When the SVG hands back to the
+                // anchor, its themed fill must be opaque on the first frame.
+                transition: showBrand || (paused && !labelShape)
                   ? 'background-color 0.25s var(--ease)'
-                  : `background-color 0.5s var(--ease) ${staggerDelay}s`,
+                  : 'none',
                 border: shape.outline ?? undefined,
                 '--shape-color': shape.outline ? 'var(--ink)' : fill,
               }}
@@ -985,26 +930,24 @@ export default function CompositionHero({
                 // color-only under reduced motion.
                 borderRadius:
                   isHovered && !reducedMotion ? HOVER_R[shape.id] : l.r,
-                // Every silhouette morphs via border-radius + rotate — circles,
-                // pills, quarter-rounds, sharp blocks, diamonds (rotate), domes.
-                // No clip-path (its matched-vertex morph self-intersected).
                 scale: isHovered && !reducedMotion ? 1.04 : 1,
                 opacity: isDimmed && dimMode === 'opacity' ? DIM_OPACITY : 1,
                 filter: isDimmed && dimMode === 'filter' ? DIM_FILTER : 'saturate(1) brightness(1)',
               }}
               transition={{
-                ...MORPH,
-                delay: staggerDelay,
-                ...(isHovered ? { borderRadius: { ...HOVER_MORPH, delay: 0 } } : {}),
+                duration: 0,
+                borderRadius: paused && !reducedMotion ? HOVER_MORPH : { duration: 0 },
                 scale: { ...HOVER_MORPH, delay: 0 },
                 opacity: { duration: 0.25, delay: 0 },
                 filter: { duration: 0.25, delay: 0 },
               }}
-              // Pointer events with an explicit type check (R3): iOS tap
-              // synthesizes mouseenter, which would strand a sticky hover —
-              // only true mouse pointers drive the hover preview.
-              onPointerEnter={(e) => {
-                if (e.pointerType === 'mouse') enterShape(shape)
+              // Pointer-enter can be synthesized by a moving edge under
+              // a stationary mouse. Only intentional movement claims hover.
+              onPointerMove={(e) => {
+                if (!turn && e.pointerType === 'mouse' && hoveredRef.current !== shape.id) enterShape(shape)
+              }}
+              onPointerDown={(e) => {
+                if (turn) e.currentTarget.setPointerCapture(e.pointerId)
               }}
               onPointerLeave={(e) => {
                 if (e.pointerType === 'mouse') leaveShape(shape)
@@ -1021,6 +964,16 @@ export default function CompositionHero({
               }}
               onBlur={() => leaveShape(shape)}
             >
+              {turn && (
+                <SphereSlice
+                  turn={turn}
+                  stage={stage}
+                  index={cast.length - Z[shape.id]}
+                  source={LAYOUTS[turn.name][orientation][shape.id]}
+                  target={l}
+                  fill={fill}
+                />
+              )}
               {/* W1a: the overlay's morph SOURCE. The layoutId must not
                   live on the shape itself — layout projection re-measures
                   on every commit, and since the shape's geometry moves via
@@ -1040,8 +993,7 @@ export default function CompositionHero({
                   // Phase A: the shared element is now VISIBLE (brand ground +
                   // the shape's silhouette) while armed/opening, so open GROWS a
                   // rounded brand OBJECT whose radius relaxes into the panel;
-                  // transparent during the cycle (no brand leak, no visible
-                  // double-settle — the cycle is paused whenever this shows).
+                  // transparent when idle, hidden during the sphere turn.
                   // The layoutId handoff then reverses the grow FOR FREE on
                   // close (the separate collapse proxy is retired).
                   background: showBrand ? shape.brandColor : 'transparent',
@@ -1055,17 +1007,9 @@ export default function CompositionHero({
                 aria-hidden="true"
                 initial={false}
                 animate={{ opacity: HATCH_STATES.includes(displayState) ? 1 : 0 }}
-                // Rides this shape's own stagger so the stripes change WITH its
-                // silhouette (they used to land on the old shape before it
-                // moved); MICRO 0.25s per the motion scale.
-                transition={{ duration: reducedMotion ? 0 : MICRO_FADE_S, delay: staggerDelay }}
+                transition={{ duration: reducedMotion ? 0 : MICRO_FADE_S, delay: arrivalDelay }}
               />
-              {/* T1: baked letterform, clipped by the shape's own
-                  border-box (overflow:hidden survives the radius morphs —
-                  CSS clips to the animated rounded box every frame).
-                  Geometry tweens ride the same spring + stagger as the
-                  shape so the crop never lags its window. Reveal is fade +
-                  slight scale settle; reduced motion pins scale (fade only). */}
+              {/* The baked title is ready to reveal at the destination. */}
               {lf && (
                 <motion.span
                   className="comp-type"
@@ -1083,9 +1027,7 @@ export default function CompositionHero({
                     scale: typeVisible || reducedMotion ? 1 : 1.06,
                   }}
                   transition={{
-                    fontSize: { ...MORPH, delay: staggerDelay },
-                    x: { ...MORPH, delay: staggerDelay },
-                    y: { ...MORPH, delay: staggerDelay },
+                    duration: 0,
                     // Hover/arm reveal keeps the 250ms settle; at-rest
                     // morph-hide/show uses the quicker U0b fade
                     opacity: {
@@ -1121,45 +1063,25 @@ export default function CompositionHero({
           )
         })}
 
-        {/* F1 — ORNAMENTS: composition elements that are not project
-            doors (aria-hidden, non-interactive). They tween between
-            fidelity states that share them and fade at the edges of
-            their existence; fills are ink or paper(+ink outline), never
-            colorway-driven. */}
+        {/* Ornaments fade out at departure and rejoin the landing. */}
         {ORNAMENT_IDS.map((oid) => {
           const o = layout[oid]
-          const staggerDelay = staticLayout
-            ? 0
-            : (Math.max(0, STAGGER_ORDER.indexOf(oid)) * STAGGER_MS) / 1000
           return (
-            <AnimatePresence key={oid}>
+            <AnimatePresence key={oid} initial={false}>
               {o && (
                 <motion.div
+                  key={displayState}
                   className={`comp-ornament${o.fill === 'paper' ? ' comp-ornament--paper' : ''}`}
                   aria-hidden="true"
                   style={{ zIndex: Z[oid] }}
-                  // Enter IN PLACE: without starting geometry an entering
-                  // ornament spawned at the stage origin (0,0, zero size) and
-                  // flew across the shapes into position. It now starts at its
-                  // target box and only fades — "fade at the edges of their
-                  // existence", as specced.
-                  initial={{ opacity: 0, x: o?.x, y: o?.y, width: o?.w, height: o?.h, borderRadius: o?.r }}
+                  initial={{ opacity: 0 }}
                   exit={{ opacity: 0, transition: { duration: 0.2 } }}
                   animate={{
-                    opacity: 1,
-                    x: o.x,
-                    y: o.y,
-                    width: o.w,
-                    height: o.h,
-                    borderRadius: o.r,
+                    opacity: 1, x: o.x, y: o.y, width: o.w, height: o.h, borderRadius: o.r,
                   }}
                   transition={{
-                    ...MORPH,
-                    delay: staggerDelay,
-                    // Fade in on its own ripple slot (ornaments are last in
-                    // STAGGER_ORDER), so it arrives with the shapes around it
-                    // instead of standing alone over a still-moving composition.
-                    opacity: { duration: 0.2, delay: staggerDelay },
+                    duration: 0,
+                    opacity: { duration: 0.2, delay: arrivalDelay },
                   }}
                 >
                   {/* Ornaments carry the columns hatching too */}
@@ -1168,7 +1090,7 @@ export default function CompositionHero({
                     aria-hidden="true"
                     initial={false}
                     animate={{ opacity: HATCH_STATES.includes(displayState) ? 1 : 0 }}
-                    transition={{ duration: reducedMotion ? 0 : MICRO_FADE_S, delay: staggerDelay }}
+                    transition={{ duration: reducedMotion ? 0 : MICRO_FADE_S, delay: arrivalDelay }}
                   />
                 </motion.div>
               )}
@@ -1183,7 +1105,7 @@ export default function CompositionHero({
           aria-hidden="true"
           initial={false}
           animate={{ opacity: displayState === 'registration' ? 1 : 0 }}
-          transition={{ duration: reducedMotion ? 0 : MICRO_FADE_S }}
+          transition={{ duration: reducedMotion ? 0 : MICRO_FADE_S, delay: displayState === 'registration' ? arrivalDelay : 0 }}
         >
           {CROP_MARKS[orientation].map(([cx, cy]) => (
             <g key={`${cx}-${cy}`}>

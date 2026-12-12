@@ -200,6 +200,42 @@
   --signal: var(--splash-orange); --wildcard: var(--splash-blueberry);
 }
 
+/* The poster stays white even in a dark theme. Rein in the brightest
+   neons on that paper only. Scope to both the resting poster and the two
+   ink layers in each slice. Tech Lab's duplicate violets need separate
+   inks so the two corresponding project shapes never run together. */
+:is(.comp, .comp [data-theme])[data-theme='windbreaker'] { --pop-1: #A8D638; }
+:is(.comp, .comp [data-theme])[data-theme='techlab'] {
+  --pop-1: var(--tech-floppy);
+  --support: #34E211;
+}
+:is(.comp, .comp [data-theme])[data-theme='lisafrank'] {
+  --pop-1: #00DDBD;
+  --pop-2: #85D900;
+}
+:is(.comp, .comp [data-theme])[data-theme='arcade'] { --pop-1: #9DD800; }
+:is(.comp, .comp [data-theme])[data-theme='splash'] { --lead: #66DE02; }
+
+/* Riso — electric blue, vermilion and marigold on a midnight key plate. */
+[data-theme='riso'] {
+  --lead: #2845ED;
+  --support: #FFB51B;
+  --pop-1: #05B49B;
+  --pop-2: #FF472E;
+  --signal: #BC9AF7;
+  --wildcard: #211944;
+}
+
+/* Sorbet — cool berry shades, guava, peach and turquoise. */
+[data-theme='sorbet'] {
+  --lead: #F75083;
+  --support: #9D47AA;
+  --pop-1: #FF905D;
+  --pop-2: #03BEC5;
+  --signal: #E42D51;
+  --wildcard: #205ABD;
+}
+
 /* ==================================================================
    PINNED PROOF BRAND TOKENS — the clients' REAL brand colors.
    Governance (hybrid): these are FIXED. They NEVER live in a

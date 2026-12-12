@@ -39,8 +39,9 @@ export function OverlayProvider({ children }) {
   const open = useCallback((id, key, el) => {
     originElRef.current = el ?? null
     scrollYRef.current = window.scrollY
-    typeRectRef.current =
-      el?.querySelector?.('.comp-type')?.getBoundingClientRect() ?? null
+    typeRectRef.current = key
+      ? el?.querySelector?.('.comp-type')?.getBoundingClientRect() ?? null
+      : null
     openIdRef.current = id
     setClosingId(null)
     setOriginKey(key)
@@ -70,10 +71,8 @@ export function OverlayProvider({ children }) {
     setOriginKey(null)
     window.scrollTo(0, scrollYRef.current)
     // B1c: hash-arrival overlays have no origin element — land focus on
-    // the Index utility, the poster's "you are here" landmark, instead of
-    // letting it fall to body. Deferred one frame: onExitComplete can fire
-    // while #root is still inert (inert elements silently refuse focus —
-    // probe caught focus landing on body).
+    // the Index utility. A reduced-motion close can finish before React
+    // releases #root from inert, even on the next animation frame.
     const originEl = originElRef.current
     originElRef.current = null
     typeRectRef.current = null
@@ -92,9 +91,9 @@ export function OverlayProvider({ children }) {
       })
       return
     }
-    requestAnimationFrame(() => {
-      if (originEl?.isConnected) originEl.focus?.()
-      else document.getElementById('index-util')?.focus()
+    focusWhenReady(() => {
+      const target = originEl?.isConnected ? originEl : document.getElementById('index-util')
+      return canFocus(target) ? target : null
     })
   }, [])
 

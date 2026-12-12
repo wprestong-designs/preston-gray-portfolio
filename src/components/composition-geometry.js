@@ -44,6 +44,9 @@ export const STATE_ORDER = [
   'arch',
 ]
 
+// The /work/ banner retains its original roster and spring transitions.
+export const POSTER_STATES = [...STATE_ORDER, 'bloom', 'slant']
+
 /* Successor in the fixed cycle (wraps). The poster advances with this. */
 export function nextCycleState(current) {
   const i = STATE_ORDER.indexOf(current)
@@ -67,7 +70,7 @@ export const CLIP_STATES = new Set(['triangle', ...TRIANGLE_NEIGHBORS])
 export const FIDELITY_STATES = ['pinwheel', 'triangle', 'pillrhythm', 'columns']
 /* T states — direct art-directed cast layouts (not numeric SVG fidelity);
    grammar rules 1/2/6 are waived, their composed mass is the design. */
-export const ART_STATES = ['blocks', 'proofstrips', 'vortex', 'burst', 'arch']
+export const ART_STATES = ['blocks', 'proofstrips', 'vortex', 'burst', 'arch', 'bloom', 'slant']
 /* States that enter/exit via the 150ms crossfade instead of the radius
    tween (the documented polygon-state mechanism). Pinwheel may be added
    here if its %-radius snap offends in the composer. */
@@ -585,6 +588,44 @@ export const LAYOUTS = {
       prosource: { x: 20, y: 640, w: 150, h: 150, r: '0px 0px 0px 0px', rot: 45 },
     },
   },
+  // Four leaf tips share a centre. A two-colour roundel sits on the join.
+  bloom: {
+    landscape: {
+      fieldintel: { x: 0, y: 0, w: 600, h: 300, r: '0% 100% 0% 100%', rot: 0 },
+      bristol: { x: 600, y: 0, w: 600, h: 300, r: '100% 0% 100% 0%', rot: 0 },
+      summit: { x: 0, y: 300, w: 600, h: 300, r: '100% 0% 100% 0%', rot: 0 },
+      ourco: { x: 600, y: 300, w: 600, h: 300, r: '0% 100% 0% 100%', rot: 0 },
+      pinnacle: { x: 432, y: 132, w: 336, h: 336, r: '168px 168px 168px 168px', rot: 0 },
+      prosource: { x: 528, y: 228, w: 144, h: 144, r: '72px 72px 72px 72px', rot: 0 },
+    },
+    portrait: {
+      fieldintel: { x: 0, y: 0, w: 300, h: 520, r: '0% 100% 0% 100%', rot: 0 },
+      bristol: { x: 300, y: 0, w: 300, h: 520, r: '100% 0% 100% 0%', rot: 0 },
+      summit: { x: 0, y: 520, w: 300, h: 520, r: '100% 0% 100% 0%', rot: 0 },
+      ourco: { x: 300, y: 520, w: 300, h: 520, r: '0% 100% 0% 100%', rot: 0 },
+      pinnacle: { x: 140, y: 360, w: 320, h: 320, r: '160px 160px 160px 160px', rot: 0 },
+      prosource: { x: 228, y: 448, w: 144, h: 144, r: '72px 72px 72px 72px', rot: 0 },
+    },
+  },
+  // Parallel strokes, cut to different lengths on the same 45° axis.
+  slant: {
+    landscape: {
+      summit: { x: -120, y: 150, w: 544, h: 144, r: '72px 72px 72px 72px', rot: -45 },
+      ourco: { x: -104, y: 254, w: 720, h: 144, r: '72px 72px 72px 72px', rot: -45 },
+      fieldintel: { x: 48, y: 206, w: 928, h: 144, r: '72px 72px 72px 72px', rot: -45 },
+      pinnacle: { x: 384, y: 254, w: 576, h: 144, r: '72px 72px 72px 72px', rot: -45 },
+      bristol: { x: 516, y: 198, w: 840, h: 144, r: '72px 72px 72px 72px', rot: -45 },
+      prosource: { x: 828, y: 294, w: 440, h: 144, r: '72px 72px 72px 72px', rot: -45 },
+    },
+    portrait: {
+      summit: { x: -48, y: 72, w: 560, h: 128, r: '64px 64px 64px 64px', rot: -45 },
+      ourco: { x: -56, y: 168, w: 768, h: 128, r: '64px 64px 64px 64px', rot: -45 },
+      fieldintel: { x: -168, y: 392, w: 928, h: 128, r: '64px 64px 64px 64px', rot: -45 },
+      pinnacle: { x: 56, y: 536, w: 576, h: 128, r: '64px 64px 64px 64px', rot: -45 },
+      bristol: { x: -156, y: 808, w: 840, h: 128, r: '64px 64px 64px 64px', rot: -45 },
+      prosource: { x: 152, y: 892, w: 440, h: 128, r: '64px 64px 64px 64px', rot: -45 },
+    },
+  },
 }
 
 /*
@@ -692,9 +733,9 @@ export function validateCycleMotion(orientation = 'landscape') {
   const stage = STAGES[orientation]
   const shortSide = Math.min(stage.w, stage.h)
   const fails = []
-  for (let i = 0; i < STATE_ORDER.length; i += 1) {
-    const from = STATE_ORDER[i]
-    const to = STATE_ORDER[(i + 1) % STATE_ORDER.length]
+  for (let i = 0; i < POSTER_STATES.length; i += 1) {
+    const from = POSTER_STATES[i]
+    const to = POSTER_STATES[(i + 1) % POSTER_STATES.length]
     const la = LAYOUTS[from]?.[orientation]
     const lb = LAYOUTS[to]?.[orientation]
     if (!la || !lb) continue
@@ -726,6 +767,8 @@ export const STATE_CLASS = {
   vortex: { fine: 'diamond', arr: 'spiral' },
   burst: { fine: 'ring', arr: 'nested' },
   arch: { fine: 'arch', arr: 'composed' },
+  bloom: { fine: 'petal', arr: 'pinwheel' },
+  slant: { fine: 'capsule', arr: 'diagonal' },
 }
 
 function pairMotionOK(a, b) {
@@ -751,8 +794,8 @@ export function legalEdge(a, b) {
 
 export function buildTransitionGraph() {
   const graph = {}
-  STATE_ORDER.forEach((a) => {
-    graph[a] = STATE_ORDER.filter((b) => legalEdge(a, b))
+  POSTER_STATES.forEach((a) => {
+    graph[a] = POSTER_STATES.filter((b) => legalEdge(a, b))
   })
   if (import.meta.env?.DEV) {
     Object.entries(graph).forEach(([s, ns]) => {

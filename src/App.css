@@ -900,6 +900,30 @@
   transition: background-color 0.25s var(--ease);
 }
 
+/* During a turn the link's visible face is its own SVG in stage space.
+   Hit testing follows the painted paths, never the empty destination box. */
+.comp[data-turning] .comp-shape {
+  transform: none !important;
+  filter: none !important;
+  background: transparent !important;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.comp[data-turning] .comp-shape > :not(.comp-slice) {
+  visibility: hidden;
+}
+
+.comp-slice {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
 /* F1 — ornaments: composition elements that are not project doors.
    Ink fill by default; the paper variant carries the ink outline. Opaque
    always; clipped like shapes (overflow for the hatch child).

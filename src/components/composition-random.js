@@ -6,7 +6,7 @@
  * reproducible.
  *
  *  · makeRng(seed)         mulberry32 → () => [0,1)
- *  · THEMES                the palette axis (8 data-themes = the 64-color system)
+ *  · THEMES                the palette axis (site themes plus two poster palettes)
  *  · makeShuffleBag(items) deal-all-then-reshuffle, no immediate repeat
  *  · makeWalk(graph, rng)  random walk: legal neighbor, excl. last N, LRU-weighted
  *  · coverageProof(...)    run a walk/bag N steps, return visit counts (starvation)
@@ -23,10 +23,12 @@ export function makeRng(seed) {
 }
 
 /* The palette axis. Order is irrelevant — the shuffle-bag randomizes it. */
-export const THEMES = [
+export const SITE_THEMES = [
   'memphis', 'cartoon', 'windbreaker', 'techlab',
   'foodcourt', 'lisafrank', 'arcade', 'splash',
 ]
+
+export const THEMES = [...SITE_THEMES, 'riso', 'sorbet']
 
 /* Shuffle-bag: deal every item in a random order, reshuffle when the bag is
    empty, and never immediate-repeat across the reshuffle seam. Guarantees each
@@ -105,7 +107,7 @@ export function walkCoverage(graph, seed, steps, start = 'registration') {
   return counts
 }
 
-/* Same for the palette shuffle-bag — every theme should land ~steps/8 times. */
+/* Same for the palette shuffle-bag — every theme should land roughly equally often. */
 export function bagCoverage(items, seed, steps) {
   const bag = makeShuffleBag(items, makeRng(seed))
   const counts = {}
