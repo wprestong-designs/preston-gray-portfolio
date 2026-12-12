@@ -53,25 +53,36 @@ frame (`--lens` frames the stage alone; the lens is then widened to take in
 the bleed, so the look over the stage does not change). Resting pieces sit a hair above the board (`REST_GAP` per z layer) and
 are scaled by (H−z)/H so they still project to their exact poster outline.
 
+Each piece is LOWERED from near the lens onto its own resting place: it starts
+high (perspective pushes it out past the frame edge, so frame 1 is white),
+a little to one side, tilted and turned, then shrinks into place, squares up
+and hinges flat while its shadow closes underneath.
+
 - `CHOREO`: per piece `start` (first frame), `dur` (frames until still), `rot`
   (in-plane start rotation, keep to the poster snaps ±8/±15), `tilt` (start
-  tilt in degrees, hinged on the edge that faces the stage centre), `lift`
-  (start height of that edge as a fraction of camera height: higher = larger
-  in frame), optional `dir` (entry direction; default radial). Order = landing
-  order; keep it back-to-front (z order) so later pieces land on top.
+  tilt in degrees, hinged on a long side), `off` (start lateral offset as a
+  fraction of the piece's longer side), `lift` (minimum start height as a
+  fraction of camera height), optional `dir` (entry side). Without `dir` the
+  build tries radial and the eight compass sides, and offsets up to
+  `OFF_STEPS` × 0.05 wider, and keeps the one that hides piece and shadow from
+  the lowest start (score: log start size + `OFF_PENALTY` × offset). Order =
+  z order (back to front); `start` may differ from it where pieces don't stack.
+- Paper never passes through paper: where a later piece would dip into one it
+  stacks on, or cut through any other piece in the air, the build starts it a
+  little higher (and prints a WARNING if `LIFT_MAX` cannot fix it).
 - `TRAVEL`, `DROP`, `SPIN`, `LAY`: the window of the piece's time each channel
-  uses. TRAVEL/DROP/SPIN use a power ease-out (`MOVE_POW`): fastest while the
-  piece is still at the frame edge, dead stop at rest. LAY (tilt to flat) is
+  uses; the last ~6 frames are the lay-flat and shadow closing only. Height
+  eases in log of apparent size (an even zoom rate on screen). `MOVE` is a
+  speed trapezoid: ease-in over `MOVE_IN`, steady, linear slow-down from
+  `MOVE_OUT` to a dead stop (peak only ~1.4× average). LAY (tilt to flat) is
   an ease-in-out (`LAY_EASE`).
-- `OUT_K`: start distance as a multiple of the minimum that keeps piece and
-  shadow outside the bled frame on frame 1.
 - `CROP_START/CROP_DUR`: crop marks draw in from their centre with the site's
   open curve (they sit under the shapes, so only the portrait one at
   bottom-left shows).
 - `FRAME_END`: clip length. Keep every piece and the crop marks still for the
   last 6 frames, and frame 1 empty.
-- Look: `LAMP` (point lamp position; near the lens, so shadows are short and
-  tighten as a piece lands), `SHADOW_K` (shadow = surface × K, so a shadow on
+- Look: `LAMP` (point lamp just up-right of the lens: shadows are short, fall
+  down-left, lead a piece into frame and tighten as it lands), `SHADOW_K` (shadow = surface × K, so a shadow on
   a coloured piece is a deeper shade of that colour, and #CCCCCC on white),
   `TILT_K` (tilted face: one flat darker tone per piece, exactly the token
   when level), `--shadow-filter` (smooths shadow-map steps; the edge stays
@@ -79,7 +90,7 @@ are scaled by (H−z)/H so they still project to their exact poster outline.
 
 Build prints each piece's settle frame and its fastest on-screen speed in
 design px/frame (centre and fastest outline point); keep the outline figure
-around 50 or below, judged where the piece is actually visible.
+around 45 or below, judged where the piece is actually visible.
 
 Re-run steps 2–3 after a change, then the checks. Keep `--colour raw` (the
 default): it is what makes edges blend like the browser's.

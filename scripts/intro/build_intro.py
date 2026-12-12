@@ -77,37 +77,49 @@ RENDER_SCALE = 2        # 1 design px = 2 render px
 U = 0.01                # Blender units per design px
 REST_GAP = 0.002        # units between resting layers (z order)
 
-LAMP = (0.44, 0.41, 1.02)   # lamp xy (fraction of stage w/h), z (× camera height): just up-left of the lens
+LAMP = (0.53, 0.44, 1.02)   # lamp xy (fraction of stage w/h), z (× camera height): just up-right of the lens
 SHADOW_K = 0.80         # shadow multiplier: white board -> #CCCCCC, colours deepen
 TILT_K = 0.9            # tilted face: tone = 1 - TILT_K * (1 - N.z)
 
 # ---------------------------------------------------------------- motion
-# Per piece, in landing order (back to front == z order).
+# Per piece, in landing order (back to front == z order). Each piece is
+# LOWERED from near the lens onto its own resting place: it starts high (so
+# perspective pushes it out past the frame edge and it is out of view on
+# frame 1), a little to the side it comes from, tilted and turned; it then
+# descends into view, shrinks into place, squares up and hinges flat while
+# its shadow closes underneath.
 #   start : first frame of motion     dur  : frames until perfectly still
 #   rot   : in-plane start rotation (poster snaps ±8 / ±15)
 #   tilt  : start tilt about the leading edge (deg), lays down to 0
-#   lift  : start height of the leading edge, as a fraction of camera height
+#   off   : start lateral offset, as a fraction of the piece's own size
+#           (its longer side), outward from the stage centre
+#   lift  : minimum start height (fraction of camera height); the build
+#           raises it until piece and shadow are out of the bled frame
 #   dir   : optional entry direction (design coords); default radial
 CHOREO = {
-    "fieldintel": dict(start=1, dur=33, rot=-8, tilt=24, lift=0.50),
-    "bristol":    dict(start=3, dur=35, rot=8, tilt=28, lift=0.52),
-    "summit":     dict(start=6, dur=35, rot=-15, tilt=30, lift=0.54),
-    "ourco":      dict(start=9, dur=35, rot=15, tilt=30, lift=0.54),
-    "pinnacle":   dict(start=12, dur=34, rot=-8, tilt=32, lift=0.56),
-    "prosource":  dict(start=16, dur=32, rot=15, tilt=36, lift=0.58),
+    "fieldintel": dict(start=1, dur=38, rot=-8, tilt=20, off=0.15, lift=0.30),
+    "bristol":    dict(start=6, dur=34, rot=8, tilt=28, off=0.20, lift=0.30),
+    "summit":     dict(start=3, dur=34, rot=-15, tilt=30, off=0.20, lift=0.30),
+    "ourco":      dict(start=7, dur=37, rot=15, tilt=22, off=0.20, lift=0.30),
+    "pinnacle":   dict(start=13, dur=34, rot=-8, tilt=32, off=0.25, lift=0.30),
+    "prosource":  dict(start=16, dur=34, rot=15, tilt=36, off=0.25, lift=0.30),
 }
-# channel windows inside a piece's normalised time t in [0, 1]
-TRAVEL = (0.00, 0.90)   # xy: comes in over the board
-DROP = (0.00, 0.78)     # leading edge descends to the board
-SPIN = (0.10, 0.90)     # squares up
-LAY = (0.30, 0.82)      # hinges flat onto the board, after the edge touches
-OUT_K = 1.0             # start distance × the minimum that hides piece + shadow
-CROP_START, CROP_DUR = 46, 7        # crop marks draw in, done by frame 53
-# eases. The site's open curve (0.32,0.72,0,1) peaks at ~4x average speed,
-# which jumped ~90 px/frame on screen. MOVE starts at its peak speed while the
-# piece is still just off-frame and decelerates to a dead stop (no ease-in, no
-# overshoot). LAY is an ease-in-out: paper is lowered, not dropped.
-MOVE_POW = 2.0
+LIFT_MAX = 0.90         # never start closer to the lens than this
+OFF_STEPS = 3           # the build may widen `off` by up to 3 × 0.05 ...
+OFF_PENALTY = 2.0       # ... when that lowers the start enough to be worth it
+# channel windows inside a piece's normalised time t in [0, 1]. The last
+# ~6 frames are the hinge-flat and the shadow closing only.
+TRAVEL = (0.00, 0.80)   # the small lateral offset closes
+DROP = (0.00, 0.86)     # leading edge descends to the board
+SPIN = (0.05, 0.85)     # squares up
+LAY = (0.30, 1.00)      # hinges flat onto the board about the leading edge
+CROP_START, CROP_DUR = 47, 7        # crop marks draw in, done by frame 54
+# eases. MOVE is a trapezoid in speed: gentle ease-in over the first
+# MOVE_IN of the time, a steady stretch, then a long linear slow-down to a
+# dead stop from MOVE_OUT (no overshoot). Peak speed is only ~1.4x the
+# average, which is what keeps the shrink under ~45 px/frame on screen.
+# LAY is an ease-in-out: paper is lowered, not dropped.
+MOVE_IN, MOVE_OUT = 0.10, 0.50
 LAY_EASE = (0.45, 0.0, 0.15, 1.0)
 
 
@@ -136,10 +148,15 @@ def bezier_ease(p1x, p1y, p2x, p2y):
 
 
 def MOVE(x):
-    """power ease-out: already moving (off-frame) at t=0, decelerates to a
-    dead stop with zero velocity; peak speed = MOVE_POW × average."""
     x = min(1.0, max(0.0, x))
-    return 1 - (1 - x) ** MOVE_POW
+    a, b = MOVE_IN, MOVE_OUT
+    v = 1.0 / (a / 2 + (b - a) + (1 - b) / 2)          # peak speed
+    if x < a:
+        return v * x * x / (2 * a)
+    if x < b:
+        return v * (a / 2 + (x - a))
+    u = x - b
+    return v * (a / 2 + (b - a) + u - u * u / (2 * (1 - b)))
 LAYE = bezier_ease(*LAY_EASE)
 OPEN = bezier_ease(*G["ease"])     # the site's open curve (crop marks)
 
@@ -406,42 +423,130 @@ def build(orientation):
         s.collection.objects.link(ob)
         cx, cy = sh["x"] + sh["w"] / 2, sh["y"] + sh["h"] / 2
         rest_z = REST_GAP * sh["z"]
-        d = c.get("dir") or (cx - scx, cy - scy)
-        if math.hypot(*d) < 1:
-            d = (1, 1)
-        dl = math.hypot(*d)
-        d = (d[0] / dl, d[1] / dl)
-        # leading edge = the bbox side facing inwards (-d); the piece hinges on it
-        if abs(d[0]) >= abs(d[1]):
-            piv = (-math.copysign(sh["w"] / 2, d[0]), 0.0)     # design, local
-            axis = Vector((0, 1, 0))
-        else:
-            piv = (0.0, -math.copysign(sh["h"] / 2, d[1]))
-            axis = Vector((1, 0, 0))
-        piv_bl = Vector((piv[0] * U, -piv[1] * U, 0))
-        # tilt sign: the trailing side (towards the centre) goes UP
-        sign = 1.0 if (Quaternion(axis, 0.3) @ (-piv_bl)).z > 0 else -1.0
-        p = dict(ob=ob, sh=sh, c=c, cx=cx, cy=cy, d=d, piv=piv, piv_bl=piv_bl,
-                 axis=axis, sign=sign, rest_z=rest_z, dist=0.0)
+        size = max(sh["w"], sh["h"])
         corners = [Vector((ux * sh["w"] / 2 * U, uy * sh["h"] / 2 * U, 0))
                    for ux, uy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-        p["corners"] = corners
-        # outline samples for the speed check (what the eye tracks)
+
+        def setup(d, off):
+            dl = math.hypot(*d)
+            d = (d[0] / dl, d[1] / dl)
+            # it hinges on a LONG side (a short lift of the free edge, so it
+            # clears what it lands on): the long side facing inwards (-d)
+            if sh["h"] > sh["w"] or (sh["h"] == sh["w"] and abs(d[0]) >= abs(d[1])):
+                piv = (-math.copysign(sh["w"] / 2, d[0] or 1.0), 0.0)     # design, local
+                axis = Vector((0, 1, 0))
+            else:
+                piv = (0.0, -math.copysign(sh["h"] / 2, d[1] or 1.0))
+                axis = Vector((1, 0, 0))
+            piv_bl = Vector((piv[0] * U, -piv[1] * U, 0))
+            # tilt sign: the trailing side (towards the centre) goes UP
+            sign = 1.0 if (Quaternion(axis, 0.3) @ (-piv_bl)).z > 0 else -1.0
+            p = dict(ob=ob, sh=sh, c=c, cx=cx, cy=cy, d=d, piv=piv, piv_bl=piv_bl,
+                     axis=axis, sign=sign, rest_z=rest_z, corners=corners,
+                     dist=off * size, lift=c["lift"])
+            # small lateral offset toward the side it comes from, then start
+            # high enough that perspective puts piece AND shadow outside the
+            # frame (widen the offset only if height alone cannot)
+            lift = c["lift"]
+            while True:
+                p["lift"] = lift
+                M = matrix_at(p, 0.0, HC)
+                pts = [M @ v for v in corners]
+                if off_stage([project(q) for q in pts]) and off_stage([shadow_on_board(q) for q in pts]):
+                    return p
+                lift += 0.005
+                if lift > LIFT_MAX:
+                    lift = c["lift"]
+                    p["dist"] += 0.05 * size
+
+        # entry side: the given dir, else whichever of radial / the eight
+        # compass directions hides the piece from the LOWEST start (the
+        # lower it starts, the slower it shrinks into place)
+        if c.get("dir"):
+            cands = [c["dir"]]
+        else:
+            rad = (cx - scx, cy - scy) if math.hypot(cx - scx, cy - scy) >= 1 else (1, 1)
+            cands = [rad] + [(math.cos(a * math.pi / 4), math.sin(a * math.pi / 4)) for a in range(8)]
+        # score: start zoom (log of the apparent start size, which sets the
+        # shrink speed) plus a penalty on lateral offset (a slide, not a drop)
+        best = [setup(dd, c["off"] + k * 0.05) for dd in cands for k in range(OFF_STEPS + 1)]
+        score = lambda q: -math.log(1 - q["lift"]) + OFF_PENALTY * q["dist"] / size
+        p = min(best, key=score)
+        if os.environ.get("INTRO_DEBUG") == sh["id"]:
+            for q in sorted(best, key=score)[:6]:
+                print("  cand", sh["id"], [round(v, 2) for v in q["d"]], round(q["dist"] / size, 2), q["lift"], round(score(q), 2))
+        # outline samples for the speed and pass-through checks
         p["outline"] = [v.co.copy() for v in me.vertices][::max(1, len(me.vertices) // 48)]
-        # start far enough out that the piece AND its shadow are off-stage
-        dist = 0.0
-        while True:
-            p["dist"] = dist
-            M = matrix_at(p, 0.0, HC)
-            pts = [M @ v for v in corners]
-            if off_stage([project(q) for q in pts]) and off_stage([shadow_on_board(q) for q in pts]):
-                break
-            dist += 2
-        # start further out still, so the fastest stretch of the ease happens
-        # off-frame and the piece is already slowing when it comes into view
-        p["dist"] = dist * OUT_K
+        p["start_lift"] = round(p["lift"], 3)
+        p["start_off"] = round(p["dist"] / size, 2)
+        p["start_dir"] = tuple(round(v, 2) for v in p["d"])
         pieces.append(p)
 
+    # paper does not pass through paper: a piece that lands later (on top)
+    # must stay above every piece under it while both are in the air. Where
+    # it would dip into one, start it a little higher and re-check.
+    def world(p, f):
+        c = p["c"]
+        t = min(1.0, max(0.0, (f - c["start"]) / c["dur"]))
+        if t >= 1:
+            loc, rot = to_bl(p["cx"], p["cy"], p["rest_z"]), Quaternion()
+        else:
+            loc, rot, _ = matrix_at(p, t, HC).decompose()
+        loc, k = comp(loc, p["rest_z"])
+        return Matrix.LocRotScale(loc, rot, Vector((k, k, k)))
+
+    def crosses(a, b):
+        """two pieces cut through each other: one's edge has points over the
+        other's face on BOTH sides of it in the same frame"""
+        for f in range(1, FRAME_END + 1):
+            Ma, Mb = world(a, f), world(b, f)
+            for P, Q, M1, M2 in ((a, b, Ma, Mb), (b, a, Mb, Ma)):
+                hw, hh = Q["sh"]["w"] / 2 * U, Q["sh"]["h"] / 2 * U
+                inv = M2.inverted()
+                zs = [q.z for q in (inv @ (M1 @ v) for v in P["outline"])
+                      if abs(q.x) < hw and abs(q.y) < hh]
+                if zs and min(zs) < 0 < max(zs):
+                    return True
+        return False
+
+    def dips(top, under):
+        hw, hh = under["sh"]["w"] / 2 * U, under["sh"]["h"] / 2 * U
+        hw2, hh2 = top["sh"]["w"] / 2 * U, top["sh"]["h"] / 2 * U
+        for f in range(1, FRAME_END + 1):
+            Mt, Mu = world(top, f), world(under, f)
+            iu, it = Mu.inverted(), Mt.inverted()
+            for v in top["outline"]:            # top's edge below under's face
+                q = iu @ (Mt @ v)
+                if abs(q.x) < hw and abs(q.y) < hh and q.z < 0:
+                    return True
+            for v in under["outline"]:          # under's edge above top's face
+                q = it @ (Mu @ v)
+                if abs(q.x) < hw2 and abs(q.y) < hh2 and q.z > 0:
+                    return True
+        return False
+
+    def overlap_at_rest(a, b):
+        A, B_ = a["sh"], b["sh"]
+        return (A["x"] < B_["x"] + B_["w"] and B_["x"] < A["x"] + A["w"]
+                and A["y"] < B_["y"] + B_["h"] and B_["y"] < A["y"] + A["h"])
+
+    for i, top in enumerate(pieces):
+        for under in pieces[:i]:
+            if not overlap_at_rest(top, under):
+                # never stacked: in the air either may pass over the other,
+                # but not through it
+                while crosses(top, under) and top["lift"] < LIFT_MAX:
+                    top["lift"] = round(top["lift"] + 0.01, 3)
+                if crosses(top, under):
+                    print(f"[intro] {orientation}: WARNING {top['sh']['id']} cuts through {under['sh']['id']}")
+                continue
+            while dips(top, under) and top["lift"] < LIFT_MAX:
+                top["lift"] = round(top["lift"] + 0.01, 3)
+            if dips(top, under):
+                print(f"[intro] {orientation}: WARNING {top['sh']['id']} still passes through {under['sh']['id']}")
+
+    for p in pieces:
+        p["start_lift"] = p["lift"]
     max_speed = {}
     for p in pieces:
         ob, c = p["ob"], p["c"]
@@ -509,7 +614,12 @@ def matrix_at(p, t, HC):
     lay = 1 - LAYE(seg(t, LAY))
     px = p["cx"] + p["piv"][0] + p["d"][0] * p["dist"] * travel
     py = p["cy"] + p["piv"][1] + p["d"][1] * p["dist"] * travel
-    pz = p["rest_z"] + c["lift"] * HC * drop
+    # height eases in PROJECTED SCALE, not in z: apparent size s = HC/(HC-z)
+    # shrinks from its start value to 1 at an even zoom rate along the ease,
+    # instead of rushing while the piece is near the lens
+    s0 = 1.0 / (1.0 - p["lift"])
+    sc = s0 ** drop                     # even zoom rate: eased in log scale
+    pz = p["rest_z"] + HC * (1.0 - 1.0 / sc)
     rot = c["rot"] * spin
     tilt = c["tilt"] * lay
     T = Matrix.Translation(Vector((px * U, -py * U, pz)))
@@ -545,6 +655,8 @@ def main():
         s, pieces, speed = build(o)
         print(f"[intro] {o}: lens {LENS}mm; settled frames",
               {p['sh']['id']: p['settled_at'] for p in pieces})
+        print(f"[intro] {o}: start (lift × camera height, offset × size)",
+              {p['sh']['id']: (p['start_lift'], p['start_off'], p['start_dir']) for p in pieces})
         print(f"[intro] {o}: max on-screen speed, design px/frame (centre, fastest outline point, at frame)", speed)
         print(f"[intro] colour: display={s.display_settings.display_device} "
               f"view={s.view_settings.view_transform} look={s.view_settings.look}")
