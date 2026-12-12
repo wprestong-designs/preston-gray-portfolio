@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { buildTransitionGraph, contrastRatio, GROUND_CONTRAST_FLOOR, POSTER_STATES as STATES } from '../src/components/composition-geometry.js'
 import { walkCoverage, bagCoverage, THEMES, SITE_THEMES } from '../src/components/composition-random.js'
+import { GATHER, RELEASE, IMPACT, TURN_SECONDS } from '../src/components/sphere-geometry.js'
 
 const BASE = process.env.BASE_URL || 'http://localhost:5173'
 const PASSES = (process.env.PASS || 'MTCV').toUpperCase()
@@ -80,12 +81,14 @@ async function passM(page) {
 async function passT(page) {
   // Sample each phase on real links and verify the very first flat frame.
   await mkdir(join(OUT, 'trans'), { recursive: true })
-  const SAMPLES = [250, 560, 735, 885, 1120]
+  const SAMPLES = [GATHER * 0.55, GATHER + 0.1, RELEASE - 0.08, IMPACT, IMPACT + 0.24, TURN_SECONDS - 0.1]
+    .map((seconds) => Math.round(seconds * 1000))
   const pairs = [
     ['circles', 'blocks'], ['blocks', 'burst'], ['burst', 'vortex'],
     ['vortex', 'arch'], ['arch', 'proofstrips'], ['proofstrips', 'circles'],
     ['quarters', 'vortex'], ['swatches', 'blocks'],
     ['registration', 'bloom'], ['bloom', 'slant'], ['pinwheel', 'columns'],
+    ['registration', 'tide'], ['tide', 'bloom'],
   ]
   const rand = rng(SEED)
   for (const orient of ['landscape', 'portrait']) {
@@ -133,6 +136,13 @@ async function passT(page) {
                 Math.abs(f - stage.y - stage.height / 2) < 1
             })
           }, null, { timeout: 1000 })
+        }
+        if (s === 3) {
+          const spray = await page.locator('.comp-spray').evaluateAll((nodes) =>
+            nodes.map((node) => node.getAttribute('d')))
+          if (spray.length !== 6 || spray.some((d) => !d || /NaN|Infinity/.test(d))) {
+            throw Error(`Missing paint at ${orient} ${a}->${b}`)
+          }
         }
         await comp.screenshot({ path: join(OUT, 'trans', `${orient}__${theme}__${a}-${b}__f${s}.png`) })
       }
@@ -248,8 +258,8 @@ async function buildIndex() {
   .lbl{align-self:center;font-weight:600;text-transform:capitalize}
   .legend{position:sticky;top:0;background:#111;padding:6px 0;z-index:2;font-size:11px}
 </style>
-<h1>Visual matrix — geometry state × palette (8 data-themes)</h1>
-<p class="sub">SEED=${SEED}. Every state rendered from the real poster in all 8 themes, both orientations.</p>`
+<h1>Visual matrix — geometry state × palette (${THEMES.length} themes)</h1>
+<p class="sub">SEED=${SEED}. Every state rendered from the real poster in all ${THEMES.length} themes, both orientations.</p>`
   for (const orient of Object.keys(ORIENTS)) {
     html += `<h2>${orient}</h2><div class="grid" style="grid-template-columns:110px repeat(${THEMES.length},1fr)">`
     html += `<div></div>` + THEMES.map((t) => `<div class="legend">${t}</div>`).join('')

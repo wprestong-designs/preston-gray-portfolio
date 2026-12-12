@@ -19,6 +19,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { animate, AnimatePresence, motion, motionValue, useReducedMotion } from 'motion/react'
 import SphereSlice from './SphereSlice.jsx'
+import { throwsFor } from './paint-geometry.js'
 import { TURN_SECONDS } from './sphere-geometry.js'
 import PosterIntro from './PosterIntro.jsx'
 import { projects } from '../data/projects.js'
@@ -671,6 +672,10 @@ export default function CompositionHero({
     }
   }, [harness, stateName])
 
+  const throws = useMemo(
+    () => turn && throwsFor(layout, stage, turn.direction),
+    [turn, layout, stage],
+  )
   const arrivalDelay = turn ? TURN_SECONDS - MICRO_FADE_S : 0
   if (composer) return <ComposerView cast={cast} />
 
@@ -971,6 +976,7 @@ export default function CompositionHero({
                   index={cast.length - Z[shape.id]}
                   source={LAYOUTS[turn.name][orientation][shape.id]}
                   target={l}
+                  velocity={throws[shape.id]}
                   fill={fill}
                 />
               )}

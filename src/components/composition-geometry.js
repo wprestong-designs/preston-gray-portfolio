@@ -45,7 +45,7 @@ export const STATE_ORDER = [
 ]
 
 // The /work/ banner retains its original roster and spring transitions.
-export const POSTER_STATES = [...STATE_ORDER, 'bloom', 'slant']
+export const POSTER_STATES = [...STATE_ORDER, 'bloom', 'slant', 'tide']
 
 /* Successor in the fixed cycle (wraps). The poster advances with this. */
 export function nextCycleState(current) {
@@ -70,7 +70,7 @@ export const CLIP_STATES = new Set(['triangle', ...TRIANGLE_NEIGHBORS])
 export const FIDELITY_STATES = ['pinwheel', 'triangle', 'pillrhythm', 'columns']
 /* T states — direct art-directed cast layouts (not numeric SVG fidelity);
    grammar rules 1/2/6 are waived, their composed mass is the design. */
-export const ART_STATES = ['blocks', 'proofstrips', 'vortex', 'burst', 'arch', 'bloom', 'slant']
+export const ART_STATES = ['blocks', 'proofstrips', 'vortex', 'burst', 'arch', 'bloom', 'slant', 'tide']
 /* States that enter/exit via the 150ms crossfade instead of the radius
    tween (the documented polygon-state mechanism). Pinwheel may be added
    here if its %-radius snap offends in the composer. */
@@ -626,6 +626,25 @@ export const LAYOUTS = {
       prosource: { x: 152, y: 892, w: 440, h: 128, r: '64px 64px 64px 64px', rot: -45 },
     },
   },
+  // Opposing swells on a common spine. The wave runs down the phone.
+  tide: {
+    landscape: {
+      fieldintel: { x: -48, y: -24, w: 648, h: 324, r: '324px 324px 0px 0px', rot: 0 },
+      bristol: { x: 368, y: 12, w: 576, h: 288, r: '288px 288px 0px 0px', rot: 0 },
+      summit: { x: 776, y: 56, w: 488, h: 244, r: '244px 244px 0px 0px', rot: 0 },
+      ourco: { x: 648, y: 300, w: 600, h: 300, r: '0px 0px 300px 300px', rot: 0 },
+      pinnacle: { x: 288, y: 300, w: 540, h: 270, r: '0px 0px 270px 270px', rot: 0 },
+      prosource: { x: -40, y: 300, w: 448, h: 224, r: '0px 0px 224px 224px', rot: 0 },
+    },
+    portrait: {
+      fieldintel: { x: 300, y: -40, w: 296, h: 592, r: '0px 296px 296px 0px', rot: 0 },
+      bristol: { x: 300, y: 320, w: 264, h: 528, r: '0px 264px 264px 0px', rot: 0 },
+      summit: { x: 300, y: 672, w: 216, h: 432, r: '0px 216px 216px 0px', rot: 0 },
+      ourco: { x: 24, y: 560, w: 276, h: 552, r: '276px 0px 0px 276px', rot: 0 },
+      pinnacle: { x: 60, y: 240, w: 240, h: 480, r: '240px 0px 0px 240px', rot: 0 },
+      prosource: { x: 104, y: -40, w: 196, h: 392, r: '196px 0px 0px 196px', rot: 0 },
+    },
+  },
 }
 
 /*
@@ -769,6 +788,7 @@ export const STATE_CLASS = {
   arch: { fine: 'arch', arr: 'composed' },
   bloom: { fine: 'petal', arr: 'pinwheel' },
   slant: { fine: 'capsule', arr: 'diagonal' },
+  tide: { fine: 'semicircle', arr: 'wave' },
 }
 
 function pairMotionOK(a, b) {

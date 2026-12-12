@@ -4,7 +4,12 @@
  * the flat poster and the turned section, including the elliptical corners
  * of pinwheel. Only the control points move. No mesh, texture or clip mask.
  */
-export const TURN_SECONDS = 1.25
+import { BURST_SECONDS, paintPath, sprayPath } from './paint-geometry.js'
+
+export const GATHER = 0.72
+export const RELEASE = GATHER + 0.34
+export const IMPACT = RELEASE + BURST_SECONDS
+export const TURN_SECONDS = IMPACT + 0.61
 const CUTS = [-1, -0.72, -0.46, -0.13, 0.21, 0.54, 1]
 const K = 4 * (Math.SQRT2 - 1) / 3 // cubic quarter ellipse
 const mix = (a, b, t) => a + (b - a) * t
@@ -93,48 +98,79 @@ function section(box, radii, a, b, back, radius, t) {
   }
 }
 
-export function sliceFrame(time, stage, index, from, to, direction) {
-  // Half a second to gather, a quarter turn under compression, then a
-  // quick throw and a short recoil. Offsets disappear at the seams.
-  const launch = time >= 0.5
-  const { box, radii } = launch ? to : from
+// Inertia on the approach: drift a little at first, then accelerate into
+// the centre. The tangent returns to zero as each piece seats in the ball.
+function pull(t) {
+  return t ** 3 * (4 - 3 * t)
+}
+
+export function sliceFrame(time, stage, index, from, to, direction, paint) {
+  const now = time * TURN_SECONDS
   const slot = index / (CUTS.length - 2)
-  const gather = ramp(time, slot * 0.09, 0.36 + slot * 0.04)
-  const out = clamp((time - 0.6 - (1 - slot) * 0.04) / (0.36 + slot * 0.04))
-  const release = 1 - (1 - out) ** 3
-  const fold = gather * (1 - smooth(release))
-  const recoil = Math.sin(out * Math.PI) * (1 - out)
-  const travel = 1 - gather + release + 0.24 * recoil
-  const roll = ramp(time, 0.18, 0.8)
-  const spin = direction * mix(-60, 67, roll)
+  const start = 0.095 * slot
+  const gather = pull(clamp((now - start) / (GATHER - start - 0.055 * (1 - slot))))
+  const elapsed = now - RELEASE - (1 - slot) * 0.024
+  const burst = clamp(elapsed / (IMPACT - RELEASE))
+  const distance = 1 - (1 - burst) ** 2
+  const open = ramp(elapsed, 0, 0.056)
+  const settle = ramp(now, IMPACT + slot * 0.035, TURN_SECONDS - 0.035 * slot)
+  const fold = gather * (1 - open)
+  const roll = ramp(now, 0.26, RELEASE + 0.15)
+  const spin = direction * mix(-56, 64, roll)
   const pitch = (12 + 11 * Math.sin(roll * Math.PI)) * Math.PI / 180
-  const sin = Math.sin(pitch)
-  const cos = Math.cos(pitch)
-  const radius = 198 - 42 * ramp(time, 0.39, 0.56) + 64 * ramp(time, 0.56, 0.69)
-  const top = CUTS[index]
-  const bottom = CUTS[index + 1]
-  const a = rim(top, bottom, radius, sin, cos)
-  const b = rim(bottom, top, radius, sin, cos)
-  const back = top === -1 ? a : rim(top, bottom, radius, -sin, cos)
-  const angle = mix(box.rot, spin, fold)
-  // The centre travels on a curved path. On launch, give even a concentric
-  // destination six distinct outward trajectories before the shapes settle.
-  const dx = box.x + box.w / 2 - stage.w / 2
-  const dy = box.y + box.h / 2 - stage.h / 2
-  const arc = direction * (launch ? -1 : 1) * 0.46 * fold * (1 - fold)
-  const flare = (index * Math.PI / 3) - Math.PI / 2
-  const kick = 225 * recoil
-  const x = stage.w / 2 + dx * travel - dy * arc + kick * Math.cos(flare)
-  const y = stage.h / 2 + dy * travel + dx * arc + kick * Math.sin(flare)
+  const radius = 204 - 64 * ramp(now, GATHER - 0.025, RELEASE - 0.035)
+    + 72 * ramp(elapsed, 0, 0.085)
+  let x, y, angle, path, cap
+  if (elapsed <= 0) {
+    const { box } = from
+    const dx = box.x + (box.w - stage.w) / 2
+    const dy = box.y + (box.h - stage.h) / 2
+    // The inward pull has some angular momentum. All six slots are
+    // exactly concentric before the final squeeze and palette change.
+    const arc = direction * 0.72 * gather * (1 - gather)
+    x = dx * (1 - gather) - dy * arc
+    y = dy * (1 - gather) + dx * arc
+    angle = mix(box.rot, spin, gather)
+  } else {
+    // Launch along the six throws, carrying the paint past its mark
+    // before it catches and pulls into the receiving project.
+    const dx = to.box.x + (to.box.w - stage.w) / 2
+    const dy = to.box.y + (to.box.h - stage.h) / 2
+    const drift = Math.sin(Math.PI * settle)
+    const carry = distance * (1 - settle + 0.09 * drift)
+    x = paint.velocity.x * carry + dx * settle
+    y = paint.velocity.y * carry + dy * settle + 20 * drift
+    angle = spin
+  }
+  if (open < 1) {
+    // Each section first contracts to a bead. Its circular perimeter is
+    // shared with the paint spline on the first liquid frame.
+    const sin = Math.sin(pitch)
+    const cos = Math.cos(pitch)
+    const top = CUTS[index]
+    const bottom = CUTS[index + 1]
+    const a = rim(top, bottom, radius, sin, cos)
+    const b = rim(bottom, top, radius, sin, cos)
+    const back = top === -1 ? a : rim(top, bottom, radius, -sin, cos)
+    const { box, radii } = elapsed <= 0 ? from : paint.bead
+    const face = section(box, radii, a, b, back, radius, fold)
+    path = face.path
+    cap = face.cap
+  } else {
+    const spread = ramp(elapsed, 0.056, IMPACT - RELEASE)
+    const trail = ramp(elapsed, 0.056, 0.115) * (1 - ramp(elapsed, 0.16, 0.37))
+    path = paintPath(paint, spread, trail, settle)
+    cap = ''
+    angle = 0
+  }
+  const offset = `translate(${stage.w / 2 + x}px, ${stage.h / 2 + y}px)`
   return {
-    transform: `translate(${x}px, ${y}px) rotate(${angle}deg)`,
-    ...section(box, radii, a, b, back, radius, fold),
-    shade: smooth(fold),
+    offset,
+    transform: `${offset} rotate(${angle}deg)`,
+    path, cap,
+    spray: elapsed > 0 ? sprayPath(paint, elapsed, x, y) : '',
+    shade: smooth(gather) * (1 - 0.72 * open) * (1 - ramp(elapsed, 0.17, 0.48)),
     light: `rotate(${-angle}) scale(${radius})`,
-    ink: ramp(time, 0.39 + slot * 0.1, 0.49 + slot * 0.1),
-    // A short arc of small, printed shapes travels ahead of each section.
-    fleck: Math.sin(Math.PI * clamp(out / 0.84)),
-    flare: flare + direction * 0.32 * release,
-    reach: 150 + 370 * release,
+    ink: ramp(now, GATHER + slot * 0.13, GATHER + 0.18 + slot * 0.13),
   }
 }
