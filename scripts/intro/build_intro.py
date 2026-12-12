@@ -1,31 +1,41 @@
 """
-Blender intro — "paste-up": the six poster shapes arrive as cut-paper pieces
-and settle FLAT into the poster's opening state (registration × memphis).
+Blender intro — "paste-up": the six poster shapes come down from near the
+camera as cut-paper pieces, hinge onto the board from their leading edge and
+settle FLAT into the poster's opening state (registration × memphis).
 
     blender -b -P scripts/intro/build_intro.py -- \
         --json <geometry.json> --out <framesDir> [--orient landscape|portrait|both]
         [--frames 1-60] [--samples 16] [--blend <file.blend>] [--no-render]
-        [--colour raw|standard] [--filter 1.0] [--blur 0]
+        [--colour raw|standard] [--filter 1.0] [--lens 40]
 
 Reads ONLY the JSON written by export-geometry.mjs (stage, shapes, radii,
-z order, colours, crop marks, easing). No geometry or colour lives here; the
-CHOREO table below holds motion only (timing, entry angles, lift, tilt).
+z order, colours, crop marks). No geometry or colour lives here; the CHOREO
+table below holds motion only.
 
-Units: 1 Blender unit = 100 design px (keeps EEVEE's sun shadow maps fine).
-Design space is top-left origin, y down; Blender is y up, so y is negated.
+Units: 1 Blender unit = 100 design px. Design space is top-left origin, y
+down; Blender is y up, so y is negated.
+
+Camera: PERSPECTIVE, straight down, height chosen so the z=0 board exactly
+fills the frame (1 design px = 2 render px there). Anything lifted is larger
+and moves with parallax. Resting pieces sit a hair above the board in z order;
+their xy and scale are pulled toward the camera axis by (Hc - z) / Hc so they
+project exactly as if they lay on z=0 (the settled frame equals the DOM).
 
 Colour: every surface is an Emission shader. Default (--colour raw): view
-transform Raw, display sRGB, emission value = hex/255, so a lit-and-flat
-surface writes exactly the token hex AND anti-aliasing blends in sRGB-encoded
-space like the browser does (Standard + linearised hex is equally exact on
-flat fills, but its linear-light edges read heavier than the DOM's; available
-as --colour standard). No look, no dither, filter 1.0 px.
+transform Raw, display sRGB, emission value = hex/255, so a lit, level surface
+writes exactly the token hex AND anti-aliasing blends in sRGB-encoded space
+like the browser does (--colour standard: linearised hex under Standard; flat
+fills equally exact, edges read heavier). No look, no dither, filter 1.0 px.
 
 Look: flat cut paper. "Lighting" is computed, not rendered:
-  - shadow  : Diffuse BSDF -> Shader to RGB -> hard threshold (sun angle 0)
-              -> multiply by SHADOW_K. Hard-edged, no blur, no AO.
-  - tilt    : flat Lambert ratio dot(N, L) / L.z per face (constant across a
-              planar piece -> two-tone, never a gradient), == 1.0 when flat.
+  - shadow : a point lamp above the board's upper-left (radius 0 -> hard
+             edges). Diffuse BSDF -> Shader to RGB -> hard threshold ->
+             multiply by SHADOW_K, so a shadow darkens whatever it falls on
+             (white -> neutral grey, a colour -> a deeper version of itself).
+             A piece near the lamp throws a larger, offset shadow that shrinks
+             and closes up under it as it lands.
+  - tilt   : one flat tone per piece, 1 - TILT_K * (1 - N.z): constant across
+             a planar face (two-tone, never a gradient), exactly 1 when level.
 Landed pieces stop casting shadows, so the settled frame is exact.
 """
 import bpy
@@ -35,7 +45,7 @@ import math
 import os
 import sys
 import time
-from mathutils import Quaternion, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 # ---------------------------------------------------------------- args
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -54,41 +64,51 @@ FRAMES = arg("--frames")
 SAMPLES = int(arg("--samples", "16"))
 BLEND = arg("--blend")
 NO_RENDER = "--no-render" in argv
+LENS = float(arg("--lens", "40"))       # mm on a 36 mm sensor (long side)
 if not JSON_PATH or not (OUT_DIR or NO_RENDER):
     raise SystemExit("need --json <geometry.json> and --out <dir>")
 
 G = json.load(open(JSON_PATH))
 
-# ---------------------------------------------------------------- motion
+# ---------------------------------------------------------------- look
 FPS = 30
-FRAME_END = 60          # 2.0 s; frames 55-60 are the held final state
+FRAME_END = 60          # 2.0 s
 RENDER_SCALE = 2        # 1 design px = 2 render px
 U = 0.01                # Blender units per design px
+REST_GAP = 0.002        # units between resting layers (z order)
 
-SUN_ZENITH = 40.0       # deg from vertical; shadow offset = lift * tan(40)
-SUN_AZIMUTH = 135.0     # light comes from the upper-left of the screen
-SHADOW_K = 0.86         # multiplier in shadow (white board -> #DBDBDB)
-TILT_K = 0.6            # exaggeration of the Lambert ratio on tilted pieces
-MOTION_BLUR = float(arg("--blur", "0"))  # shutter (frames); 0 = crisp stop-motion
-LIFT_SCALE = 0.0006     # fake-perspective: scale += lift_px * LIFT_SCALE
+LAMP = (0.44, 0.41, 1.02)   # lamp xy (fraction of stage w/h), z (× camera height): just up-left of the lens
+SHADOW_K = 0.80         # shadow multiplier: white board -> #CCCCCC, colours deepen
+TILT_K = 0.9            # tilted face: tone = 1 - TILT_K * (1 - N.z)
 
-# Per piece, in landing order (back to front == z order). start = first frame
-# of motion; dur = frames until perfectly still. rot = start spin (poster
-# rotation snaps); tilt = max 3D tilt; lift = start height in design px.
-# Entry direction is radial (stage centre -> piece centre) unless 'dir' given.
+# ---------------------------------------------------------------- motion
+# Per piece, in landing order (back to front == z order).
+#   start : first frame of motion     dur  : frames until perfectly still
+#   rot   : in-plane start rotation (poster snaps ±8 / ±15)
+#   tilt  : start tilt about the leading edge (deg), lays down to 0
+#   lift  : start height of the leading edge, as a fraction of camera height
+#   dir   : optional entry direction (design coords); default radial
 CHOREO = {
-    "fieldintel": dict(start=1, dur=26, rot=-8, tilt=7, lift=110),
-    "bristol":    dict(start=7, dur=25, rot=8, tilt=8, lift=110),
-    "summit":     dict(start=13, dur=24, rot=-15, tilt=9, lift=110),
-    "ourco":      dict(start=19, dur=24, rot=15, tilt=9, lift=110),
-    "pinnacle":   dict(start=25, dur=24, rot=-8, tilt=10, lift=110),
-    "prosource":  dict(start=31, dur=23, rot=15, tilt=12, lift=120),
+    "fieldintel": dict(start=1, dur=33, rot=-8, tilt=24, lift=0.50),
+    "bristol":    dict(start=3, dur=35, rot=8, tilt=28, lift=0.52),
+    "summit":     dict(start=6, dur=35, rot=-15, tilt=30, lift=0.54),
+    "ourco":      dict(start=9, dur=35, rot=15, tilt=30, lift=0.54),
+    "pinnacle":   dict(start=12, dur=34, rot=-8, tilt=32, lift=0.56),
+    "prosource":  dict(start=16, dur=32, rot=15, tilt=36, lift=0.58),
 }
-# channel phases within a piece's normalised time t in [0, 1]
-TRAVEL_END = 0.80       # translation completes here
-SPIN_END = 0.92         # squaring-up completes here
-LIFT_START, LIFT_END = 0.22, 0.90   # descent window (touch-down at LIFT_END)
-CROP_START, CROP_DUR = 46, 8        # crop marks draw in, done by frame 54
+# channel windows inside a piece's normalised time t in [0, 1]
+TRAVEL = (0.00, 0.90)   # xy: comes in over the board
+DROP = (0.00, 0.78)     # leading edge descends to the board
+SPIN = (0.10, 0.90)     # squares up
+LAY = (0.30, 0.82)      # hinges flat onto the board, after the edge touches
+OUT_K = 1.0             # start distance × the minimum that hides piece + shadow
+CROP_START, CROP_DUR = 46, 7        # crop marks draw in, done by frame 53
+# eases. The site's open curve (0.32,0.72,0,1) peaks at ~4x average speed,
+# which jumped ~90 px/frame on screen. MOVE starts at its peak speed while the
+# piece is still just off-frame and decelerates to a dead stop (no ease-in, no
+# overshoot). LAY is an ease-in-out: paper is lowered, not dropped.
+MOVE_POW = 2.0
+LAY_EASE = (0.45, 0.0, 0.15, 1.0)
 
 
 def bezier_ease(p1x, p1y, p2x, p2y):
@@ -115,10 +135,17 @@ def bezier_ease(p1x, p1y, p2x, p2y):
     return f
 
 
-EASE = bezier_ease(*G["ease"])
+def MOVE(x):
+    """power ease-out: already moving (off-frame) at t=0, decelerates to a
+    dead stop with zero velocity; peak speed = MOVE_POW × average."""
+    x = min(1.0, max(0.0, x))
+    return 1 - (1 - x) ** MOVE_POW
+LAYE = bezier_ease(*LAY_EASE)
+OPEN = bezier_ease(*G["ease"])     # the site's open curve (crop marks)
 
 
-def seg(t, a, b):
+def seg(t, win):
+    a, b = win
     return min(1.0, max(0.0, (t - a) / (b - a)))
 
 
@@ -126,14 +153,7 @@ def seg(t, a, b):
 COLOUR = arg("--colour", "raw")
 
 
-def hex_to_linear(h):
-    """Shader value that renders as exactly this hex.
-    raw      : view transform Raw, value == encoded sRGB/255. Anti-aliasing and
-               the shadow multiply then blend in sRGB-encoded space, exactly as
-               the browser composites the DOM poster (edges match the DOM).
-    standard : view transform Standard, value == sRGB-decoded (linear) colour.
-               Flat fills are equally exact, but edges blend in linear light and
-               read ~0.3 px heavier than the DOM."""
+def hex_to_value(h):
     h = h.lstrip("#")
     out = []
     for i in (0, 2, 4):
@@ -154,6 +174,7 @@ def reset_scene():
     s.render.dither_intensity = 0.0
     s.render.film_transparent = False
     s.render.filter_size = float(arg("--filter", "1.0"))
+    s.render.use_motion_blur = False
     s.display_settings.display_device = "sRGB"
     s.view_settings.view_transform = "Raw" if COLOUR == "raw" else "Standard"
     s.view_settings.look = "None"
@@ -169,10 +190,9 @@ def reset_scene():
     e.use_shadow_jitter_viewport = False
     e.clamp_surface_indirect = 0.0
     e.shadow_pool_size = "1024"
-    # shutter-length blur only while pieces move; settled frames are static
-    s.render.use_motion_blur = MOTION_BLUR > 0
-    s.render.motion_blur_shutter = MOTION_BLUR
-    e.motion_blur_steps = int(arg("--blur-steps", "6"))  # accumulation: shadows blur too
+    # default shadow tracing speckled flat receivers (1/16 samples dark)
+    e.shadow_ray_count = 1
+    e.shadow_step_count = 16
     world = bpy.data.worlds.new("World")
     world.use_nodes = True
     bg = world.node_tree.nodes.get("Background")
@@ -187,8 +207,8 @@ def reset_scene():
     return s
 
 
-def paper_material(name, hex_color, light_dir):
-    """Emission( colour * shade * shadow ). light_dir: unit vector to the sun."""
+def paper_material(name, hex_color):
+    """Emission( colour * tone * shadow )."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -199,7 +219,7 @@ def paper_material(name, hex_color, light_dir):
     emit = N("ShaderNodeEmission")
     emit.inputs["Strength"].default_value = 1.0
     rgb = N("ShaderNodeRGB")
-    rgb.outputs[0].default_value = hex_to_linear(hex_color)
+    rgb.outputs[0].default_value = hex_to_value(hex_color)
     rgb.label = "token"
     # hard shadow term
     diff = N("ShaderNodeBsdfDiffuse")
@@ -210,40 +230,30 @@ def paper_material(name, hex_color, light_dir):
     L(s2r.outputs["Color"], bw.inputs[0])
     lit = N("ShaderNodeMath")
     lit.operation = "GREATER_THAN"
-    lit.inputs[1].default_value = 1e-4
+    lit.inputs[1].default_value = 1e-5
     L(bw.outputs[0], lit.inputs[0])
     shadow = N("ShaderNodeMapRange")       # 0 -> SHADOW_K, 1 -> 1
     shadow.inputs["To Min"].default_value = SHADOW_K
     shadow.inputs["To Max"].default_value = 1.0
     L(lit.outputs[0], shadow.inputs["Value"])
-    # flat tilt tone: dot(N, Lsun) / Lsun.z  (== 1 exactly when flat)
+    # flat tilt tone: 1 - K (1 - N.z), == 1 exactly when level
     geo = N("ShaderNodeNewGeometry")
-    sun = N("ShaderNodeCombineXYZ")
-    for i, k in enumerate("XYZ"):
-        sun.inputs[k].default_value = light_dir[i]
-    dot = N("ShaderNodeVectorMath")
-    dot.operation = "DOT_PRODUCT"
-    L(geo.outputs["Normal"], dot.inputs[0])
-    L(sun.outputs[0], dot.inputs[1])
-    ratio = N("ShaderNodeMath")
-    ratio.operation = "DIVIDE"
-    ratio.inputs[1].default_value = light_dir[2]
-    L(dot.outputs["Value"], ratio.inputs[0])
-    tone = N("ShaderNodeMapRange")         # 1 - K * (1 - ratio), clamped [0,1]
+    sep = N("ShaderNodeSeparateXYZ")
+    L(geo.outputs["Normal"], sep.inputs[0])
+    nz = N("ShaderNodeMath")
+    nz.operation = "ABSOLUTE"
+    L(sep.outputs["Z"], nz.inputs[0])
+    tone = N("ShaderNodeMapRange")
     tone.inputs["From Min"].default_value = 0.0
     tone.inputs["From Max"].default_value = 1.0
     tone.inputs["To Min"].default_value = 1.0 - TILT_K
     tone.inputs["To Max"].default_value = 1.0
     tone.clamp = True
-    L(ratio.outputs[0], tone.inputs["Value"])
-    tone_c = N("ShaderNodeMath")
-    tone_c.operation = "MINIMUM"
-    tone_c.inputs[1].default_value = 1.0
-    L(tone.outputs["Result"], tone_c.inputs[0])
+    L(nz.outputs[0], tone.inputs["Value"])
     k = N("ShaderNodeMath")
     k.operation = "MULTIPLY"
     L(shadow.outputs["Result"], k.inputs[0])
-    L(tone_c.outputs[0], k.inputs[1])
+    L(tone.outputs["Result"], k.inputs[1])
     mix = N("ShaderNodeVectorMath")
     mix.operation = "SCALE"
     L(rgb.outputs[0], mix.inputs[0])
@@ -257,7 +267,6 @@ def rounded_rect_mesh(name, w, h, r):
     """Outline of a CSS box w×h (design px) with corner radii r{tl,tr,br,bl},
     centred on the origin, in Blender units (y up)."""
     pts = []
-    # corners in Blender orientation: TL (-,+), TR (+,+), BR (+,-), BL (-,-)
     corners = [
         ("tr", (w / 2, h / 2), 0.0),
         ("tl", (-w / 2, h / 2), 90.0),
@@ -269,14 +278,12 @@ def rounded_rect_mesh(name, w, h, r):
         if rad <= 0.01:
             pts.append((cx, cy))
             continue
-        # arc centre inset from the corner
         ox = cx - math.copysign(rad, cx)
         oy = cy - math.copysign(rad, cy)
         n = max(12, int(math.ceil(rad * RENDER_SCALE / 3)))
         for i in range(n + 1):
             a = math.radians(a0 + 90.0 * i / n)
             pts.append((ox + rad * math.cos(a), oy + rad * math.sin(a)))
-    # drop consecutive duplicates
     clean = []
     for p in pts:
         if not clean or (abs(p[0] - clean[-1][0]) > 1e-6 or abs(p[1] - clean[-1][1]) > 1e-6):
@@ -306,174 +313,213 @@ def build(orientation):
     s.render.resolution_percentage = 100
     s.render.pixel_aspect_x = s.render.pixel_aspect_y = 1
 
-    def to_bl(x, y):  # design px -> Blender units
-        return Vector((x * U, -y * U, 0.0))
+    def to_bl(x, y, z=0.0):  # design px (y down) -> Blender units
+        return Vector((x * U, -y * U, z))
 
-    # camera: orthographic, straight down, stage rectangle == frame
+    # camera: perspective, straight down; z=0 board fills the frame exactly
     cam_data = bpy.data.cameras.new("cam")
-    cam_data.type = "ORTHO"
-    cam_data.sensor_fit = "AUTO"
-    cam_data.ortho_scale = max(W, H) * U
-    cam_data.clip_start = 1.0
-    cam_data.clip_end = 40.0
+    cam_data.type = "PERSP"
+    cam_data.sensor_fit = "AUTO"       # sensor spans the long side
+    cam_data.sensor_width = 36.0
+    cam_data.lens = LENS
+    HC = max(W, H) * U * LENS / 36.0   # camera height (units)
+    cam_data.clip_start = 0.2
+    cam_data.clip_end = HC + 5
     cam = bpy.data.objects.new("cam", cam_data)
-    cam.location = (W / 2 * U, -H / 2 * U, 20.0)
+    CAM = to_bl(W / 2, H / 2)
+    cam.location = (CAM.x, CAM.y, HC)
     s.collection.objects.link(cam)
     s.camera = cam
 
-    # sun: zero angular size -> hard shadows
-    zen, az = math.radians(SUN_ZENITH), math.radians(SUN_AZIMUTH)
-    # direction TO the sun, screen upper-left == Blender (-x, +y)
-    to_sun = Vector((math.sin(zen) * math.cos(az), math.sin(zen) * math.sin(az), math.cos(zen))).normalized()
-    sun_data = bpy.data.lights.new("sun", "SUN")
-    sun_data.energy = 3.0
-    sun_data.angle = 0.0
-    sun_data.use_shadow = True
-    sun_data.shadow_filter_radius = 0.0
-    sun_data.use_shadow_jitter = False
-    sun_data.shadow_maximum_resolution = 0.0001
-    sun = bpy.data.objects.new("sun", sun_data)
-    sun.rotation_euler = to_sun.to_track_quat("Z", "Y").to_euler()
-    s.collection.objects.link(sun)
+    def comp(loc, zref):
+        """pull an object resting at height zref toward the camera axis (xy and
+        scale × (HC - zref) / HC) so it projects exactly as if it lay on z=0"""
+        k = (HC - zref) / HC
+        return Vector((CAM.x + (loc.x - CAM.x) * k, CAM.y + (loc.y - CAM.y) * k, loc.z)), k
 
-    # ground: the page's white board
-    g = bpy.data.objects.new("ground", box_mesh("ground", W * 6, H * 6))
+    def project(p):
+        """world point -> design px on screen"""
+        f = HC / (HC - p.z)
+        return ((CAM.x + (p.x - CAM.x) * f) / U, -(CAM.y + (p.y - CAM.y) * f) / U)
+
+    # lamp: point light, radius 0 -> hard shadows
+    lamp_pos = to_bl(LAMP[0] * W, LAMP[1] * H, LAMP[2] * HC)
+    ld = bpy.data.lights.new("lamp", "POINT")
+    ld.energy = 5.0e6
+    ld.shadow_soft_size = 0.0
+    ld.use_shadow = True
+    ld.shadow_filter_radius = float(arg("--shadow-filter", "1.0"))  # smooths shadow-map stair steps; edge stays hard after the threshold
+    ld.use_shadow_jitter = False
+    ld.shadow_maximum_resolution = 0.0001
+    lamp = bpy.data.objects.new("lamp", ld)
+    lamp.location = lamp_pos
+    s.collection.objects.link(lamp)
+
+    def shadow_on_board(p):
+        f = lamp_pos.z / (lamp_pos.z - p.z)
+        q = lamp_pos + (p - lamp_pos) * f
+        return (q.x / U, -q.y / U)
+
+    # board
+    g = bpy.data.objects.new("ground", box_mesh("ground", W * 8, H * 8))
     g.location = to_bl(W / 2, H / 2)
-    g.data.materials.append(paper_material("ground", G["ground"], to_sun))
+    g.data.materials.append(paper_material("ground", G["ground"]))
     g.visible_shadow = False
     s.collection.objects.link(g)
 
     # crop marks: on the board, beneath every shape; drawn in from the centre
     cm = G["cropMark"]
-    ink = paper_material("ink", G["ink"], to_sun)
+    ink = paper_material("ink", G["ink"])
     marks = []
     for i, (cx, cy) in enumerate(O["cropMarks"]):
         for axis in ("h", "v"):
             ww, hh = (2 * cm["arm"], cm["stroke"]) if axis == "h" else (cm["stroke"], 2 * cm["arm"])
             ob = bpy.data.objects.new(f"crop{i}{axis}", box_mesh(f"crop{i}{axis}", ww, hh))
-            ob.location = to_bl(cx, cy) + Vector((0, 0, 0.0005))
+            ob.location, k = comp(to_bl(cx, cy, REST_GAP * 0.5), REST_GAP * 0.5)
+            ob["k"] = k
             ob.data.materials.append(ink)
             ob.visible_shadow = False
             s.collection.objects.link(ob)
             marks.append((ob, axis))
 
-    # pieces
-    scx, scy = W / 2, H / 2
+    def off_stage(pts):
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        return max(xs) < 0 or min(xs) > W or max(ys) < 0 or min(ys) > H
+
+    def inside(q):
+        return 0 <= q[0] <= W and 0 <= q[1] <= H
+
+    def on_stage(pts):
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        return not (max(xs) < 0 or min(xs) > W or max(ys) < 0 or min(ys) > H)
+
     pieces = []
+    scx, scy = W / 2, H / 2
     for sh in O["shapes"]:
         c = CHOREO[sh["id"]]
         me = rounded_rect_mesh(sh["id"], sh["w"], sh["h"], sh["radii"])
         ob = bpy.data.objects.new(sh["id"], me)
-        me.materials.append(paper_material(sh["id"], sh["color"], to_sun))
+        me.materials.append(paper_material(sh["id"], sh["color"]))
         s.collection.objects.link(ob)
         cx, cy = sh["x"] + sh["w"] / 2, sh["y"] + sh["h"] / 2
-        rest_z = 0.001 * sh["z"]      # thin stacking gap in z order
-        d = c.get("dir")
-        if d is None:
-            d = (cx - scx, cy - scy)
-            if math.hypot(*d) < 1:
-                d = (1, 1)
+        rest_z = REST_GAP * sh["z"]
+        d = c.get("dir") or (cx - scx, cy - scy)
+        if math.hypot(*d) < 1:
+            d = (1, 1)
         dl = math.hypot(*d)
         d = (d[0] / dl, d[1] / dl)
-        half_diag = math.hypot(sh["w"], sh["h"]) / 2
-        # lift must clear the board while tilted: lowest corner stays >= 0
-        lift0 = max(c["lift"], 1.25 * half_diag * math.radians(c["tilt"]))
-        # start far enough out that piece AND its shadow are off-stage
-        # (start-pose corners, rotated + lift-scaled, plus the same corners
-        # pushed along the shadow vector), so travel is no longer than needed
-        sc0 = 1 + LIFT_SCALE * lift0
-        a0 = math.radians(c["rot"])
-        shx = -to_sun.x / to_sun.z * lift0          # design px (y down)
-        shy = to_sun.y / to_sun.z * lift0
-        corners = []
-        for ux, uy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-            vx, vy = ux * sh["w"] / 2 * sc0, uy * sh["h"] / 2 * sc0
-            rx = vx * math.cos(a0) - vy * math.sin(a0)
-            ry = vx * math.sin(a0) + vy * math.cos(a0)
-            corners += [(rx, ry), (rx + shx, ry + shy)]
-        x_lo = min(p[0] for p in corners) - 6
-        x_hi = max(p[0] for p in corners) + 6
-        y_lo = min(p[1] for p in corners) - 6
-        y_hi = max(p[1] for p in corners) + 6
+        # leading edge = the bbox side facing inwards (-d); the piece hinges on it
+        if abs(d[0]) >= abs(d[1]):
+            piv = (-math.copysign(sh["w"] / 2, d[0]), 0.0)     # design, local
+            axis = Vector((0, 1, 0))
+        else:
+            piv = (0.0, -math.copysign(sh["h"] / 2, d[1]))
+            axis = Vector((1, 0, 0))
+        piv_bl = Vector((piv[0] * U, -piv[1] * U, 0))
+        # tilt sign: the trailing side (towards the centre) goes UP
+        sign = 1.0 if (Quaternion(axis, 0.3) @ (-piv_bl)).z > 0 else -1.0
+        p = dict(ob=ob, sh=sh, c=c, cx=cx, cy=cy, d=d, piv=piv, piv_bl=piv_bl,
+                 axis=axis, sign=sign, rest_z=rest_z, dist=0.0)
+        corners = [Vector((ux * sh["w"] / 2 * U, uy * sh["h"] / 2 * U, 0))
+                   for ux, uy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        p["corners"] = corners
+        # outline samples for the speed check (what the eye tracks)
+        p["outline"] = [v.co.copy() for v in me.vertices][::max(1, len(me.vertices) // 48)]
+        # start far enough out that the piece AND its shadow are off-stage
         dist = 0.0
         while True:
-            px, py = cx + d[0] * dist, cy + d[1] * dist
-            if px + x_hi < 0 or px + x_lo > W or py + y_hi < 0 or py + y_lo > H:
+            p["dist"] = dist
+            M = matrix_at(p, 0.0, HC)
+            pts = [M @ v for v in corners]
+            if off_stage([project(q) for q in pts]) and off_stage([shadow_on_board(q) for q in pts]):
                 break
             dist += 2
-        pieces.append(dict(ob=ob, sh=sh, c=c, cx=cx, cy=cy, d=d, dist=dist,
-                           lift0=lift0, rest_z=rest_z))
+        # start further out still, so the fastest stretch of the ease happens
+        # off-frame and the piece is already slowing when it comes into view
+        p["dist"] = dist * OUT_K
+        pieces.append(p)
 
-    def pose(p, frame):
-        c = p["c"]
-        t = (frame - c["start"]) / c["dur"]
-        t = min(1.0, max(0.0, t))
-        travel = 1 - EASE(seg(t, 0, TRAVEL_END))
-        spin = 1 - EASE(seg(t, 0, SPIN_END))
-        lift = 1 - EASE(seg(t, LIFT_START, LIFT_END))
-        x = p["cx"] + p["d"][0] * p["dist"] * travel
-        y = p["cy"] + p["d"][1] * p["dist"] * travel
-        rot = c["rot"] * spin
-        lift_px = p["lift0"] * lift
-        tilt = c["tilt"] * lift          # tilt rides the lift: never digs in
-        # snap sub-visible residue so the landing is exact
-        if abs(x - p["cx"]) < 0.05 and abs(y - p["cy"]) < 0.05:
-            x, y = p["cx"], p["cy"]
-        if abs(rot) < 0.01:
-            rot = 0.0
-        if lift_px < 0.05:
-            lift_px, tilt = 0.0, 0.0
-        return x, y, rot, lift_px, tilt
-
+    max_speed = {}
     for p in pieces:
-        ob, d = p["ob"], p["d"]
+        ob, c = p["ob"], p["c"]
         settled_at = None
+        prev_pts = prev_c = None
+        vmax = cmax = 0.0
+        vat = None
+        ob.rotation_mode = "QUATERNION"
         for f in range(1, FRAME_END + 1):
-            x, y, rot, lift_px, tilt = pose(p, f)
-            # leading edge (direction of travel) dips: axis = z × d (Blender coords)
-            dv = Vector((d[0], -d[1], 0.0))
-            axis = Vector((0, 0, 1)).cross(dv).normalized()
-            # travel is towards -d (inwards); the inward edge dips
-            q_tilt = Quaternion(axis, -math.radians(tilt))
-            q_spin = Quaternion((0, 0, 1), math.radians(-rot))  # CSS rotate is clockwise
-            q = q_tilt @ q_spin
-            ob.rotation_mode = "QUATERNION"
-            ob.rotation_quaternion = q
-            loc = to_bl(x, y)
-            loc.z = p["rest_z"] + lift_px * U
+            t = min(1.0, max(0.0, (f - c["start"]) / c["dur"]))
+            M = matrix_at(p, t, HC)
+            loc, rot, _ = M.decompose()
+            if t >= 1:   # exact rest pose
+                loc, rot = to_bl(p["cx"], p["cy"], p["rest_z"]), Quaternion()
+            loc, k = comp(loc, p["rest_z"])
             ob.location = loc
-            sc = 1.0 + LIFT_SCALE * lift_px
-            ob.scale = (sc, sc, 1.0)
+            ob.rotation_quaternion = rot
+            ob.scale = (k, k, k)
             for path in ("location", "rotation_quaternion", "scale"):
                 ob.keyframe_insert(path, frame=f)
-            still = (x, y, rot, lift_px, tilt) == (p["cx"], p["cy"], 0.0, 0.0, 0.0)
-            if still and settled_at is None:
+            if t >= 1 and settled_at is None:
                 settled_at = f
-        # a landed piece stops casting (its shadow is under it anyway)
+            Mw = Matrix.LocRotScale(loc, rot, Vector((k, k, k)))
+            pts = [project(Mw @ v) for v in p["outline"]]
+            cen = project(Mw @ Vector((0, 0, 0)))
+            if prev_pts:
+                # only points that are actually in frame count (what is seen)
+                vis = [math.hypot(a[0] - b[0], a[1] - b[1]) for a, b in zip(pts, prev_pts)
+                       if inside(a) or inside(b)]
+                if vis and max(vis) > vmax:
+                    vmax, vat = max(vis), f
+                if inside(cen) or inside(prev_c):
+                    cmax = max(cmax, math.hypot(cen[0] - prev_c[0], cen[1] - prev_c[1]))
+            prev_pts, prev_c = pts, cen
+        max_speed[p["sh"]["id"]] = (round(cmax), round(vmax), vat)
         ob.visible_shadow = True
         ob.keyframe_insert("visible_shadow", frame=1)
         ob.visible_shadow = False
         ob.keyframe_insert("visible_shadow", frame=settled_at)
         p["settled_at"] = settled_at
-        if ob.animation_data and ob.animation_data.action:
-            set_interp(ob.animation_data.action)
+        set_interp(ob.animation_data.action)
 
     for ob, axis in marks:
+        k0 = ob["k"]
         for f in range(1, FRAME_END + 1):
-            k = EASE(seg(f, CROP_START, CROP_START + CROP_DUR))
+            k = OPEN(seg(f, (CROP_START, CROP_START + CROP_DUR)))
             k = 0.0 if k < 1e-3 else (1.0 if k > 0.999 else k)
-            ob.scale = (k, 1, 1) if axis == "h" else (1, k, 1)
+            ob.scale = (k * k0, k0, k0) if axis == "h" else (k0, k * k0, k0)
             ob.hide_render = k == 0.0
             ob.keyframe_insert("scale", frame=f)
             ob.keyframe_insert("hide_render", frame=f)
         set_interp(ob.animation_data.action)
 
-    return s, pieces
+    return s, pieces, max_speed
+
+
+def matrix_at(p, t, HC):
+    """World matrix (before rest compensation) of a piece at normalised time t.
+    The piece hangs from its leading edge (pivot): pivot travels in and down,
+    the face spins square and lays flat about that edge."""
+    c = p["c"]
+    travel = 1 - MOVE(seg(t, TRAVEL))
+    drop = 1 - MOVE(seg(t, DROP))
+    spin = 1 - MOVE(seg(t, SPIN))
+    lay = 1 - LAYE(seg(t, LAY))
+    px = p["cx"] + p["piv"][0] + p["d"][0] * p["dist"] * travel
+    py = p["cy"] + p["piv"][1] + p["d"][1] * p["dist"] * travel
+    pz = p["rest_z"] + c["lift"] * HC * drop
+    rot = c["rot"] * spin
+    tilt = c["tilt"] * lay
+    T = Matrix.Translation(Vector((px * U, -py * U, pz)))
+    Rz = Quaternion((0, 0, 1), math.radians(-rot)).to_matrix().to_4x4()  # CSS rotate is clockwise
+    Rt = Quaternion(p["axis"], p["sign"] * math.radians(tilt)).to_matrix().to_4x4()
+    return T @ Rz @ Rt @ Matrix.Translation(-p["piv_bl"])
 
 
 def set_interp(action):
     """Every frame is baked. Transforms interpolate LINEARLY between baked
-    frames (only motion blur samples sub-frames); toggles stay CONSTANT."""
+    frames; toggles stay CONSTANT."""
     def curves(a):
         if hasattr(a, "fcurves"):
             try:
@@ -495,9 +541,10 @@ def set_interp(action):
 def main():
     orients = ["landscape", "portrait"] if ORIENTS == "both" else [ORIENTS]
     for o in orients:
-        s, pieces = build(o)
-        print(f"[intro] {o}: settled frames",
+        s, pieces, speed = build(o)
+        print(f"[intro] {o}: lens {LENS}mm; settled frames",
               {p['sh']['id']: p['settled_at'] for p in pieces})
+        print(f"[intro] {o}: max on-screen speed, design px/frame (centre, fastest outline point, at frame)", speed)
         print(f"[intro] colour: display={s.display_settings.display_device} "
               f"view={s.view_settings.view_transform} look={s.view_settings.look}")
         if BLEND:

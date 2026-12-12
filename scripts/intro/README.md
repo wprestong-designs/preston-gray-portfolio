@@ -23,7 +23,7 @@ blender -b -P scripts/intro/encode.py -- --all $OUT/frames src/assets/intro
    resolves the memphis role tokens in `tokens.css`, the crop-mark stroke from
    `App.css`, and the open curve from `motion-tune.js`. Nothing is hand-copied.
 2. **build_intro** builds the scene from that JSON and renders 60 PNG frames
-   per orientation into `$OUT/frames/{landscape,portrait}/` (EEVEE, ~1 s/frame).
+   per orientation into `$OUT/frames/{landscape,portrait}/` (EEVEE, ~0.6 s/frame).
 3. **encode** writes the four clips with Blender's FFmpeg, then runs
    `postprocess.mjs` (MP4 faststart + sRGB transfer tag; see below).
 
@@ -34,8 +34,8 @@ blender -b -P scripts/intro/encode.py -- --all $OUT/frames src/assets/intro
 node scripts/intro/capture-reference.mjs $OUT
 # final frame vs DOM: max/mean diff, flat-area mismatches, exact-token pixels
 blender -b -P scripts/intro/verify_frame.py -- $OUT/frames/landscape/f_0060.png $OUT/dom-landscape.png $OUT/geometry.json landscape
-# contact sheet (12 frames, numbered)
-node scripts/intro/contact-sheet.mjs $OUT/frames/landscape $OUT/contact-landscape.png
+# contact sheet (16 frames, numbered)
+node scripts/intro/contact-sheet.mjs $OUT/frames/landscape $OUT/contact-landscape.png 16
 # decoded last frame of a clip, painted <video> + canvas readback vs tokens
 node scripts/intro/decode-check.mjs src/assets/intro/intro-landscape.mp4 $OUT/frames/landscape/f_0060.png $OUT/geometry.json landscape
 ```
@@ -44,22 +44,38 @@ node scripts/intro/decode-check.mjs src/assets/intro/intro-landscape.mp4 $OUT/fr
 
 All motion lives at the top of `build_intro.py`; geometry and colour never do.
 
+The camera is a perspective lens looking straight down (`--lens`, default
+40 mm on a 36 mm sensor) at a height where the z=0 board exactly fills the
+frame. Resting pieces sit a hair above the board (`REST_GAP` per z layer) and
+are scaled by (H−z)/H so they still project to their exact poster outline.
+
 - `CHOREO`: per piece `start` (first frame), `dur` (frames until still), `rot`
-  (start spin, keep to the poster snaps ±8/±15), `tilt` (max 3D tilt, deg),
-  `lift` (start height, design px), optional `dir` (entry direction in design
-  coords; default is radial from the stage centre). Order = landing order;
-  keep it back-to-front (z order) so later pieces land on top.
-- `TRAVEL_END`, `SPIN_END`, `LIFT_START/LIFT_END`: when each channel finishes
-  inside a piece's time (all eased with the site's open curve from the JSON).
-- `CROP_START/CROP_DUR`: crop marks draw in from their centre (they sit under
-  the shapes, so only the portrait one at bottom-left shows).
+  (in-plane start rotation, keep to the poster snaps ±8/±15), `tilt` (start
+  tilt in degrees, hinged on the edge that faces the stage centre), `lift`
+  (start height of that edge as a fraction of camera height: higher = larger
+  in frame), optional `dir` (entry direction; default radial). Order = landing
+  order; keep it back-to-front (z order) so later pieces land on top.
+- `TRAVEL`, `DROP`, `SPIN`, `LAY`: the window of the piece's time each channel
+  uses. TRAVEL/DROP/SPIN use a power ease-out (`MOVE_POW`): fastest while the
+  piece is still at the frame edge, dead stop at rest. LAY (tilt to flat) is
+  an ease-in-out (`LAY_EASE`).
+- `OUT_K`: start distance as a multiple of the minimum that keeps piece and
+  shadow off-stage on frame 1.
+- `CROP_START/CROP_DUR`: crop marks draw in from their centre with the site's
+  open curve (they sit under the shapes, so only the portrait one at
+  bottom-left shows).
 - `FRAME_END`: clip length. Keep every piece and the crop marks still for the
-  last 6 frames, and frame 1 empty (pieces start fully off-stage, shadow
-  included; the script computes the distance).
-- Look: `SUN_ZENITH/SUN_AZIMUTH` (shadow length/direction), `SHADOW_K`
-  (shadow darkness), `TILT_K` (tilted-piece tone), `LIFT_SCALE` (fake
-  perspective), `--blur` (motion blur shutter; off by default: EEVEE's blur
-  smeared edges and left shadows sharp).
+  last 6 frames, and frame 1 empty.
+- Look: `LAMP` (point lamp position; near the lens, so shadows are short and
+  tighten as a piece lands), `SHADOW_K` (shadow = surface × K, so a shadow on
+  a coloured piece is a deeper shade of that colour, and #CCCCCC on white),
+  `TILT_K` (tilted face: one flat darker tone per piece, exactly the token
+  when level), `--shadow-filter` (smooths shadow-map steps; the edge stays
+  hard). Shadow casting turns off on the frame a piece settles.
+
+Build prints each piece's settle frame and its fastest on-screen speed in
+design px/frame (centre and fastest outline point); keep the outline figure
+around 50 or below, judged where the piece is actually visible.
 
 Re-run steps 2–3 after a change, then the checks. Keep `--colour raw` (the
 default): it is what makes edges blend like the browser's.
