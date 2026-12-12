@@ -2,12 +2,18 @@
  * ProofMedia (G1) — one overlay media item in a print-shop CSS frame
  * ('browser' | 'phone' | 'plain' — never skeuomorphic device images).
  *
- * Videos: muted, looping, playsinline, no controls. The <video> element
- * mounts only when its panel is NEAR the viewport (driven by the overlay's
- * scroll progress — native lazy is unreliable under the horizontal
- * transform) and plays only while its panel is ACTIVE. Reduced motion:
- * the poster renders instead, with a subtle play-on-tap affordance —
+ * Videos: muted, looping, playsinline, no native controls. The <video>
+ * element mounts only when its panel is NEAR the viewport (driven by the
+ * overlay's scroll progress — native lazy is unreliable under the
+ * horizontal transform) and plays only while its panel is ACTIVE. Reduced
+ * motion: the poster renders instead, with a subtle play-on-tap affordance —
  * autoplay never happens.
+ *
+ * WCAG 2.2.2 (pause, stop, hide): every mounted clip carries a visible
+ * pause/play toggle (44px, keyboard-operable, name flips with state) and
+ * a click on the clip itself toggles too — in every motion mode. A
+ * user-paused clip stays paused across panel changes. The video's
+ * accessible name is its caption (aria-labelledby).
  *
  * A video item with no sources yet (srcMp4/srcWebm null) renders its
  * poster with a CLIP PENDING mark — the pre-capture placeholder state.
@@ -17,7 +23,7 @@
  * element is never emitted until Preston flips the flag in projects.js
  * (synthetic-demo verification, see media-manifest.md checkboxes).
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useReducedMotion } from 'motion/react'
 import { useLightbox } from './lightbox-context.js'
 
@@ -42,12 +48,34 @@ export default function ProofMedia({ item, active = false, near = false }) {
   const videoRef = useRef(null)
   const [tapPlay, setTapPlay] = useState(false)
   const [mounted, setMounted] = useState(false)
+  // C: the viewer's own say over playback (non-reduced motion). 'auto'
+  // follows the panel (play while active); 'paused' sticks until they
+  // press play; 'playing' is a play pressed on a not-yet-active panel and
+  // falls back to 'auto' the next time the panel's activity changes.
+  const [userPlay, setUserPlay] = useState('auto')
+  const [lastActive, setLastActive] = useState(active)
+  if (lastActive !== active) {
+    setLastActive(active)
+    if (userPlay === 'playing') setUserPlay('auto')
+  }
+  const captionId = useId()
 
   const gated = item.crmVerified === false
   const hasVideo =
     item.kind === 'video' && !gated && (item.srcMp4 || item.srcWebm)
   const wantsVideo = hasVideo && (reducedMotion ? tapPlay : near)
-  const shouldPlay = hasVideo && (reducedMotion ? tapPlay : active)
+  const shouldPlay =
+    hasVideo &&
+    (reducedMotion
+      ? tapPlay
+      : userPlay === 'auto'
+        ? active
+        : userPlay === 'playing')
+  const togglePlay = () => {
+    if (reducedMotion) setTapPlay((p) => !p)
+    else setUserPlay(shouldPlay ? 'paused' : 'playing')
+  }
+  const clipName = item.caption ?? item.alt ?? 'project video'
 
   // Render-phase latch: once wanted, keep the element mounted so loops
   // don't restart on panel exit/enter — we only pause it.
@@ -75,7 +103,11 @@ export default function ProofMedia({ item, active = false, near = false }) {
               <i />
               <i />
             </span>
-            {item.caption && <span className="pm__url">{item.caption}</span>}
+            {item.caption && (
+              <span className="pm__url" id={`${captionId}-cap`}>
+                {item.caption}
+              </span>
+            )}
           </div>
         )}
 
@@ -141,7 +173,13 @@ export default function ProofMedia({ item, active = false, near = false }) {
             playsInline
             preload="none"
             poster={item.poster}
-            onClick={reducedMotion ? () => setTapPlay((p) => !p) : undefined}
+            // C: named by its caption (browser frames carry it in the URL
+            // bar, others in the figcaption); alt as the fallback name.
+            aria-labelledby={item.caption ? `${captionId}-cap` : undefined}
+            aria-label={item.caption ? undefined : item.alt}
+            // Pointer toggle in every mode; keyboard users get the button
+            // below (Enter/Space), so the video itself is not a tab stop.
+            onClick={togglePlay}
           >
             {/* Source order = smaller encode first so the browser picks the
                 lighter file. Default webm-first; item.mp4First flips it for
@@ -159,9 +197,23 @@ export default function ProofMedia({ item, active = false, near = false }) {
             )}
           </video>
         )}
+
+        {hasVideo && mounted && (
+          <button
+            type="button"
+            className="pm__toggle"
+            aria-label={`${shouldPlay ? 'Pause' : 'Play'} clip: ${clipName}`}
+            data-state={shouldPlay ? 'playing' : 'paused'}
+            onClick={togglePlay}
+          >
+            <i aria-hidden="true" />
+          </button>
+        )}
       </div>
       {item.caption && frame !== 'browser' && (
-        <figcaption className="pm__caption">{item.caption}</figcaption>
+        <figcaption className="pm__caption" id={`${captionId}-cap`}>
+          {item.caption}
+        </figcaption>
       )}
     </figure>
   )

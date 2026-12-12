@@ -1716,6 +1716,81 @@
   outline-offset: 3px;
 }
 
+/* C — WCAG 2.2.2: the clip's own pause/play control, every motion mode.
+   Same object family as .pm__play (card ground, ink stroke, hard press
+   shadow) but square (0-radius) and tucked into the frame's corner so it
+   never covers the capture's subject. 44px hit area; icon drawn in CSS
+   (no font-dependent glyphs). Micro timing 0.15s (chip/press feedback). */
+.pm__toggle {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--bg-card);
+  box-shadow: var(--press-xs);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 0.15s var(--ease);
+}
+
+.pm__toggle:hover {
+  background: var(--paper);
+}
+
+.pm__toggle:active {
+  box-shadow: none;
+  transform: translate(2px, 2px);
+}
+
+.pm__toggle:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--paper);
+}
+
+/* pause = two bars; play = a right-pointing triangle */
+.pm__toggle i {
+  display: block;
+  width: 14px;
+  height: 16px;
+}
+
+.pm__toggle[data-state='playing'] i {
+  border-left: 4px solid currentColor;
+  border-right: 4px solid currentColor;
+  width: 14px;
+}
+
+.pm__toggle[data-state='paused'] i {
+  width: 0;
+  height: 0;
+  margin-left: 3px;
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+  border-left: 13px solid currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pm__toggle,
+  .pm__toggle:active {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* A — phones: the "opens larger" mark on still frames (hidden elsewhere;
+   desktop keeps its zoom-in cursor). Drawn as a 4-corner crop mark. */
+.pm__zoom {
+  display: none;
+}
+
 .ov-points {
   width: 100%;
   max-width: 640px;
