@@ -1,16 +1,38 @@
-# React + Vite
+# Preston Gray Portfolio
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Source for https://preston-gray.com, Preston Gray's portfolio site. Built with Vite and React as three static Vite entries (no router).
+Proofs, About, Index and Contact open as overlays on the homepage, not as
+separate pages.
 
-Currently, two official plugins are available:
+## Routes
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- `/` - poster homepage
+- `/work/` - work index
+- `/small-business/` - services page for business owners
 
-## React Compiler
+A dev-only `/styleguide/` route is also built.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Commands
 
-## Expanding the ESLint configuration
+```sh
+npm run dev     # local dev server
+npm run build   # production build into dist/
+npm run lint    # ESLint
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Visual harness (needs `npm run dev` running):
+
+```sh
+BASE_URL=<dev server URL> node scripts/visual-matrix.mjs
+```
+
+## Deployment
+
+`main` builds and deploys to production on Cloudflare Pages. Work happens on
+feature branches; merges to `main` are the owner's call.
+
+## More
+
+- `CLAUDE.md` - operating manual: branch workflow, colour rules, hard rules,
+  motion scale
+- `docs/` - migration notes, decision logs and review reports
