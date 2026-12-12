@@ -5,9 +5,12 @@
  *
  * To turn ON (Preston's action):
  *   1. Create a Plausible account + add the site `preston-gray.com`.
- *   2. In Netlify → Site config → Environment variables, set
- *      VITE_ANALYTICS = plausible  (production context).
- *   3. Redeploy. The script tag below then loads on every route.
+ *   2. In Cloudflare Pages → preston-gray-portfolio → Settings → Variables
+ *      and Secrets, set VITE_ANALYTICS = plausible (Production). It must
+ *      be set BEFORE the build: Vite inlines it at build time.
+ *   3. Redeploy. The script tag below then loads on every route. Also add
+ *      https://plausible.io to script-src + connect-src in public/_headers'
+ *      Content-Security-Policy, or the policy will block it.
  * No account exists yet — this ships dormant.
  */
 export function initAnalytics() {

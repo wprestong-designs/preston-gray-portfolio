@@ -10,13 +10,20 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: geolocation=(), microphone=(), camera=(), interest-cohort=()
+  Permissions-Policy: geolocation=(), microphone=(), camera=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
-
-# Content-Security-Policy — ENABLE AFTER the first .pages.dev deploy verifies all
-# 5 routes render with fonts. Only external origins used are Google Fonts
-# (googleapis stylesheet + gstatic font files). 'unsafe-inline' in style-src is
-# required by the 404.html inline <style> and the `motion` library's inline
-# style attributes; script-src stays strict ('self' — Vite emits an external
-# module, no inline JS). Uncomment the next line (must be one physical line):
-#  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self' https://api.web3forms.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self' https://api.web3forms.com
+# Content-Security-Policy — REPORT-ONLY for now: violations are logged to
+# the browser console, nothing is blocked. Fonts are self-hosted, so the
+# only third-party origins are the Cloudflare Web Analytics beacon
+# (script from static.cloudflareinsights.com, POST to cloudflareinsights.com)
+# and the Web3Forms contact endpoint (fetch to api.web3forms.com/submit).
+# 'unsafe-inline' in style-src covers motion's inline style attributes plus
+# the inline <style> in colophon/ and 404.html; script-src stays strict (Vite
+# emits external modules; the JSON-LD blocks are data, not script).
+# If VITE_ANALYTICS=plausible is ever switched on, add https://plausible.io
+# to script-src and connect-src first.
+# TO ENFORCE: after a week of clean consoles on every route (open the contact
+# form, play a proof video), rename the header below from
+# "Content-Security-Policy-Report-Only" to "Content-Security-Policy".
+# Keep it on one physical line.
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://cloudflareinsights.com https://api.web3forms.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self' https://api.web3forms.com

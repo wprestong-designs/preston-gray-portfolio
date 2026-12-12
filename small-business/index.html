@@ -26,13 +26,45 @@
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Six-shape print-registration composition — the Preston Gray proof catalog" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- P7 all-sans system: Archivo (display), Inter (body), Plex Mono -->
-    <link
-      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@500;600;700&family=Inter:wght@400..700&display=swap"
-      rel="stylesheet"
-    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Preston Gray — Help for Small Business Owners" />
+    <meta name="twitter:description" content="Make your small business easier to find, easier to trust, and easier to choose — websites, customer materials, local visibility, and simple follow-up systems." />
+    <meta name="twitter:image" content="https://preston-gray.com/og.png" />
+    <meta name="twitter:image:alt" content="Six-shape print-registration composition — the Preston Gray proof catalog" />
+    <!-- Structured data: only facts the site itself states. -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "ProfessionalService",
+          "@id": "https://preston-gray.com/small-business/#service",
+          "name": "Preston Gray",
+          "url": "https://preston-gray.com/small-business/",
+          "email": "mailto:w.preston.gray@gmail.com",
+          "description": "Websites, customer materials, local visibility, and simple follow-up systems for small businesses — from an independent builder in Denver who does the design, the writing, and the wiring.",
+          "founder": {
+            "@id": "https://preston-gray.com/#person"
+          }
+        },
+        {
+          "@type": "Person",
+          "@id": "https://preston-gray.com/#person",
+          "name": "Preston Gray",
+          "url": "https://preston-gray.com/",
+          "email": "mailto:w.preston.gray@gmail.com",
+          "sameAs": [
+            "https://www.instagram.com/w.preston.gray/"
+          ]
+        }
+      ]
+    }
+    </script>
+    <!-- Fonts are self-hosted (src/styles/fonts.css, @fontsource latin
+         subsets). Preload only the above-the-fold faces: Archivo (headings)
+         + Inter (body). -->
+    <link rel="preload" href="/node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <script type="module" src="/src/small-business.js"></script>
   </head>
   <body>
@@ -284,7 +316,7 @@
           and answer honestly.
         </p>
         <a class="btn btn--primary btn--lg" href="/#contact">
-          hello@preston-gray.com
+          w.preston.gray@gmail.com
         </a>
       </section>
     </main>

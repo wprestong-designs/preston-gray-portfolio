@@ -21,25 +21,23 @@
  */
 import { useEffect, useId, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
+import { canFocus, focusWhenReady } from '../context/focus.js'
 
 // Backend: WEB3FORMS (host-agnostic — replaced Netlify Forms, which relied on
 // build-time form detection that Netlify never registered → prod submissions
 // silently failed). The POST goes straight to api.web3forms.com, so there is
 // no static form to detect and the response is the real success/failure.
 //
-// TODO(Preston): create a Web3Forms access key at https://web3forms.com and
-// point it at an inbox you DEFINITELY receive. Until hello@preston-gray.com
-// forwarding is live (Cloudflare Email Routing — see docs/cloudflare-migration.md),
-// create the key against your working Gmail. Then set VITE_WEB3FORMS_KEY in
-// .env locally and in the host's env vars. Web3Forms keys are public by design
-// (client-side), so shipping it in the bundle is expected and safe.
+// VITE_WEB3FORMS_KEY is set in .env locally and in the Cloudflare Pages env
+// vars (before the build that ships it — Vite inlines it). Web3Forms keys are
+// public by design (client-side), so shipping it in the bundle is safe.
 const ACCESS_KEY = import.meta.env.VITE_WEB3FORMS_KEY
-const EMAIL = 'hello@preston-gray.com'
+const EMAIL = 'w.preston.gray@gmail.com'
 const NEEDS = ['Website', 'Brand/Design', 'Print materials', 'Tools/CRM', 'Not sure yet']
 const TIMELINE = ['ASAP', 'This quarter', 'Just exploring']
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-export default function ContactLayer({ open, onClose }) {
+export default function ContactLayer({ open, onClose, returnFocusId }) {
   const reducedMotion = useReducedMotion()
   const uid = useId()
   const closeRef = useRef(null)
@@ -59,12 +57,50 @@ export default function ContactLayer({ open, onClose }) {
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState('idle') // idle | submitting | success | error
 
+  // Reopening after a successful send starts a fresh ticket (render-phase
+  // adjust — the success state used to persist until reload).
+  const [lastOpen, setLastOpen] = useState(open)
+  if (lastOpen !== open) {
+    setLastOpen(open)
+    if (open && status === 'success') {
+      setName('')
+      setEmail('')
+      setBusiness('')
+      setNeeds([])
+      setTimeline('')
+      setMessage('')
+      setBotField('')
+      setErrors({})
+      setStatus('idle')
+    }
+  }
+
   const fieldRefs = { name: nameRef, email: emailRef, message: messageRef }
 
-  // Focus the close control when the layer opens (SR announces the dialog).
+  // Focus: land on the close control once the layer is actually visible,
+  // and on close return to the opener (else the Contact utility) once <main>
+  // is no longer inert. Both deferred via focusWhenReady — a same-tick
+  // .focus() fell to <body> (WCAG 2.4.3).
+  const openerRef = useRef(null)
+  const wasOpen = useRef(false)
   useEffect(() => {
-    if (open) closeRef.current?.focus()
-  }, [open])
+    if (open) {
+      wasOpen.current = true
+      const active = document.activeElement
+      openerRef.current =
+        active && active !== document.body && !closeRef.current?.closest('[role="dialog"]')?.contains(active)
+          ? active
+          : null
+      return focusWhenReady(() => closeRef.current)
+    }
+    if (!wasOpen.current) return undefined
+    wasOpen.current = false
+    const opener = openerRef.current
+    openerRef.current = null
+    return focusWhenReady(() =>
+      canFocus(opener) ? opener : document.getElementById(returnFocusId),
+    )
+  }, [open, returnFocusId])
 
   // ESC closes (only meaningful while open).
   useEffect(() => {
@@ -93,18 +129,17 @@ export default function ContactLayer({ open, onClose }) {
     return e
   }
 
-  // Failure fallback: a mailto that carries everything typed, so a network/
-  // Netlify failure never loses the ticket. Also shown copyable in the UI.
+  // Failure fallback: a mailto that carries everything typed (including the
+  // sender's email), so a network/backend failure never loses the ticket.
+  // Also shown copyable in the UI.
   const mailtoHref = () => {
-    const lines = [
+    const head = [
+      email.trim() && `Email: ${email.trim()}`,
       business && `Business: ${business}`,
-      needs.length && `Needs: ${needs.join(', ')}`,
+      needs.length > 0 && `Needs: ${needs.join(', ')}`,
       timeline && `Timeline: ${timeline}`,
-      '',
-      message,
-    ]
-      .filter((l) => l !== false && l !== undefined && l !== 0)
-      .join('\n')
+    ].filter(Boolean)
+    const lines = [...head, '', message].join('\n')
     const subject = `Job ticket — ${name || 'new enquiry'}`
     return `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines)}`
   }
@@ -238,7 +273,7 @@ export default function ContactLayer({ open, onClose }) {
 
             {/* Web3Forms: a plain client-side POST (see handleSubmit). No
                 host-specific attributes, no build-time detection — the form
-                is fully portable across Netlify/Cloudflare/anywhere. */}
+                is fully portable across hosts. */}
             <form onSubmit={handleSubmit} noValidate className="ticket-form">
               <p className="ticket-hp" aria-hidden="true">
                 <label>

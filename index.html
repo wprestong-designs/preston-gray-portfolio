@@ -29,14 +29,42 @@
     <meta name="twitter:image" content="https://preston-gray.com/og.png" />
     <meta name="twitter:image:alt" content="Six-shape print-registration composition — the Preston Gray proof catalog" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- P7 all-sans system: Archivo (display, variable wght+wdth),
-         Inter (body), IBM Plex Mono (labels). Fraunces retired. -->
-    <link
-      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@500;600;700&family=Inter:wght@400..700&display=swap"
-      rel="stylesheet"
-    />
+    <meta name="twitter:title" content="Preston Gray — Websites & Practical Marketing Help for Small Businesses" />
+    <meta name="twitter:description" content="Preston Gray helps small businesses look as good as the work they do — websites, customer materials, social posts, brand basics, and simple systems that make it easier to get found and chosen." />
+    <!-- Structured data: only facts the site itself states (name, domain,
+         the contact email, the meta description, the Instagram link in About). -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Person",
+          "@id": "https://preston-gray.com/#person",
+          "name": "Preston Gray",
+          "url": "https://preston-gray.com/",
+          "email": "mailto:w.preston.gray@gmail.com",
+          "sameAs": [
+            "https://www.instagram.com/w.preston.gray/"
+          ],
+          "description": "Preston Gray helps small businesses look as good as the work they do — websites, customer materials, social posts, brand basics, and simple systems that make it easier to get found and chosen."
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://preston-gray.com/#website",
+          "name": "Preston Gray",
+          "url": "https://preston-gray.com/",
+          "publisher": {
+            "@id": "https://preston-gray.com/#person"
+          }
+        }
+      ]
+    }
+    </script>
+    <!-- Fonts are self-hosted (src/styles/fonts.css, @fontsource latin
+         subsets). Preload only the above-the-fold faces: Archivo (brand) +
+         Plex Mono 700 (nav). -->
+    <link rel="preload" href="/node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
     <!-- Contact form is host-agnostic (Web3Forms): ContactLayer POSTs JSON
@@ -58,7 +86,7 @@
         <nav>
           <a href="/work/">Selected work</a>
           <a href="/small-business/">For business owners</a>
-          <a href="mailto:hello@preston-gray.com">Contact</a>
+          <a href="mailto:w.preston.gray@gmail.com">Contact</a>
         </nav>
       </main>
     </div>

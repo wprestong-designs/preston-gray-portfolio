@@ -2,10 +2,11 @@
  * IndexLayer (R4) — the typographic index as a layer over the poster.
  *
  * PERMANENTLY MOUNTED for SEO/a11y: the link list is always in the DOM.
- * Closed state is visibility:hidden (never display:none — lazy thumbnails
- * still take layout, intersect, and load at idle, so first open has no
- * blank flash) + inert (out of the a11y tree and tab order). The inert
- * prop and visibility flip in the same commit the open animation starts.
+ * Closed state is visibility:hidden (never display:none — rows keep their
+ * layout) + inert (out of the a11y tree and tab order). Touch thumbnails
+ * are not rendered until the first open (no image requests on the phone
+ * homepage); their 64×44 boxes hold the layout meanwhile. The inert prop
+ * and visibility flip in the same commit the open animation starts.
  *
  * Sits at z-index 100 INSIDE #root: the project overlay (z-200, portaled
  * to body) covers it and its existing #root-inert takes care of trapping,
@@ -20,15 +21,37 @@ import { motion, useReducedMotion } from 'motion/react'
 import ProofIndex from './ProofIndex.jsx'
 import { aboutOverlay } from '../data/projects.js'
 import { useProofOverlay } from '../context/overlay-context.js'
+import { canFocus, focusWhenReady } from '../context/focus.js'
 
-export default function IndexLayer({ open, onClose }) {
+export default function IndexLayer({ open, onClose, returnFocusId }) {
   const reducedMotion = useReducedMotion()
   const { openId, open: openOverlay, setContactOpen } = useProofOverlay()
   const closeRef = useRef(null)
 
+  // Focus: land on the close control once the layer is actually visible,
+  // and on close return to the opener (else the Index utility) once <main>
+  // is no longer inert. Both deferred via focusWhenReady — a same-tick
+  // .focus() fell to <body> (WCAG 2.4.3).
+  const openerRef = useRef(null)
+  const wasOpen = useRef(false)
   useEffect(() => {
-    if (open) closeRef.current?.focus()
-  }, [open])
+    if (open) {
+      wasOpen.current = true
+      const active = document.activeElement
+      openerRef.current =
+        active && active !== document.body && !closeRef.current?.closest('[role="dialog"]')?.contains(active)
+          ? active
+          : null
+      return focusWhenReady(() => closeRef.current)
+    }
+    if (!wasOpen.current) return undefined
+    wasOpen.current = false
+    const opener = openerRef.current
+    openerRef.current = null
+    return focusWhenReady(() =>
+      canFocus(opener) ? opener : document.getElementById(returnFocusId),
+    )
+  }, [open, returnFocusId])
 
   useEffect(() => {
     if (!open) return undefined
@@ -80,7 +103,7 @@ export default function IndexLayer({ open, onClose }) {
       </div>
 
       <div className="index-layer__body">
-        <ProofIndex />
+        <ProofIndex active={open} />
 
         <div className="index-layer__extra">
           {/* B1b: a real link like the proof rows — copy-link / new-tab /

@@ -15,7 +15,7 @@ export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 export const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
 
 /* Given a pinch (start distance → base scale, current distance), the next
-   clamped scale. Pure — the lightbox and its unit test both call this. */
+   clamped scale. Pure, with no DOM access; the lightbox calls this. */
 export function nextPinchScale(baseScale, startDist, curDist) {
   if (!startDist) return baseScale
   return clamp((baseScale * curDist) / startDist, MIN_SCALE, MAX_SCALE)

@@ -25,13 +25,16 @@
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Six-shape print-registration composition — the Preston Gray proof catalog" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- P7 all-sans system: Archivo (display), Inter (body), Plex Mono -->
-    <link
-      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@500;600;700&family=Inter:wght@400..700&display=swap"
-      rel="stylesheet"
-    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Preston Gray — Websites &amp; materials for small businesses" />
+    <meta name="twitter:description" content="Practical websites, customer materials, and simple systems for small businesses in Colorado and beyond." />
+    <meta name="twitter:image" content="https://preston-gray.com/og.png" />
+    <meta name="twitter:image:alt" content="Six-shape print-registration composition — the Preston Gray proof catalog" />
+    <!-- Fonts are self-hosted (src/styles/fonts.css, @fontsource latin
+         subsets). Preload only the above-the-fold faces: Archivo (headings)
+         + Inter (body). -->
+    <link rel="preload" href="/node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <script type="module" src="/src/work.js"></script>
   </head>
   <body>

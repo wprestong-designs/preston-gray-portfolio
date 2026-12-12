@@ -250,6 +250,22 @@
   height: 100vh; /* fallback */
   height: 100dvh;
   overflow: clip;
+  /* R1.6 clearance — the letterbox bands. The stage wrapper AND the label
+     over-layer read the same vars (the over-layer copies the wrapper's fit
+     transform, so a mismatched origin shifts every hover label). Top and
+     bottom are separate so a headline placement can grow its own band;
+     anything set INSIDE a band can never sit on a shape (the wrapper
+     crops every bleed). */
+  --poster-clearance: clamp(52px, 7vh, 76px);
+  --poster-clearance-top: var(--poster-clearance);
+  --poster-clearance-bottom: var(--poster-clearance);
+  --poster-gutter: clamp(14px, 2.4vw, 26px);
+}
+
+/* Placement b grows the top band by one 32px headline row under the
+   wordmark (8pt grid). */
+.poster[data-headline='b'] {
+  --poster-clearance-top: calc(var(--poster-clearance) + 32px);
 }
 
 .comp--poster {
@@ -262,25 +278,46 @@
   height: 100%;
 }
 
-.comp--poster {
-  /* R1.6 clearance, shared: the stage wrapper AND the label over-layer must
-     start at the same y — the over-layer copies the wrapper's fit transform,
-     so a mismatched origin shifts every hover label up into the header band
-     (the label-over-nav collision). One var, both rules. */
-  --poster-clearance: clamp(52px, 7vh, 76px);
-}
-
 .comp--poster .comp__stage-wrap {
   position: absolute;
   /* R1.6 fix: guaranteed top/bottom clearance so the floating brand + utils
      always sit in a letterbox band — the stage never reaches the header on any
      aspect ratio. Applies to EVERY state uniformly (the solid triangle just
      exposed the missing clearance; it now obeys the same bounds as the rest). */
-  inset: var(--poster-clearance) 0;
+  inset: var(--poster-clearance-top) 0 var(--poster-clearance-bottom);
 }
 
 .comp--poster .comp__stage--over {
-  top: var(--poster-clearance);
+  top: var(--poster-clearance-top);
+}
+
+/* Poster intro (PosterIntro.jsx): an opaque paper cover over the whole
+   stage wrapper (shapes bleed past the stage into its gutters), above the
+   shapes and crop marks, below the band chrome and the label over-layer.
+   The clip canvas shares .comp__stage's fit transform, so its frame IS the
+   stage rectangle. Never takes pointer events — the poster stays live beneath. */
+.poster-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--chrome-paper);
+  pointer-events: none;
+}
+
+.poster-intro__clip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  max-width: none;
+  transform-origin: top left;
+  pointer-events: none;
+}
+
+/* The clip decodes but never renders itself: frames are painted into the
+   canvas (a rendered <video> this size wins LCP on phones). */
+.poster-intro__video {
+  display: none;
 }
 
 /* U1: desktop keeps the wrapper invisible — brand + utils stay in the
@@ -312,6 +349,18 @@
 /* X4: the wordmark is the About door — give it door affordances */
 .poster__brand:hover {
   background: color-mix(in srgb, var(--bg) 96%, transparent);
+}
+
+/* ≥44px hit area without changing the wordmark's box (it measures ~35px
+   tall in the mobile band). Horizontal extent unchanged. */
+.poster__brand::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: max(100%, 44px);
+  transform: translateY(-50%);
 }
 
 .poster__brand:focus-visible {
@@ -352,9 +401,12 @@
   border: none;
   padding: 6px 2px;
   cursor: pointer;
-  color: var(--flood-current, var(--ink-soft));
-  transition: color 0.4s var(--ease);
-  border-bottom: 2px solid transparent;
+  /* Labels stay ink (12px on white: a project flood colour measured
+     1.9–3.6:1). The project colour rides the underline rule instead —
+     same treatment the mobile band already uses for its labels. */
+  color: var(--ink-soft);
+  transition: color 0.4s var(--ease), border-color 0.4s var(--ease);
+  border-bottom: 2px solid var(--flood-current, transparent);
 }
 
 .poster__util:hover:not(:disabled) {
@@ -365,6 +417,143 @@
 .poster__util:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+/* ------------------------------------------------------------------
+   Phase 2 — the visible headline (three placements, ?pos= in dev)
+   Exact sentence, ink on the constant white ground (chrome tokens: the
+   poster's data-theme never reaches the bands, but chrome keeps it safe).
+------------------------------------------------------------------- */
+.poster__headline {
+  margin: 0;
+  color: var(--chrome-ink);
+  text-wrap: balance;
+}
+
+/* a — slug line centred in the bottom letterbox band, between the cue
+   (left) and the pause control (right). --band-side is the width reserved
+   for that furniture on BOTH sides, so the sentence sits on the poster's
+   centre line and never meets either. */
+.poster__headline--a {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--poster-clearance-bottom);
+  padding-inline: calc(var(--poster-gutter) + var(--band-side));
+  text-align: center;
+  pointer-events: none;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.005em;
+}
+
+/* b — under the wordmark, in the grown top band */
+.poster__headline--b {
+  position: absolute;
+  top: 56px;
+  left: calc(var(--poster-gutter) + 10px);
+  z-index: 30;
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* c — ink slug block hung from the stage's bottom-left corner: its top
+   edge is the wrapper's bottom edge, so it touches the poster without
+   ever covering it */
+.poster__headline--c {
+  position: absolute;
+  left: var(--poster-gutter);
+  top: calc(100% - var(--poster-clearance-bottom));
+  z-index: 30;
+  padding: 8px 16px;
+  background: var(--chrome-ink);
+  color: var(--chrome-paper);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Band furniture — first-visit cue (left, on the wordmark's text edge) +
+   motion control (right); the centred headline a sits between them */
+.poster {
+  --band-side: 280px;
+}
+
+@media (max-width: 1279px) {
+  /* narrower stages: the cue folds to two lines so the sentence keeps
+     its room */
+  .poster {
+    --band-side: 170px;
+  }
+}
+
+.poster__band {
+  position: absolute;
+  left: calc(var(--poster-gutter) + 10px);
+  right: var(--poster-gutter);
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: var(--poster-clearance-bottom);
+}
+
+.poster__cue {
+  margin: 0;
+  max-width: calc(var(--band-side) - 24px);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--chrome-ink);
+  text-wrap: balance;
+}
+
+/* Pause/play — a util-nav label with a drawn glyph; ≥44px hit area */
+.poster__motion {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  margin-left: auto; /* stays right when the cue is gone */
+  padding: 6px 4px;
+  border-bottom-color: transparent;
+}
+
+.poster__motion:focus-visible {
+  outline: 2px solid var(--chrome-ink);
+  outline-offset: 2px;
+}
+
+.poster__motion-glyph {
+  flex: none;
+  width: 10px;
+  height: 12px;
+}
+
+/* pause: two 3px ink bars (the box's own side borders) */
+.poster__motion-glyph--pause {
+  box-sizing: border-box;
+  border-inline: 3px solid var(--chrome-ink);
+}
+
+/* play: a solid ink triangle (static — never morphs) */
+.poster__motion-glyph--play {
+  background: var(--chrome-ink);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
 /* ------------------------------------------------------------------
@@ -395,21 +584,27 @@
 
   /* Row 1 — wordmark, now in flow (no longer an absolute corner chip) */
   .poster__brand {
-    position: static;
+    /* relative (not static) so the 44px hit-area ::after anchors here;
+       zero the desktop corner offsets so it stays in flow */
+    position: relative;
+    top: 0;
+    left: 0;
     background: none;
     padding: 0;
     font-size: 22px;
   }
 
-  /* Row 2 — utilities; full "FOR BUSINESS OWNERS" retained, ≥44px targets,
-     wrap rather than truncate on the narrowest phones */
+  /* Row 2 — utilities; full "FOR BUSINESS OWNERS" retained, ≥44px targets.
+     Phase 2 (D): one row, spread edge to edge — tracking eases from 0.12em
+     to 0.06em on phones so the four labels fit a 390px band (CONTACT used
+     to drop alone onto a third row). Narrower than that: 2+2 below. */
   .poster__utils {
     position: static;
     background: none;
     padding: 0;
-    gap: 4px 16px;
-    flex-wrap: wrap;
-    justify-content: flex-start;
+    gap: 0 8px;
+    flex-wrap: nowrap;
+    justify-content: space-between;
   }
 
   .poster__util {
@@ -417,6 +612,8 @@
     display: inline-flex;
     align-items: center;
     padding: 6px 2px;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
     /* legibility wins on mobile: fixed ink on the paper band, not the flood */
     color: var(--ink-soft);
   }
@@ -437,9 +634,120 @@
 
   /* Mobile has a real header BAND above this flex area — the stage no longer
      shares space with a floating header, so drop the desktop clearance
-     (stage wrapper and label over-layer both follow the shared var). */
-  .comp--poster {
-    --poster-clearance: 0px;
+     (stage wrapper and label over-layer both follow the shared vars). */
+  .poster,
+  .poster[data-headline='b'] {
+    --poster-clearance-top: 0px;
+    --poster-clearance-bottom: 0px;
+  }
+
+  /* Headline a/c: a foot band below the stage (flex order — the h1 stays
+     first in the DOM for reading order). The stage takes what is left. */
+  .poster__headline--a,
+  .poster__headline--c {
+    position: static;
+    order: 3;
+    flex: 0 0 auto;
+    max-width: none;
+    height: auto;
+  }
+
+  .poster__headline--a {
+    display: block;
+    border-top: 2px solid var(--chrome-ink);
+    background: var(--chrome-paper);
+    padding: 12px clamp(14px, 4vw, 20px) calc(env(safe-area-inset-bottom, 0px) + 16px);
+    pointer-events: auto;
+    font-size: 17px;
+    line-height: 1.3;
+  }
+
+  .poster__headline--c {
+    align-self: flex-start;
+    margin: 16px clamp(14px, 4vw, 20px) calc(env(safe-area-inset-bottom, 0px) + 16px);
+    padding: 8px 12px;
+  }
+
+  /* Headline b: a row of the header band, between wordmark and utils */
+  .poster__headline--b {
+    position: static;
+    font-size: 15px;
+  }
+
+  /* Band furniture: the band dissolves so its two children can sit apart —
+     the pause glyph alone on the wordmark row (right), the cue as a single
+     mono line in the foot, under the headline */
+  .poster__band {
+    display: contents;
+  }
+
+  .poster__cue {
+    order: 4;
+    flex: 0 0 auto;
+    max-width: none;
+    padding: 0 clamp(14px, 4vw, 20px) calc(env(safe-area-inset-bottom, 0px) + 16px);
+    background: var(--chrome-paper);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+
+  /* headline a is centred, so its cue line centres with it */
+  .poster[data-headline='a'] .poster__cue {
+    text-align: center;
+  }
+
+  /* The cue line carries the foot's bottom padding; the headline above it
+     tightens to one 8px step */
+  .poster__headline--a {
+    padding-bottom: 8px;
+  }
+
+  .poster__headline--c {
+    margin-bottom: 8px;
+  }
+
+  /* b has no foot band: the cue line gets its own top breathing room */
+  .poster[data-headline='b'] .poster__cue {
+    padding-top: 16px;
+  }
+
+  /* Glyph-only on phones, alone on the wordmark row; the word stays in the
+     accessible name via the visually-hidden text */
+  .poster__motion {
+    position: absolute;
+    top: calc(env(safe-area-inset-top, 0px) + 8px);
+    right: clamp(2px, 4vw - 14px, 6px);
+    z-index: 41;
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+    border-bottom: none;
+  }
+
+  .poster__motion-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .poster__motion-glyph {
+    width: 12px;
+    height: 16px;
+  }
+}
+
+/* The narrowest phones: utilities wrap 2 + 2, never 3 + 1 */
+@media (max-width: 359px) {
+  .poster__utils {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    justify-content: start;
+    column-gap: 24px;
   }
 }
 
@@ -478,6 +786,7 @@
 }
 
 .index-layer__close {
+  position: relative;
   width: 40px;
   height: 40px;
   border: 2px solid var(--ink);
@@ -488,6 +797,13 @@
   font-size: 22px;
   line-height: 1;
   cursor: pointer;
+}
+
+/* 44px hit area around the 40px visual box (WCAG 2.5.5 / ~44px rule) */
+.index-layer__close::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
 }
 
 .index-layer__close:hover {
@@ -728,10 +1044,51 @@
      OPAQUE paper plate + ink keyline + ink text in CONSTANT chrome tokens, so
      the mono proof-indicator reads over ANY ground it lands on — shape fills,
      the white paper ground, or dark states. */
-  padding: 4px 8px;
+  /* --lk (set inline) counter-scales the stage's fit so the plate reads
+     at its true size on phones; 1 at desktop sizes. */
+  padding: calc(4px * var(--lk, 1)) calc(8px * var(--lk, 1));
   background: var(--chrome-paper);
-  border: 2px solid var(--chrome-ink);
+  border: calc(2px * var(--lk, 1)) solid var(--chrome-ink);
   border-radius: 0;
+}
+
+.comp-label__body {
+  display: block;
+}
+
+/* Armed (touch, tap 1): the plate is the open affordance — the label
+   plus an ink arrow cell, the whole plate a ≥44px tap target */
+.comp-label--armed {
+  display: flex;
+  align-items: stretch;
+  min-height: calc(44px * var(--lk, 1));
+  padding: 0;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.comp-label--armed .comp-label__body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 calc(8px * var(--lk, 1));
+}
+
+.comp-label__open {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: calc(44px * var(--lk, 1));
+  background: var(--chrome-ink);
+}
+
+.comp-label__open svg {
+  width: calc(20px * var(--lk, 1));
+  height: calc(20px * var(--lk, 1));
+  fill: none;
+  stroke: var(--chrome-paper);
+  stroke-width: 2;
+  stroke-linecap: square;
 }
 
 .comp-label--flip {
@@ -740,7 +1097,7 @@
 
 .comp-label__text {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: calc(13px * var(--lk, 1));
   font-weight: 700;
   letter-spacing: 0.1em;
   color: var(--chrome-ink);
@@ -748,8 +1105,8 @@
 
 .comp-label__rule {
   display: block;
-  height: 2px;
-  margin-top: 4px;
+  height: calc(2px * var(--lk, 1));
+  margin-top: calc(4px * var(--lk, 1));
   background: var(--chrome-ink);
   transform-origin: left;
 }
@@ -1689,6 +2046,81 @@
   outline-offset: 3px;
 }
 
+/* C — WCAG 2.2.2: the clip's own pause/play control, every motion mode.
+   Same object family as .pm__play (card ground, ink stroke, hard press
+   shadow) but square (0-radius) and tucked into the frame's corner so it
+   never covers the capture's subject. 44px hit area; icon drawn in CSS
+   (no font-dependent glyphs). Micro timing 0.15s (chip/press feedback). */
+.pm__toggle {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--bg-card);
+  box-shadow: var(--press-xs);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 0.15s var(--ease);
+}
+
+.pm__toggle:hover {
+  background: var(--paper);
+}
+
+.pm__toggle:active {
+  box-shadow: none;
+  transform: translate(2px, 2px);
+}
+
+.pm__toggle:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--paper);
+}
+
+/* pause = two bars; play = a right-pointing triangle */
+.pm__toggle i {
+  display: block;
+  width: 14px;
+  height: 16px;
+}
+
+.pm__toggle[data-state='playing'] i {
+  border-left: 4px solid currentColor;
+  border-right: 4px solid currentColor;
+  width: 14px;
+}
+
+.pm__toggle[data-state='paused'] i {
+  width: 0;
+  height: 0;
+  margin-left: 3px;
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+  border-left: 13px solid currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pm__toggle,
+  .pm__toggle:active {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* A — phones: the "opens larger" mark on still frames (hidden elsewhere;
+   desktop keeps its zoom-in cursor). Drawn as a 4-corner crop mark. */
+.pm__zoom {
+  display: none;
+}
+
 .ov-points {
   width: 100%;
   max-width: 640px;
@@ -1784,6 +2216,461 @@
 
 .ov-close-text:hover {
   background: color-mix(in srgb, var(--ov-fg) 16%, transparent);
+}
+
+/* ------------------------------------------------------------------
+   B — THE END PANEL (one per proof): the proof's sign-off sheet beside
+   a job ticket. Everything wears the panel's pinned surface pair
+   (--ov-fg on the cell's brand surface; --fin-bg is that surface, set
+   inline) except the next-proof block, which floods in the NEXT
+   project's pinned brand pair (--next-bg / --next-fg) — the next object
+   already in view. Shape grammar: 2px strokes, 3px rule, 6px zero-blur
+   press, 0 radius. Micro timing only (0.15s press/hover feedback).
+------------------------------------------------------------------ */
+.ov-panel--fin {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
+  grid-template-rows: auto auto;
+  grid-template-areas:
+    'head ticket'
+    'story ticket';
+  /* ONE composed block, centred in the cell: the points sit a fixed 32px
+     under the title, the ticket spans the block's full height (top of
+     the title to the foot of the story), and whatever room is left goes
+     to even outer margins — never trapped inside the block */
+  align-content: center;
+  align-items: start;
+  column-gap: clamp(32px, 6vw, 96px);
+  row-gap: 32px;
+}
+
+.ov-fin__sheet {
+  display: contents;
+}
+
+.ov-fin__head,
+.ov-fin__story {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.ov-fin__head {
+  grid-area: head;
+}
+
+.ov-fin__head > .ov-mono {
+  text-wrap: balance;
+}
+
+.ov-fin__story {
+  grid-area: story;
+  align-self: stretch;
+}
+
+/* when the ticket runs taller than the story, the line items share the
+   extra height (each row grows a little) instead of leaving a gap */
+.ov-fin__points {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.ov-fin__points li {
+  flex: 1 0 auto;
+  align-items: center;
+}
+
+/* The cover's monument, repeated at sign-off scale: Z1a register
+   (Archivo 800, 88% width, uppercase, 0.84 leading) and the same
+   --mon-chars fit math, solved for the sheet column (~53vw) */
+.ov-fin__name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 88%;
+  text-transform: uppercase;
+  letter-spacing: -0.015em;
+  line-height: 0.84;
+  /* fitted to the sheet column (~53vw at 1.2fr/0.8fr) */
+  font-size: min(24vh, calc(72vw / var(--mon-chars, 8)));
+  color: var(--ov-fg);
+}
+
+/* two-line monuments (SUMMIT / PHARMACY) keep the cover's stagger and
+   give the height back to the ticket row */
+.ov-panel--fin .ov-fin__name:has(.ov-fin__name-line + .ov-fin__name-line) {
+  font-size: min(16vh, calc(62vw / var(--mon-chars, 8)));
+}
+
+.ov-fin__name-line + .ov-fin__name-line {
+  margin-left: 0.4em;
+}
+
+.ov-fin__name-line {
+  display: block;
+  white-space: nowrap;
+}
+
+.ov-fin__label {
+  margin-top: 0;
+}
+
+.ov-fin__points {
+  width: 100%;
+  max-width: 680px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: fin;
+  border-top: 3px solid var(--ov-fg);
+}
+
+.ov-fin__points li {
+  counter-increment: fin;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 8px;
+  padding: clamp(16px, 2.6vh, 24px) 0;
+  border-bottom: 2px solid color-mix(in srgb, var(--ov-fg) 30%, transparent);
+  font-family: var(--font-mono);
+  font-size: clamp(15px, 1.5vw, 21px);
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--ov-fg);
+  text-wrap: balance; /* no 1–2 word tails when a point wraps */
+}
+
+.ov-fin__points li::before {
+  content: counter(fin, decimal-leading-zero);
+  font-weight: 700;
+}
+
+.ov-fin__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 8px 16px;
+  border: 2px solid var(--ov-fg);
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ov-fg);
+  transition: background-color 0.15s var(--ease);
+}
+
+.ov-fin__live:hover {
+  background: color-mix(in srgb, var(--ov-fg) 14%, transparent);
+}
+
+.ov-fin__live:focus-visible {
+  outline: 3px solid var(--ov-fg);
+  outline-offset: 3px;
+}
+
+/* The ticket: one stroked card, a perforation under the next proof */
+.ov-fin__ticket {
+  grid-area: ticket;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 2px solid var(--ov-fg);
+  box-shadow: 6px 6px 0 var(--ov-fg);
+  background: var(--fin-bg, transparent);
+}
+
+.ov-fin__next {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  min-height: clamp(152px, 22vh, 220px);
+  padding: 24px;
+  background: var(--next-bg);
+  color: var(--next-fg);
+  border-bottom: 2px dashed var(--ov-fg);
+  text-decoration: none;
+}
+
+.ov-fin__next-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ov-fin__next-kicker {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.ov-fin__next-index {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 88%;
+  font-size: 32px;
+  line-height: 1;
+}
+
+.ov-fin__next-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ov-fin__next-tag {
+  text-wrap: balance;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.ov-fin__next-name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 88%;
+  text-transform: uppercase;
+  letter-spacing: -0.015em;
+  line-height: 0.95;
+  font-size: clamp(32px, 3.8vw, 60px);
+  text-wrap: balance;
+  text-decoration-line: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 8px;
+  text-decoration-color: transparent;
+  transition: text-decoration-color 0.15s var(--ease);
+}
+
+.ov-fin__next:hover .ov-fin__next-name {
+  text-decoration-color: currentColor;
+}
+
+.ov-fin__next:focus-visible {
+  outline: 3px solid var(--next-fg);
+  outline-offset: -9px;
+}
+
+.ov-fin__row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: clamp(56px, 8vh, 72px);
+  padding: 12px 24px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--ov-fg);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s var(--ease);
+}
+
+.ov-fin__row + .ov-fin__row {
+  border-top: 2px solid var(--ov-fg);
+}
+
+/* The contact prompt: the ticket's one solid action — the surface pair
+   inverted (same measured contrast, flipped polarity) */
+.ov-fin__row--contact {
+  min-height: clamp(80px, 12vh, 112px);
+  background: var(--ov-fg);
+  color: var(--fin-bg, var(--ov));
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.3vw, 36px);
+  font-weight: 800;
+  font-stretch: 88%;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+}
+
+.ov-fin__row--return:hover {
+  background: color-mix(in srgb, var(--ov-fg) 14%, transparent);
+}
+
+.ov-fin__row--contact:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+
+.ov-fin__row:focus-visible {
+  outline: 3px solid var(--ov-fg);
+  outline-offset: -7px;
+}
+
+.ov-fin__row--contact:focus-visible {
+  outline-color: var(--fin-bg, var(--ov));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-fin__live,
+  .ov-fin__next-name,
+  .ov-fin__row {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------
+   A — PHONES (the vertical stack under 900px): panels size to their
+   content instead of a full screen each. 32px panel padding, 16px
+   gutters, 16px between items; frames run the full content width,
+   phone captures as large as the screen height allows. Desktop
+   (horizontal track) and the reduced-motion desktop stack are untouched.
+------------------------------------------------------------------ */
+@media (max-width: 899px) {
+  .overlay__stack .ov-panel--media {
+    min-height: 0;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 16px;
+    padding: 32px 16px;
+  }
+
+  .overlay__stack .pm--browser,
+  .overlay__stack .pm--plain {
+    width: 100%;
+    max-width: none;
+  }
+
+  .overlay__stack .pm--phone {
+    align-self: center;
+    width: 100%;
+    max-width: min(320px, calc((100svh - 200px) * 0.46));
+  }
+
+  .overlay__stack .pm + .pm {
+    margin-top: 8px;
+  }
+
+  /* clips + their posters hold the capture's 16:10 box before metadata
+     loads (preload="none") — content-sized panels must not jump */
+  .overlay__stack .pm--browser video,
+  .overlay__stack .pm--browser .pm__pending-wrap img {
+    aspect-ratio: 16 / 10;
+    height: auto;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .overlay__stack .pm__caption {
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .overlay__stack .pm__url {
+    font-size: 11px;
+  }
+
+  .overlay__stack .ov-body {
+    flex-basis: auto;
+    max-width: none;
+    margin-top: 8px;
+    font-size: 16px;
+    line-height: 1.55;
+    text-wrap: balance; /* no 1–2 word last lines (Typesetting rule) */
+  }
+
+  .overlay__stack .ov-body--add {
+    margin-top: 0;
+  }
+
+  /* stills open larger in the lightbox — say so on the frame */
+  .overlay__stack .pm__open {
+    position: relative;
+  }
+
+  .overlay__stack .pm__zoom {
+    display: block;
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--ink);
+    background: var(--bg-card);
+    box-shadow: var(--press-xs);
+  }
+
+  .overlay__stack .pm__zoom::before,
+  .overlay__stack .pm__zoom::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 14px;
+    height: 2px;
+    background: var(--ink);
+    transform: translate(-50%, -50%);
+  }
+
+  .overlay__stack .pm__zoom::after {
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+
+  /* End panel: one column — sign-off, then the ticket. It is the last
+     screen, so it fills one (svh) and clears the label band on top. */
+  .overlay__stack .ov-panel--fin {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: 'head' 'story' 'ticket';
+    align-content: center;
+    row-gap: 32px;
+    min-height: 0;
+    padding: 32px 16px 48px;
+  }
+
+  .ov-fin__name,
+  .ov-panel--fin .ov-fin__name:has(.ov-fin__name-line + .ov-fin__name-line) {
+    font-size: min(80px, calc(104vw / var(--mon-chars, 8)));
+  }
+
+  .ov-fin__ticket {
+    margin-right: 6px; /* room for the press shadow inside the gutter */
+  }
+
+  .ov-fin__next {
+    min-height: 0;
+    gap: 24px;
+    padding: 16px;
+  }
+
+  .ov-fin__next-name {
+    font-size: clamp(28px, 9vw, 40px);
+  }
+
+  .ov-fin__points li {
+    align-items: start;
+  }
+
+  .ov-fin__row {
+    padding: 12px 16px;
+  }
+
+  .ov-fin__row--contact {
+    min-height: 64px;
+    font-size: 22px;
+  }
 }
 
 /* ==================================================================
@@ -3070,6 +3957,11 @@ a.link-pill:hover {
   display: block;
   width: 100%;
 }
+/* width/height attributes (ProofMedia intrinsicSize) set the aspect ratio
+   before load; height must stay auto so they never fix a pixel height. */
+.pm__open picture > img {
+  height: auto;
+}
 
 /* ==================================================================
    Workstream C — Contact as a JOB TICKET (the print-shop intake doc).
@@ -3141,6 +4033,10 @@ a.link-pill:hover {
   margin: 0 0 28px;
 }
 .ticket-head__mail { color: var(--ink); font-weight: 600; }
+/* ≥44px hit area for the inline email links: vertical padding on an inline
+   box widens the hit area without moving the line (20px text + 2×12px). */
+.ticket-head__mail,
+.ticket-done__sub a { padding-block: 12px; }
 
 .ticket-form { display: flex; flex-direction: column; gap: 22px; }
 .ticket-row { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }

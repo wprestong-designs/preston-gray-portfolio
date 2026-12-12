@@ -9,9 +9,11 @@ export default defineConfig({
     rollupOptions: {
       // Three static entries, no router (Phase-1 decision stands):
       // the poster at /, the work index at /work/, and the
-      // owner-facing services page at /small-business/ (P7). Plus the
-      // dev-only /styleguide/ route (noindex) — the design-system proof
-      // sheet; kept a build input so it compiles under CI.
+      // owner-facing services page at /small-business/ (P7).
+      // /styleguide/ is deliberately NOT an input: it is dev-only (the
+      // design-system proof sheet). `npm run dev` still serves it, because
+      // the dev server serves any index.html under the project root; it
+      // just never reaches the production dist/.
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         work: fileURLToPath(new URL('./work/index.html', import.meta.url)),
@@ -20,9 +22,6 @@ export default defineConfig({
         ),
         // §H colophon — static print-shop "how it's made" route.
         colophon: fileURLToPath(new URL('./colophon/index.html', import.meta.url)),
-        styleguide: fileURLToPath(
-          new URL('./styleguide/index.html', import.meta.url),
-        ),
       },
     },
   },

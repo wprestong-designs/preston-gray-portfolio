@@ -6,7 +6,8 @@
  *   motion values — zero React state per mousemove.
  * - Keyboard focus and prefers-reduced-motion pin the card beside the list
  *   (fade only).
- * - Coarse pointers get no cursor card; rows show an inline thumbnail.
+ * - Coarse pointers get no cursor card; rows show an inline thumbnail
+ *   (rendered only once `active` — the Index — has opened).
  */
 import { useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react'
@@ -18,7 +19,7 @@ import { ProofLift } from './ProofLift.jsx'
 const CARD_OFFSET = { x: 22, y: 24 }
 const SPRING = { stiffness: 180, damping: 22, mass: 0.6 }
 
-export default function ProofIndex() {
+export default function ProofIndex({ active = true }) {
   const { flood, clearFlood } = useFloodColor()
   const { open } = useProofOverlay()
   const reducedMotion = useReducedMotion()
@@ -26,6 +27,12 @@ export default function ProofIndex() {
     () => window.matchMedia('(pointer: fine)').matches,
     [],
   )
+
+  // Touch thumbnails request nothing until the Index has been opened once
+  // (the layer is permanently mounted, so lazy <img>s used to fetch ~750 KB
+  // of proof stills on the phone homepage). Latched: once loaded, they stay.
+  const [thumbsLive, setThumbsLive] = useState(active)
+  if (active && !thumbsLive) setThumbsLive(true)
 
   const [hovered, setHovered] = useState(null)
   const [origin, setOrigin] = useState('pointer') // 'pointer' | 'focus'
@@ -141,7 +148,7 @@ export default function ProofIndex() {
                 <span className="proof-row__tag">{proof.tag}</span>
                 {!finePointer && (
                   <ProofLift className="proof-row__thumb" color={proof.color} radius="4px">
-                    <img src={proof.preview} alt="" loading="lazy" />
+                    {thumbsLive && <img src={proof.preview} alt="" loading="lazy" />}
                   </ProofLift>
                 )}
               </a>

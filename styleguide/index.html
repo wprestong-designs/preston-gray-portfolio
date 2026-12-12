@@ -7,13 +7,10 @@
     <meta name="theme-color" content="#171717" />
     <meta name="robots" content="noindex" />
     <title>Styleguide — 90s Geometric Design System</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- P7 all-sans system: Archivo (display), Inter (body), Plex Mono -->
-    <link
-      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@500;600;700&family=Inter:wght@400..700&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Fonts are self-hosted (src/styles/fonts.css, @fontsource latin
+         subsets). Preload only the above-the-fold faces. -->
+    <link rel="preload" href="/node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <script type="module" src="/src/styleguide.jsx"></script>
   </head>
   <body>
