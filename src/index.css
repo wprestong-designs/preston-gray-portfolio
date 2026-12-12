@@ -6,6 +6,7 @@
    by setting [data-theme] on <html>; default is Memphis Playroom.
 ------------------------------------------------------------------- */
 @import './styles/tokens.css';
+@import './styles/fonts.css';
 
 :root {
   /* ---- structural (non-color) ---- */
@@ -18,9 +19,9 @@
   --ease: cubic-bezier(0.25, 0.6, 0.3, 1);
   --gutter: clamp(48px, 7vw, 104px);
   --flood-pad: clamp(48px, 6vw, 80px);
-  --font-body: 'Inter', system-ui, 'Segoe UI', sans-serif;
-  --font-display: 'Archivo', 'Inter', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+  --font-body: 'Inter', 'Inter Fallback', system-ui, 'Segoe UI', sans-serif;
+  --font-display: 'Archivo', 'Archivo Fallback', 'Inter', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'IBM Plex Mono Fallback', ui-monospace, Consolas, monospace;
   color-scheme: light;
 
   /* ---- neutrals / ink (Rule 4, Rule 9) ---- */

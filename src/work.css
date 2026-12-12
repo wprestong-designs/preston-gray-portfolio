@@ -6,6 +6,7 @@
 
 .wk-header {
   display: flex;
+  flex-wrap: wrap; /* only below ~340px: nav drops under the brand */
   align-items: center;
   justify-content: space-between;
   gap: 24px;
@@ -15,6 +16,7 @@
 }
 
 .wk-brand {
+  position: relative; /* anchors the 44px hit area below */
   display: inline-flex;
   align-items: baseline;
   font-family: var(--font-display);
@@ -34,12 +36,20 @@
 }
 
 .wk-nav {
+  /* Basis 0 + min-content floor: the nav keeps the brand's row while its
+     widest label fits, then wraps BETWEEN links (never inside a label).
+     Row gap 28px keeps the wrapped links' 44px hit areas from touching. */
+  flex: 1 1 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: clamp(14px, 3vw, 28px);
+  justify-content: flex-end;
+  gap: 28px clamp(14px, 3vw, 28px);
 }
 
 .wk-nav-link {
+  position: relative;
+  white-space: nowrap;
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 700;
@@ -50,6 +60,21 @@
 
 .wk-nav-link:hover {
   color: var(--ink);
+}
+
+/* ~44px tap targets without changing the visual size: an invisible hit
+   area, vertically centred on the link, at least 44px tall. */
+.wk-brand::after,
+.wk-nav-link::after,
+.wk-proof__cta::after,
+.wk-footer a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: max(44px, 100%);
+  transform: translateY(-50%);
 }
 
 /* ------------------------------------------------------------------
@@ -299,11 +324,12 @@
 .wk-proof__links {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 18px;
+  gap: 26px 18px; /* row gap: wrapped CTAs' 44px hit areas never touch */
   margin-top: 14px;
 }
 
 .wk-proof__cta {
+  position: relative;
   display: inline-block;
   font-family: var(--font-mono);
   font-size: 11px;
@@ -362,6 +388,13 @@ a.wk-proof__cta:hover {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-soft); /* P6 a11y: was ink-faint 2.83 */
+}
+
+/* The domain never breaks at its hyphen; the tagline wraps instead. */
+.wk-footer a {
+  position: relative;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 @media (max-width: 680px) {
