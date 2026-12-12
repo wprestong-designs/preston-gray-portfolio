@@ -30,16 +30,15 @@ export const SITE_THEMES = [
 
 export const THEMES = [
   ...SITE_THEMES, 'riso', 'sorbet',
-  'mesa', 'cyanotype', 'saffron', 'grove', 'bauhaus',
+  'signal', 'cyanotype', 'saffron', 'volt', 'bauhaus',
   'orchid', 'keylime', 'regatta', 'press', 'papaya',
 ]
 
 /* Shuffle-bag: deal every item in a random order, reshuffle when the bag is
    empty, and never immediate-repeat across the reshuffle seam. Guarantees each
    item appears exactly once per bag (uniform coverage, no starvation). */
-export function makeShuffleBag(items, rng) {
+export function makeShuffleBag(items, rng, last = null) {
   let bag = []
-  let last = null
   const refill = () => {
     bag = items.slice()
     for (let i = bag.length - 1; i > 0; i -= 1) {
@@ -75,10 +74,17 @@ export function makeWalk(graph, rng, { start, avoidLast = 3 } = {}) {
   const advance = () => {
     step += 1
     const current = history[history.length - 1]
-    const banned = new Set(history.slice(-avoidLast))
+    // Keep related silhouettes apart too. Prefer a legal successor of
+    // every recent scene, relaxing the oldest constraint on small rosters.
+    const recent = history.slice(-avoidLast)
     const all = graph[current] || []
-    let pool = all.filter((s) => !banned.has(s))
+    let pool = all.filter((s) => s !== current && !recent.includes(s))
     if (!pool.length) pool = all.filter((s) => s !== current)
+    for (let i = recent.length - 2; i >= 0; i--) {
+      const distinct = pool.filter((s) => graph[recent[i]]?.includes(s))
+      if (!distinct.length) break
+      pool = distinct
+    }
     if (!pool.length) return current
     // LRU weight — larger gap since last seen ⇒ heavier
     const weights = pool.map((s) => step - (seenStep.get(s) ?? -1000))
@@ -113,7 +119,7 @@ export function walkCoverage(graph, seed, steps, start = 'registration') {
 
 /* Same for the palette shuffle-bag — every theme should land roughly equally often. */
 export function bagCoverage(items, seed, steps) {
-  const bag = makeShuffleBag(items, makeRng(seed))
+  const bag = makeShuffleBag(items, makeRng(seed), 'memphis')
   const counts = {}
   for (const k of items) counts[k] = 0
   for (let i = 0; i < steps; i += 1) counts[bag.next()] += 1

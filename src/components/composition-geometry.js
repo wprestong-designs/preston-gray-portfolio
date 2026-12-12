@@ -47,10 +47,10 @@ export const STATE_ORDER = [
 // The /work/ banner retains its original roster and spring transitions.
 const POSTER_ART = [
   'bloom', 'slant', 'tide', 'alpine', 'fan', 'weave', 'chevrons', 'balance',
-  'bowls', 'rays', 'eclipse', 'flock', 'steps',
+  'bowls', 'rays', 'eclipse', 'orbit', 'jazz', 'steps',
 ]
 export const POSTER_STATES = [
-  ...STATE_ORDER.filter((id) => id !== 'pinwheel' && id !== 'columns'),
+  ...STATE_ORDER.filter((id) => id !== 'pinwheel' && id !== 'columns' && id !== 'tiles'),
   ...POSTER_ART,
 ]
 
@@ -369,10 +369,6 @@ function diamond(cx, cy, size) {
 
 function disc(cx, cy, diameter) {
   return plate(cx, cy, diameter, diameter, 0, '50% 50% 50% 50%')
-}
-
-function leaf(cx, cy, w, h) {
-  return plate(cx, cy, w, h, 0, '100% 0% 100% 0%')
 }
 
 function blade(x, y, degrees, length, width) {
@@ -829,23 +825,44 @@ export const LAYOUTS = {
       prosource: disc(176, 684, 184),
     },
   },
-  // Pointed, swept-back leaves follow a staggered flight path.
-  flock: {
+  // Two halves of a tilted ellipse pass behind and in front of the discs.
+  // Moving the lower half along the local normal keeps the seam aligned.
+  orbit: {
     landscape: {
-      fieldintel: leaf(212, 148, 520, 352),
-      bristol: leaf(456, 456, 520, 352),
-      summit: leaf(672, 104, 448, 328),
-      ourco: leaf(940, 440, 472, 344),
-      pinnacle: leaf(1040, 136, 376, 304),
-      prosource: leaf(128, 460, 304, 304),
+      fieldintel: plate(600, 300, 1248, 304, -19, '50% 50% 50% 50%'),
+      bristol: disc(600, 300, 592),
+      summit: disc(668, 268, 432),
+      ourco: plate(624.74, 371.86, 1248, 152, -19, '0% 0% 50% 50% / 0% 0% 100% 100%'),
+      pinnacle: disc(148, 124, 208),
+      prosource: disc(1048, 478, 156),
     },
     portrait: {
-      fieldintel: leaf(156, 192, 360, 448),
-      bristol: leaf(444, 452, 360, 448),
-      summit: leaf(144, 564, 328, 416),
-      ourco: leaf(452, 868, 344, 432),
-      pinnacle: leaf(456, 104, 312, 328),
-      prosource: leaf(140, 892, 312, 344),
+      fieldintel: plate(300, 520, 1128, 272, -62, '50% 50% 50% 50%'),
+      bristol: disc(300, 520, 564),
+      summit: disc(340, 454, 408),
+      ourco: plate(360.04, 551.92, 1128, 136, -62, '0% 0% 50% 50% / 0% 0% 100% 100%'),
+      pinnacle: disc(116, 144, 200),
+      prosource: disc(476, 908, 160),
+    },
+  },
+  // A syncopated collage of cut paper. The blade crosses the hinge of
+  // the two big curves; the dot balances the open corner.
+  jazz: {
+    landscape: {
+      fieldintel: plate(386, 332, 336, 760, 22),
+      bristol: plate(850, 336, 552, 536, -12, '0% 100% 0% 0%'),
+      summit: plate(268, 302, 504, 252, 65, '0% 0% 100% 100%'),
+      ourco: plate(633, 296, 920, 92, -26),
+      pinnacle: plate(852, 452, 480, 190, 26, '95px 0px 0px 95px'),
+      prosource: disc(1080, 108, 172),
+    },
+    portrait: {
+      fieldintel: plate(280, 314, 304, 776, -58),
+      bristol: plate(298, 755, 532, 504, 68, '0% 100% 0% 0%'),
+      summit: plate(346, 206, 452, 226, 155, '0% 0% 100% 100%'),
+      ourco: plate(300, 488, 888, 92, 64),
+      pinnacle: plate(148, 716, 440, 176, 116, '88px 0px 0px 88px'),
+      prosource: disc(472, 936, 168),
     },
   },
   // A flight of solid steps with a ball suspended above the next tread.
@@ -1003,23 +1020,24 @@ export const STATE_CLASS = {
   swatches: { fine: 'blob', arr: 'scatter' },
   tiles: { fine: 'tile', arr: 'grid' },
   pinwheel: { fine: 'plate', arr: 'pinwheel' },
-  blocks: { fine: 'block', arr: 'mosaic' },
+  blocks: { fine: 'block', arr: 'grid' },
   proofstrips: { fine: 'strip', arr: 'stack' },
-  vortex: { fine: 'diamond', arr: 'spiral' },
+  vortex: { fine: 'diamond', arr: 'nested' },
   burst: { fine: 'ring', arr: 'nested' },
   arch: { fine: 'arch', arr: 'composed' },
   bloom: { fine: 'petal', arr: 'pinwheel' },
-  slant: { fine: 'capsule', arr: 'diagonal' },
+  slant: { fine: 'capsule', arr: 'stagger' },
   tide: { fine: 'semicircle', arr: 'wave' },
   alpine: { fine: 'peak', arr: 'landscape' },
   fan: { fine: 'blade', arr: 'radial' },
   weave: { fine: 'ribbon', arr: 'lattice' },
   chevrons: { fine: 'chevron', arr: 'row' },
   balance: { fine: 'beam', arr: 'composed' },
-  bowls: { fine: 'dish', arr: 'still-life' },
+  bowls: { fine: 'dish', arr: 'wave' },
   rays: { fine: 'spoke', arr: 'radial' },
-  eclipse: { fine: 'crescent', arr: 'paired' },
-  flock: { fine: 'leaf', arr: 'stagger' },
+  eclipse: { fine: 'crescent', arr: 'nested' },
+  orbit: { fine: 'ellipse', arr: 'nested' },
+  jazz: { fine: 'collage', arr: 'composed' },
   steps: { fine: 'step', arr: 'stack' },
 }
 

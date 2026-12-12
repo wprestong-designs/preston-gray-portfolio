@@ -479,19 +479,20 @@ export default function CompositionHero({
   const engine = useRef(null)
   useEffect(() => {
     if (engine.current) return
-    // Local review sequence. Preview the ten new designs in order with
-    // ?showcase=1, or start with a particular layout, e.g. ?showcase=flock.
+    // Local review sequence. Preview the featured designs in order with
+    // ?showcase=1, or start with a particular layout, e.g. ?showcase=orbit.
     if (import.meta.env.DEV && params.get('showcase')) {
       const pairs = [
+        ['orbit', 'volt'],
+        ['jazz', 'press'],
         ['fan', 'saffron'],
         ['eclipse', 'keylime'],
-        ['alpine', 'mesa'],
+        ['alpine', 'signal'],
         ['weave', 'bauhaus'],
         ['bowls', 'orchid'],
         ['rays', 'papaya'],
         ['chevrons', 'cyanotype'],
-        ['balance', 'press'],
-        ['flock', 'grove'],
+        ['balance', 'sorbet'],
         ['steps', 'regatta'],
       ]
       let i = Math.max(0, pairs.findIndex(([name]) => name === params.get('showcase')))
@@ -503,7 +504,7 @@ export default function CompositionHero({
     const liveSeed = previewSeed || (harness ? 1 : Date.now() >>> 0 || 1)
     const rng = makeRng(reducedMotion ? 1 : liveSeed)
     const walk = makeWalk(buildTransitionGraph(), rng, { start: 'registration' })
-    const themeBag = makeShuffleBag(THEMES, rng)
+    const themeBag = makeShuffleBag(THEMES, rng, 'memphis')
     engine.current = { next: () => [walk.advance(), themeBag.next()] }
   }, [harness, reducedMotion, params])
   // R3: touch is first-class — the cycle runs and shapes are live links

@@ -7,9 +7,10 @@
 import { BURST_SECONDS, paintPath, sprayPath } from './paint-geometry.js'
 
 export const GATHER = 1.04
-export const RELEASE = GATHER + 0.48
+export const RELEASE = GATHER + 0.82
 export const IMPACT = RELEASE + BURST_SECONDS
-export const TURN_SECONDS = IMPACT + 1.42
+export const REFLOW = IMPACT + 1.55
+export const TURN_SECONDS = REFLOW + 1.88
 const CUTS = [-1, -0.72, -0.46, -0.13, 0.21, 0.54, 1]
 const K = 4 * (Math.SQRT2 - 1) / 3 // cubic quarter ellipse
 const mix = (a, b, t) => a + (b - a) * t
@@ -19,10 +20,10 @@ const ramp = (t, a, b) => smooth(clamp((t - a) / (b - a)))
 
 // CSS Backgrounds §4.5: scale all four corners together where they overlap.
 export function corners({ r, w, h }) {
-  const radii = r.split(' ').map((v) => {
-    const n = parseFloat(v)
-    return v.endsWith('%') ? [w * n / 100, h * n / 100] : [n, n]
-  })
+  const [horizontal, vertical = horizontal] = r.split(' / ')
+  const units = (v, side) => v.endsWith('%') ? side * parseFloat(v) / 100 : parseFloat(v)
+  const ys = vertical.split(' ')
+  const radii = horizontal.split(' ').map((v, i) => [units(v, w), units(ys[i], h)])
   const [tl, tr, br, bl] = radii
   const scale = Math.min(1, w / (tl[0] + tr[0]), w / (bl[0] + br[0]),
     h / (tl[1] + bl[1]), h / (tr[1] + br[1]))
@@ -109,23 +110,23 @@ export function sliceFrame(time, stage, index, from, to, direction, paint) {
   const slot = index / (CUTS.length - 2)
   const start = 0.125 * slot
   const gather = pull(clamp((now - start) / (GATHER - start - 0.07 * (1 - slot))))
-  const elapsed = now - RELEASE - (1 - slot) * 0.043
-  const open = ramp(elapsed, 0, 0.115)
+  const elapsed = now - RELEASE - (1 - slot) * 0.022
+  const open = ramp(elapsed, 0, 0.052)
   const fold = gather * (1 - open)
   // The spin accelerates as the mass contracts. A small precession tips
   // the pole toward the viewer before the last squeeze and release.
-  const roll = ramp(now, 0.39, RELEASE + 0.3)
-  const pressure = ramp(now, GATHER, RELEASE - 0.03)
-  const spin = direction * (-54 + 173 * roll + 70 * pressure)
-  const pitch = (12 + 10 * Math.sin(roll * 2 * Math.PI) + 7 * pressure) * Math.PI / 180
-  const radius = 204 - 68 * pressure - 10 * Math.sin(2 * Math.PI * pressure)
-    + 84 * ramp(elapsed, 0, 0.135)
+  const roll = ramp(now, 0.39, GATHER + 0.78)
+  const pressure = clamp((now - GATHER) / (RELEASE - GATHER))
+  // The ball winds up as its radius falls to a fifth of its original
+  // size. Keep the centre fixed until the instant the pressure lets go.
+  const squeeze = pressure ** 1.68
+  const spin = direction * (-54 + 173 * roll + 182 * squeeze)
+  const pitch = (12 + 10 * Math.sin(roll * 2 * Math.PI) + 9 * squeeze) * Math.PI / 180
+  const radius = 204 - 163 * squeeze + 90 * open
 
-  // Leave the paint on the glass long enough to run. The pull on each
-  // colour starts at a slightly different time, then accelerates again.
-  const progress = clamp((now - IMPACT - 0.22 - slot * 0.12) /
-    (TURN_SECONDS - IMPACT - 0.22 - slot * 0.16))
-  const settle = pull(progress)
+  // Only surface tension and gravity act on the splat until REFLOW.
+  const progress = clamp((now - REFLOW - slot * 0.20) /
+    (TURN_SECONDS - REFLOW - slot * 0.25))
   let x, y, angle, path, cap
   if (elapsed <= 0) {
     const { box } = from
@@ -140,17 +141,22 @@ export function sliceFrame(time, stage, index, from, to, direction, paint) {
   } else {
     // Launch along the six throws, carrying the paint past its mark
     // before it catches and pulls into the receiving project.
-    const dx = to.box.x + (to.box.w - stage.w) / 2
-    const dy = to.box.y + (to.box.h - stage.h) / 2
+    const { x: dx, y: dy } = paint.destination
     // Project the approach from depth. The centre travels first,
     // then the mass flattens outwards as it hits the surface.
     const flight = clamp(elapsed / BURST_SECONDS)
-    const z = flight / (1.45 - 0.45 * flight)
-    const reach = 1 - (1 - z) ** 3
-    const drift = Math.sin(Math.PI * settle)
+    const z = flight / (1.64 - 0.64 * flight)
+    const reach = 1 - (1 - z) ** 3 + 0.09 * Math.sin(Math.PI * ramp(flight, 0.36, 1))
+    // The pool resists the first tug, accelerates along an arc and
+    // carries slightly past the destination before the rim catches up.
+    const windup = Math.sin(Math.PI * ramp(progress, 0.02, 0.39))
+    const rebound = Math.sin(Math.PI * ramp(progress, 0.64, 0.96))
+    const travel = pull(clamp((progress - 0.12) / 0.65))
+    const settle = travel - 0.076 * windup + 0.054 * rebound
+    const drift = Math.sin(Math.PI * travel)
     const carry = reach * (1 - settle + 0.058 * drift)
-    x = paint.velocity.x * carry + dx * settle - direction * paint.velocity.y * 0.10 * drift
-    y = paint.velocity.y * carry + dy * settle + 22 * drift + 13 * ramp(elapsed, 0.44, 1.03) * (1 - settle)
+    x = paint.velocity.x * carry + dx * settle - direction * paint.velocity.y * 0.21 * drift
+    y = paint.velocity.y * carry + dy * settle + direction * paint.velocity.x * 0.15 * drift + 16 * ramp(elapsed, BURST_SECONDS, 1.94) * (1 - settle)
     angle = spin
   }
   if (open < 1) {
@@ -168,7 +174,7 @@ export function sliceFrame(time, stage, index, from, to, direction, paint) {
     path = face.path
     cap = face.cap
   } else {
-    const face = paintPath(paint, elapsed, settle, progress)
+    const face = paintPath(paint, elapsed, x, y, progress)
     path = face.path
     cap = face.glints
     angle = 0
@@ -178,8 +184,8 @@ export function sliceFrame(time, stage, index, from, to, direction, paint) {
     offset,
     transform: `${offset} rotate(${angle}deg)`,
     path, cap,
-    spray: elapsed > 0 ? sprayPath(paint, elapsed, x, y, settle) : '',
-    shade: smooth(gather) * (1 - 0.68 * open) * (1 - ramp(elapsed, 0.31, 0.59)),
+    spray: elapsed > 0 ? sprayPath(paint, elapsed, x, y, progress) : '',
+    shade: smooth(gather) * (1 - 0.68 * open) * (1 - ramp(elapsed, 0.13, 0.34)),
     light: `rotate(${-angle}) scale(${radius})`,
     ink: ramp(now, GATHER + slot * 0.15, GATHER + 0.29 + slot * 0.15),
   }

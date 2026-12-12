@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { buildTransitionGraph, contrastRatio, GROUND_CONTRAST_FLOOR, POSTER_STATES as STATES } from '../src/components/composition-geometry.js'
 import { walkCoverage, bagCoverage, THEMES, SITE_THEMES } from '../src/components/composition-random.js'
-import { GATHER, RELEASE, IMPACT, TURN_SECONDS } from '../src/components/sphere-geometry.js'
+import { GATHER, RELEASE, IMPACT, REFLOW, TURN_SECONDS } from '../src/components/sphere-geometry.js'
 
 const BASE = process.env.BASE_URL || 'http://localhost:5173'
 const PASSES = (process.env.PASS || 'MTCV').toUpperCase()
@@ -35,7 +35,6 @@ const ORIENTS = {
   landscape: { width: 1280, height: 720 },
   portrait: { width: 480, height: 900 },
 }
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 // tiny seeded RNG (mulberry32) so transition-theme picks are reproducible
 function rng(seed) {
   let t = seed >>> 0
@@ -59,7 +58,7 @@ async function passM(page) {
       await page.waitForFunction(() => Boolean(window.__comp))
       for (const theme of THEMES) {
         await setTheme(page, theme)
-        await sleep(150)
+        await page.waitForFunction((name) => document.querySelector('.comp').dataset.theme === name, theme)
         if (state === 'registration' && orient === 'landscape') {
           const colors = await page.locator('a.comp-shape').evaluateAll((links) =>
             links.map((link) => getComputedStyle(link).backgroundColor))
@@ -81,8 +80,15 @@ async function passM(page) {
 async function passT(page) {
   // Sample each phase on real links and verify the very first flat frame.
   await mkdir(join(OUT, 'trans'), { recursive: true })
-  const SAMPLES = [GATHER * 0.55, GATHER + 0.1, RELEASE - 0.08, IMPACT, IMPACT + 0.55, TURN_SECONDS - 0.46, TURN_SECONDS - 0.08]
-    .map((seconds) => Math.round(seconds * 1000))
+  const SAMPLES = [
+    GATHER * 0.55, GATHER + 0.1, RELEASE - 0.08, IMPACT,
+    IMPACT + 0.55, REFLOW - 0.10, REFLOW + 0.43, REFLOW + 0.81,
+    TURN_SECONDS - 0.46, TURN_SECONDS - 0.08,
+  ].map((seconds) => Math.round(seconds * 1000))
+  // Freeze time while screenshots are written. Even on a busy machine
+  // this samples the short impact and the initial tug at the same times.
+  await page.clock.install({ time: 0 })
+  await page.clock.pauseAt(1000)
   const pairs = [
     ['circles', 'blocks'], ['blocks', 'burst'], ['burst', 'vortex'],
     ['vortex', 'arch'], ['arch', 'proofstrips'], ['proofstrips', 'circles'],
@@ -91,8 +97,8 @@ async function passT(page) {
     ['registration', 'tide'], ['tide', 'bloom'],
     ['bloom', 'fan'], ['fan', 'eclipse'], ['eclipse', 'alpine'],
     ['alpine', 'weave'], ['weave', 'bowls'], ['bowls', 'rays'],
-    ['rays', 'chevrons'], ['chevrons', 'balance'], ['balance', 'flock'],
-    ['flock', 'steps'], ['steps', 'registration'],
+    ['rays', 'chevrons'], ['chevrons', 'balance'], ['balance', 'orbit'],
+    ['orbit', 'jazz'], ['jazz', 'steps'], ['steps', 'registration'],
   ]
   const rand = rng(SEED)
   for (const state of pairs.flat()) {
@@ -103,13 +109,16 @@ async function passT(page) {
     await page.goto(`${BASE}/?harness=1`, { waitUntil: 'networkidle' })
     await page.waitForFunction(() => Boolean(window.__comp))
 
+    await page.clock.runFor(240)
     const comp = await page.$('.comp')
     for (const [a, b] of pairs) {
-      await page.evaluate((name) => window.__comp.setState(name), a)
+      if (await page.evaluate(() => window.__comp.getState()) !== a) {
+        await page.evaluate((name) => window.__comp.setState(name), a)
+        await page.clock.runFor(Math.ceil(1000 * TURN_SECONDS) + 150)
+      }
       await page.waitForFunction((s) =>
         document.querySelector('.comp:not([data-turning])')?.dataset.state === s, a)
       const theme = THEMES[Math.floor(rand() * THEMES.length)]
-      const t0 = Date.now()
       await page.evaluate(([name, ink]) => {
         const el = document.querySelector('.comp')
         // Check the first still frame. A later screenshot can miss a fade
@@ -128,8 +137,7 @@ async function passT(page) {
         window.__comp.setState(name, ink)
       }, [b, theme])
       for (let s = 0; s < SAMPLES.length; s += 1) {
-        const wait = SAMPLES[s] - (Date.now() - t0)
-        if (wait > 0) await sleep(wait)
+        await page.clock.runFor(SAMPLES[s] - (SAMPLES[s - 1] ?? 0))
         if (s === 1) {
           // Project each slice's origin, not the corners of a rotated
           // bounding rectangle. All six axes must meet at stage centre.
@@ -151,8 +159,17 @@ async function passT(page) {
             throw Error(`Missing paint at ${orient} ${a}->${b}`)
           }
         }
+        if (s === 5) {
+          // A run is a second closed subpath on the clickable colour.
+          const faces = await page.locator('.comp-slice path[pointer-events]').evaluateAll((nodes) =>
+            nodes.map((node) => node.getAttribute('d')))
+          if (faces.length !== 6 || faces.some((d) => !d?.includes('ZM'))) {
+            throw Error(`Paint reformed before it could drip at ${orient} ${a}->${b}`)
+          }
+        }
         await comp.screenshot({ path: join(OUT, 'trans', `${orient}__${theme}__${a}-${b}__f${s}.png`) })
       }
+      await page.clock.runFor(220)
       await page.waitForFunction(() => window.__compHandoff !== null, null, { timeout: 2000 })
       if (!await page.evaluate(() => window.__compHandoff)) {
         throw Error(`Transparent handoff at ${orient} ${a}->${b}`)

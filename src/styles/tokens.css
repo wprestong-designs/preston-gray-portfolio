@@ -200,140 +200,191 @@
   --signal: var(--splash-orange); --wildcard: var(--splash-blueberry);
 }
 
-/* The poster stays white even in a dark theme. Rein in the brightest
-   neons on that paper only. Scope to both the resting poster and the two
-   ink layers in each slice. Tech Lab's duplicate violets need separate
-   inks so the two corresponding project shapes never run together. */
-:is(.comp, .comp [data-theme])[data-theme='windbreaker'] { --pop-1: #A8D638; }
+/* The poster and both SVG ink layers share these six roles. Alternate
+   light and dark along the sphere from signal through wildcard. Memphis
+   stays identical to the rendered intro. Shared site themes stay intact. */
+:is(.comp, .comp [data-theme])[data-theme='cartoon'] {
+  --lead: #FFC120;
+  --support: var(--cartoon-mint);
+  --pop-1: #3548BC;
+  --pop-2: #21202F;
+  --signal: var(--cartoon-hero-red);
+  --wildcard: #F79EDC;
+}
+
+:is(.comp, .comp [data-theme])[data-theme='windbreaker'] {
+  --lead: #AED712;
+  --support: #C7C6D5;
+  --pop-1: #260930;
+  --pop-2: #C80062;
+  --signal: #3141B8;
+  --wildcard: #00AB9C;
+}
+
 :is(.comp, .comp [data-theme])[data-theme='techlab'] {
-  --pop-1: var(--tech-floppy);
-  --support: #34E211;
+  --lead: var(--tech-terminal);
+  --support: #23DB13;
+  --pop-1: #2F4951;
+  --pop-2: #4239D4;
+  --signal: #070B14;
+  --wildcard: #CDCDCE;
 }
+
+:is(.comp, .comp [data-theme])[data-theme='foodcourt'] {
+  --anchor: var(--chrome-ink);
+  --lead: #410132;
+  --support: #006331;
+  --pop-1: var(--food-blueberry-pop);
+  --pop-2: #58D812;
+  --signal: var(--food-nacho);
+  --wildcard: var(--food-cherry);
+}
+
 :is(.comp, .comp [data-theme])[data-theme='lisafrank'] {
-  --pop-1: #00DDBD;
-  --pop-2: #85D900;
+  --lead: #FFB6C2;
+  --support: #00DDBD;
+  --pop-1: #FF008F;
+  --pop-2: var(--lisa-violet);
+  --signal: #0051C7;
+  --wildcard: #1B0930;
 }
-:is(.comp, .comp [data-theme])[data-theme='arcade'] { --pop-1: #9DD800; }
-:is(.comp, .comp [data-theme])[data-theme='splash'] { --lead: #66DE02; }
 
-/* Riso — electric blue, vermilion and marigold on a midnight key plate. */
+:is(.comp, .comp [data-theme])[data-theme='arcade'] {
+  --lead: #101014;
+  --support: #321491;
+  --pop-1: var(--arcade-laser);
+  --pop-2: #B994FF;
+  --signal: #FF6200;
+  --wildcard: #F5C600;
+}
+
+:is(.comp, .comp [data-theme])[data-theme='splash'] {
+  --lead: #201166;
+  --support: #7100DE;
+  --pop-1: var(--splash-aqua);
+  --pop-2: #66DE02;
+  --signal: var(--splash-orange);
+  --wildcard: #E90F76;
+}
+
+/* Riso — Cobalt, vermilion and marigold on deep indigo. */
 [data-theme='riso'] {
-  --lead: #2845ED;
-  --support: #FFB51B;
-  --pop-1: #05B49B;
-  --pop-2: #FF472E;
-  --signal: #BC9AF7;
-  --wildcard: #211944;
+  --lead: #DF1832;
+  --support: #2840EB;
+  --pop-1: #00CCAC;
+  --pop-2: #FFB812;
+  --signal: #B891FF;
+  --wildcard: #140F28;
 }
 
-/* Sorbet — cool berry shades, guava, peach and turquoise. */
+/* Sorbet — Fuchsia, apricot and cool mint on violet. */
 [data-theme='sorbet'] {
-  --lead: #F75083;
-  --support: #9D47AA;
-  --pop-1: #FF905D;
-  --pop-2: #03BEC5;
-  --signal: #E42D51;
-  --wildcard: #205ABD;
+  --lead: #FFA421;
+  --support: #04D0C1;
+  --pop-1: #2352DD;
+  --pop-2: #2A0267;
+  --signal: #990359;
+  --wildcard: #FF87D7;
 }
 
-/* Mesa — sunlit ochre, fired clay and weathered turquoise. */
-[data-theme='mesa'] {
-  --lead: #BE5227;
-  --support: #762745;
-  --pop-1: #F49E98;
-  --pop-2: #54AC9F;
-  --signal: #F6B935;
-  --wildcard: #153F44;
+/* Signal — Signal red, pink and blue with a jet black accent. */
+[data-theme='signal'] {
+  --lead: #2C1BF3;
+  --support: #050510;
+  --pop-1: #94D7FC;
+  --pop-2: #AADB00;
+  --signal: #FF1394;
+  --wildcard: #B60026;
 }
 
-/* Cyanotype — navy, ultramarine, periwinkle and sea glass. */
+/* Cyanotype — An orange flare among marine blues and periwinkle. */
 [data-theme='cyanotype'] {
-  --lead: #0096DB;
-  --support: #67D5CF;
-  --pop-1: #442AF2;
-  --pop-2: #101642;
-  --signal: #275581;
-  --wildcard: #A5B1FC;
+  --lead: #FF542C;
+  --support: #34DFC4;
+  --pop-1: #005B5F;
+  --pop-2: #140E3D;
+  --signal: #0047E8;
+  --wildcard: #AFABFF;
 }
 
-/* Saffron — warm inks from bitter chocolate through chili red to gold. */
+/* Saffron — Saffron and scarlet with black and sky blue. */
 [data-theme='saffron'] {
-  --lead: #D22418;
-  --support: #92144D;
-  --pop-1: #360F1C;
-  --pop-2: #FFA8A0;
-  --signal: #FF6900;
-  --wildcard: #FBC310;
+  --lead: #46C7FF;
+  --support: #FFBF00;
+  --pop-1: #50007A;
+  --pop-2: #BA0049;
+  --signal: #050505;
+  --wildcard: #FF5800;
 }
 
-/* Grove — pine, sage and young leaves with two citrus accents. */
-[data-theme='grove'] {
-  --lead: #006140;
-  --support: #132928;
-  --pop-1: #F1BA3B;
-  --pop-2: #90BE29;
-  --signal: #EB4B18;
-  --wildcard: #739986;
+/* Volt — Acid lime, violet, coral and bright cyan against ink and green. */
+[data-theme='volt'] {
+  --lead: #FF3C54;
+  --support: #ACDB00;
+  --pop-1: #00532B;
+  --pop-2: #4B17F1;
+  --signal: #121215;
+  --wildcard: #03CCF1;
 }
 
-/* Bauhaus — primary inks, carbon black and two cooler tints. */
+/* Bauhaus — Primary inks against carbon, aluminum and sky blue. */
 [data-theme='bauhaus'] {
-  --lead: #FE3D23;
-  --support: #FCB402;
-  --pop-1: #87C0E5;
-  --pop-2: #1848C6;
-  --signal: #161819;
-  --wildcard: #555458;
+  --lead: #FC2618;
+  --support: #F9BE00;
+  --pop-1: #87C5ED;
+  --pop-2: #1144E8;
+  --signal: #111111;
+  --wildcard: #55575C;
 }
 
-/* Orchid — plum, crushed berries and a blush of peach. */
+/* Orchid — Lilac and peach with rich violet, hot pink and green. */
 [data-theme='orchid'] {
-  --lead: #F99487;
-  --support: #D59CEB;
-  --pop-1: #282049;
-  --pop-2: #714F92;
-  --signal: #78114B;
-  --wildcard: #D45077;
+  --lead: #BF8AFF;
+  --support: #FFB285;
+  --pop-1: #00694C;
+  --pop-2: #051748;
+  --signal: #6215C2;
+  --wildcard: #FF0A84;
 }
 
-/* Key Lime — sharp yellow-green against violet, mint and fir. */
+/* Keylime — Acid green, violet, mint and bubblegum. */
 [data-theme='keylime'] {
-  --lead: #62C0AC;
-  --support: #96D632;
-  --pop-1: #24462A;
-  --pop-2: #501583;
-  --signal: #0B191A;
-  --wildcard: #9D75FF;
+  --lead: #00C3C4;
+  --support: #B6DB05;
+  --pop-1: #005239;
+  --pop-2: #6200BC;
+  --signal: #0C0A10;
+  --wildcard: #FF94F2;
 }
 
-/* Regatta — signal red, marine blues, clear water and teak. */
+/* Regatta — Sailing flags against marine blue and clear water. */
 [data-theme='regatta'] {
-  --lead: #00CAB1;
-  --support: #E42121;
-  --pop-1: #976039;
-  --pop-2: #002C42;
-  --signal: #8DA4EF;
-  --wildcard: #073EA1;
+  --lead: #00D2B4;
+  --support: #EE093C;
+  --pop-1: #1330CB;
+  --pop-2: #031B27;
+  --signal: #93A6FF;
+  --wildcard: #FFC80F;
 }
 
-/* Press — four grays from newsprint to black with orange and oxblood. */
+/* Press — Six neutral inks, from newsprint to pure black. */
 [data-theme='press'] {
-  --lead: #454341;
-  --support: #0C0B0B;
-  --pop-1: #FF6010;
-  --pop-2: #C7C7C3;
-  --signal: #87898B;
-  --wildcard: #95201A;
+  --lead: #A0A0A0;
+  --support: #D0D0D0;
+  --pop-1: #4B4B4B;
+  --pop-2: #747474;
+  --signal: #262626;
+  --wildcard: #000000;
 }
 
-/* Papaya — mango and raspberry against fresh greens. */
+/* Papaya — Mango and raspberry with emerald and electric violet. */
 [data-theme='papaya'] {
-  --lead: #951649;
-  --support: #075448;
-  --pop-1: #38CB52;
-  --pop-2: #FC6B24;
-  --signal: #FCB82F;
-  --wildcard: #DE126C;
+  --lead: #A90059;
+  --support: #075044;
+  --pop-1: #49D332;
+  --pop-2: #FF6200;
+  --signal: #FAC213;
+  --wildcard: #2D00A7;
 }
 
 /* ==================================================================
