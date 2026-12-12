@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { buildTransitionGraph, contrastRatio, GROUND_CONTRAST_FLOOR, POSTER_STATES as STATES } from '../src/components/composition-geometry.js'
 import { walkCoverage, bagCoverage, THEMES, SITE_THEMES } from '../src/components/composition-random.js'
+import { ILLUSTRATIONS } from '../src/components/illustrated-layouts.js'
 import { GATHER, RELEASE, IMPACT, REFLOW, TURN_SECONDS } from '../src/components/sphere-geometry.js'
 
 const BASE = process.env.BASE_URL || 'http://localhost:5173'
@@ -59,6 +60,27 @@ async function passM(page) {
       for (const theme of THEMES) {
         await setTheme(page, theme)
         await page.waitForFunction((name) => document.querySelector('.comp').dataset.theme === name, theme)
+        if (theme === THEMES[0]) {
+          // Check visible, unobstructed hit regions, including concave
+          // silhouettes and scenes with several overlapping links.
+          // Original narrow ribbons support smaller targets. Require
+          // 40px of clearance across every new illustrated link.
+          const hidden = await comp.evaluate((el, r) => {
+            const links = new Set(el.querySelectorAll('a.comp-shape'))
+            if (links.size !== 6) throw Error('Expected six project links')
+            const bounds = el.getBoundingClientRect()
+            const at = (x, y) => document.elementFromPoint(x, y)?.closest('a.comp-shape')
+            for (let y = bounds.top + r; links.size && y < bounds.bottom - r; y += 4) {
+              for (let x = bounds.left + r; x < bounds.right - r; x += 4) {
+                const link = at(x, y)
+                if (links.has(link) && at(x + r, y) === link && at(x - r, y) === link &&
+                    at(x, y + r) === link && at(x, y - r) === link) links.delete(link)
+              }
+            }
+            return [...links].map(link => link.dataset.shape)
+          }, state in ILLUSTRATIONS ? 20 : 12)
+          if (hidden.length) throw Error(`Covered link at ${orient} ${state}: ${hidden.join(', ')}`)
+        }
         if (state === 'registration' && orient === 'landscape') {
           const colors = await page.locator('a.comp-shape').evaluateAll((links) =>
             links.map((link) => getComputedStyle(link).backgroundColor))
@@ -99,6 +121,9 @@ async function passT(page) {
     ['alpine', 'weave'], ['weave', 'bowls'], ['bowls', 'rays'],
     ['rays', 'chevrons'], ['chevrons', 'balance'], ['balance', 'orbit'],
     ['orbit', 'jazz'], ['jazz', 'steps'], ['steps', 'registration'],
+    ['registration', 'cat'], ['cat', 'jupiter'], ['jupiter', 'skyline'],
+    ['skyline', 'earth'], ['earth', 'pup'], ['pup', 'dawn'], ['dawn', 'sail'],
+    ['sail', 'icegiants'], ['icegiants', 'alpine'], ['alpine', 'mars'], ['mars', 'steps'],
   ]
   const rand = rng(SEED)
   for (const state of pairs.flat()) {
@@ -136,6 +161,7 @@ async function passT(page) {
         observer.observe(el, { attributes: true, attributeFilter: ['data-turning'] })
         window.__comp.setState(name, ink)
       }, [b, theme])
+      let impact
       for (let s = 0; s < SAMPLES.length; s += 1) {
         await page.clock.runFor(SAMPLES[s] - (SAMPLES[s - 1] ?? 0))
         if (s === 1) {
@@ -158,6 +184,19 @@ async function passT(page) {
           if (spray.length !== 6 || spray.some((d) => !d || /NaN|Infinity/.test(d))) {
             throw Error(`Missing paint at ${orient} ${a}->${b}`)
           }
+        }
+        if (s === 4 || s === 5) {
+          // Drops and the sheet must stick in screen space. Only the
+          // secondary drip paths are allowed to grow during this hold.
+          const stamp = await page.locator('.comp-slice').evaluateAll(slices =>
+            slices.map(slice => ['path[pointer-events]', '.comp-spray'].map(selector => {
+              const path = slice.querySelector(selector)
+              const { a, b, c, d, e, f } = path.getScreenCTM()
+              const data = path.getAttribute('d')
+              return [a, b, c, d, e, f, selector === '.comp-spray' ? data : data.split('Z')[0]]
+            })))
+          if (s === 4) impact = JSON.stringify(stamp)
+          else if (JSON.stringify(stamp) !== impact) throw Error(`Sliding paint at ${orient} ${a}->${b}`)
         }
         if (s === 5) {
           // A run is a second closed subpath on the clickable colour.

@@ -7,6 +7,8 @@
  * the wordmark and the Index), network split into bristol / pinnacle /
  * prosource. Six proofs, seven states.
  */
+import { ILLUSTRATIONS } from './illustrated-layouts.js'
+import { plate, disc, diamond } from './poster-pieces.js'
 import { useEffect, useRef, useState } from 'react'
 
 /* Two stage geometries, selected by viewport ASPECT (not width):
@@ -48,6 +50,7 @@ export const STATE_ORDER = [
 const POSTER_ART = [
   'bloom', 'slant', 'tide', 'alpine', 'fan', 'weave', 'chevrons', 'balance',
   'bowls', 'rays', 'eclipse', 'orbit', 'jazz', 'steps',
+  ...Object.keys(ILLUSTRATIONS),
 ]
 export const POSTER_STATES = [
   ...STATE_ORDER.filter((id) => id !== 'pinwheel' && id !== 'columns' && id !== 'tiles'),
@@ -357,20 +360,6 @@ export function buildFidelityLayout(stateName, stage, fit = 'stretch') {
   return layout
 }
 
-// New poster pieces use centres so the axes and pivots stay explicit.
-// The renderer, paint contour and hit regions consume the same boxes.
-function plate(cx, cy, w, h, rot = 0, r = '0px 0px 0px 0px') {
-  return { x: cx - w / 2, y: cy - h / 2, w, h, rot, r }
-}
-
-function diamond(cx, cy, size) {
-  return plate(cx, cy, size, size, 45)
-}
-
-function disc(cx, cy, diameter) {
-  return plate(cx, cy, diameter, diameter, 0, '50% 50% 50% 50%')
-}
-
 function blade(x, y, degrees, length, width) {
   const angle = degrees * Math.PI / 180
   const cx = x + Math.sin(angle) * length / 2
@@ -379,6 +368,7 @@ function blade(x, y, degrees, length, width) {
 }
 
 export const LAYOUTS = {
+  ...ILLUSTRATIONS,
   // Theme: loose ink daubs, connected regime; one walkable mass.
   swatches: {
     landscape: {
@@ -1036,7 +1026,16 @@ export const STATE_CLASS = {
   bowls: { fine: 'dish', arr: 'wave' },
   rays: { fine: 'spoke', arr: 'radial' },
   eclipse: { fine: 'crescent', arr: 'nested' },
-  orbit: { fine: 'ellipse', arr: 'nested' },
+  orbit: { fine: 'ellipse', arr: 'planet' },
+  jupiter: { fine: 'belts', arr: 'planet' },
+  earth: { fine: 'globe', arr: 'planet' },
+  mars: { fine: 'terrain', arr: 'planet' },
+  dawn: { fine: 'inner', arr: 'planet' },
+  icegiants: { fine: 'outer', arr: 'planet' },
+  skyline: { fine: 'city', arr: 'landscape' },
+  sail: { fine: 'sea', arr: 'landscape' },
+  cat: { fine: 'cat', arr: 'animal' },
+  pup: { fine: 'dog', arr: 'animal' },
   jazz: { fine: 'collage', arr: 'composed' },
   steps: { fine: 'step', arr: 'stack' },
 }

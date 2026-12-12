@@ -1,18 +1,13 @@
-/*
- * Orthographic cross-sections of the poster ball. One section per real
- * project, painted from bottom to top. The same curves describe both
- * the flat poster and the turned section, including the elliptical corners
- * of pinwheel. Only the control points move. No mesh, texture or clip mask.
- */
-import { BURST_SECONDS, paintPath, sprayPath } from './paint-geometry.js'
+/* Six live project contours, drawn in stage coordinates on a single clock. */
+import { BURST_SECONDS, contour, paintPath, sprayPath } from './paint-geometry.js'
 
-export const GATHER = 1.04
-export const RELEASE = GATHER + 0.82
+export const GATHER = 1.68
+export const RELEASE = GATHER + 0.88
 export const IMPACT = RELEASE + BURST_SECONDS
 export const REFLOW = IMPACT + 1.55
 export const TURN_SECONDS = REFLOW + 1.88
 const CUTS = [-1, -0.72, -0.46, -0.13, 0.21, 0.54, 1]
-const K = 4 * (Math.SQRT2 - 1) / 3 // cubic quarter ellipse
+const PI = Math.PI
 const mix = (a, b, t) => a + (b - a) * t
 const clamp = (v) => Math.max(0, Math.min(1, v))
 const smooth = (t) => t * t * (3 - 2 * t)
@@ -30,123 +25,169 @@ export function corners({ r, w, h }) {
   return radii.map(([x, y]) => [x * scale, y * scale])
 }
 
-// A horizontal cut of a tilted sphere is an ellipse. Its front arc meets
-// the outside silhouette at y = h / cos(pitch). Fit each half with a cubic
-// from the centre of the rim to that tangent, mirrored left and right.
-function rim(h, neighbor, radius, sin, cos) {
-  if (Math.abs(h) === 1) {
-    // At a pole the outside arc runs all the way to the next rim.
-    // The straight side of a flat tile shrinks to a single tangent.
-    const delta = Math.acos(h * neighbor / cos)
-    const x = radius * Math.sin(delta)
-    const y = h * radius * Math.cos(delta)
-    const d = (4 / 3) * Math.tan(delta / 4)
-    return { x, y, mid: h * radius, dx: radius * d, cx: x - h * y * d, cy: y + h * x * d }
-  }
-  const r = radius * Math.sqrt(1 - h * h)
-  const y = radius * h / cos
-  const x = Math.sqrt(radius * radius - y * y)
-  const mid = radius * h * cos + r * sin
-  const angle = Math.acos(y * sin / r)
-  const dx = r * (4 / 3) * Math.tan(angle / 4)
-  return { x, y, mid, dx, cx: x - dx * Math.cos(angle), cy: y + dx * sin * Math.sin(angle) }
-}
-
-// Four corners and two side arcs meet in the same winding order for any
-// layout. This keeps even the nested and diamond layouts solid throughout.
-function section(box, radii, a, b, back, radius, t) {
-  const w = box.w / 2
-  const h = box.h / 2
-  const side = 4 / 3 * Math.tan((Math.asin(b.y / radius) - Math.asin(a.y / radius)) / 4)
-  const ease = Math.sin(Math.PI * t)
-  const round = (v) => mix(v, Math.min(w, h), ease)
-  const corner = (i, sx, sy, edge, inner = false) => {
-    const rx = round(radii[i][0])
-    const ry = round(radii[i][1])
-    const straight = (2 * h - ry - round(radii[3 - i][1])) / 3
-    const x = sx * mix(w, edge.x, t)
-    const y = mix(sy * (h - ry), edge.y, t)
-    // Rotate both handles on the same tangent. Interpolating the handles
-    // independently puts a kink where a flat side turns into a circular arc.
-    const angle = t * Math.asin(edge.y / radius)
-    const ux = sx * sy * Math.sin(angle)
-    const uy = -sy * Math.cos(angle)
-    const incoming = mix(K * ry, Math.hypot(edge.x - edge.cx, edge.y - edge.cy), t)
-    const outgoing = mix(straight, side * radius, t)
-    return {
-      start: [sx * (w - rx) * (1 - t), mix(sy * h, edge.mid, t)],
-      c1: [sx * mix(w - rx + K * rx, edge.dx, t), mix(sy * h, edge.mid, t)],
-      c2: inner
-        ? [sx * mix(w, edge.cx, t), mix(sy * (h - ry + K * ry), edge.cy, t)]
-        : [x - ux * incoming, y - uy * incoming],
-      end: [x, y],
-      side: [x + ux * outgoing, y + uy * outgoing],
-    }
-  }
-  const left = corner(0, -1, -1, back)
-  const right = corner(1, 1, -1, back)
-  const tl = corner(0, -1, -1, a, true)
-  const tr = corner(1, 1, -1, a, true)
-  const br = corner(2, 1, 1, b)
-  const bl = corner(3, -1, 1, b)
-  // The back rim and front rim share their endpoints at every frame.
-  // The cut face can't detach, even as an asymmetric tile folds up.
-  const upper = `M${left.end} C${left.c2} ${left.c1} ${left.start} L${right.start} C${right.c1} ${right.c2} ${right.end}`
-  return {
-    path: `${upper} C${right.side} ${br.side} ${br.end} C${br.c2} ${br.c1} ${br.start}
-      L${bl.start} C${bl.c1} ${bl.c2} ${bl.end} C${bl.side} ${left.side} ${left.end}Z`,
-    cap: a === back ? '' : `${upper} C${tr.c2} ${tr.c1} ${tr.start} L${tl.start} C${tl.c1} ${tl.c2} ${tl.end}Z`,
-  }
-}
-
 // Inertia on the approach: drift a little at first, then accelerate into
 // the centre. The tangent returns to zero as each piece seats in the ball.
 function pull(t) {
   return t ** 3 * (4 - 3 * t)
 }
 
-export function sliceFrame(time, stage, index, from, to, direction, paint) {
+// A tile loses its corners before the last of its mass leaves the canvas.
+// Cache the individual edge normals and their alignment with the pull.
+export function prepareSource(box, stage, index) {
+  const dx = box.x + (box.w - stage.w) / 2
+  const dy = box.y + (box.h - stage.h) / 2
+  const distance = Math.hypot(dx, dy)
+  const heading = distance > 25 ? Math.atan2(-dy, -dx) : index * PI / 3
+  const radius = Math.min(126, 64 + Math.sqrt(box.w * box.h) * 0.15)
+  const points = contour({ box, radii: corners(box) }, (a, x, y) => ({
+    x, y, u: Math.cos(a), v: Math.sin(a),
+    lead: Math.cos(a - heading), wave: Math.sin(3 * a + index),
+  }))
+  return { dx, dy, distance, radius, points }
+}
+
+function join(points) {
+  return 'M' + points.join('L') + 'Z'
+}
+
+const xy = (x, y) => Math.round(10 * x) / 10 + ' ' + Math.round(10 * y) / 10
+
+// Tide across a single piece. The near rim reaches in first, pulling
+// out a tongue of paint while the far edge is still under tension.
+function tidalField(x, y, angle, gather) {
+  // Resolve gravity in the moving piece's coordinates. Soften the
+  // centre so a stream can pass through it without flipping direction.
+  const turn = angle * PI / 180
+  const c = Math.cos(turn), s = Math.sin(turn)
+  const distance = Math.hypot(x, y, 64)
+  const nx = -(x * c + y * s) / distance
+  const ny = (x * s - y * c) / distance
+  const force = ramp(gather, 0.08, 0.46) * (1 - ramp(gather, 0.59, 0.86))
+  const reach = (48 + 0.44 * distance) * force
+  return (u, v, r) => {
+    const lead = u * nx + v * ny
+    const stretch = reach * (0.82 * Math.max(0, lead) ** 4 + 0.18 * lead)
+    const width = r * (1 - 0.14 * force)
+    return [u * width + nx * stretch, v * width + ny * stretch]
+  }
+}
+
+function liquefy(source, t, field) {
+  const { radius, points } = source
+  const strain = Math.sin(PI * t)
+  return join(points.map(p => {
+    const melt = smooth(clamp(t + 0.15 * p.lead * strain))
+    const [x, y] = field(p.u, p.v, radius * (1 + 0.11 * strain * p.wave))
+    return xy(mix(p.x, x, melt), mix(p.y, y, melt))
+  }))
+}
+
+// All six pieces sample the SAME partition of a unit sphere. Adjacent
+// edges are traversed in opposite directions, including during precession.
+// The first family uses the front arc of a pitched circle of latitude.
+function latitude(h, pitch) {
+  const r = Math.sqrt(1 - h * h)
+  const end = h / Math.cos(pitch)
+  const span = Math.acos(end * Math.sin(pitch) / r)
+  return {
+    angle: Math.asin(end),
+    at: t => [r * Math.sin(span * t), h * Math.cos(pitch) + r * Math.sin(pitch) * Math.cos(span * t)],
+  }
+}
+
+function belt(index, pitch) {
+  const top = index === 0 ? null : latitude(CUTS[index], pitch)
+  const bottom = index === 5 ? null : latitude(CUTS[index + 1], pitch)
+  const a = top ? top.angle : -PI / 2
+  const b = bottom ? bottom.angle : PI / 2
+  return (i) => {
+    if (i < 40) return top ? top.at(i / 20 - 1) : [0, -1]
+    if (i >= 60 && i < 100) return bottom ? bottom.at(1 - (i - 60) / 20) : [0, 1]
+    const right = i < 60
+    const theta = mix(a, b, right ? (i - 40) / 20 : (120 - i) / 20)
+    return [(right ? 1 : -1) * Math.cos(theta), Math.sin(theta)]
+  }
+}
+
+// The second family has a moving, off-axis pole. Its meridians spiral
+// together instead of stacking from pole to pole.
+function wedge(index, phase) {
+  const a = index * PI / 3
+  const b = a + PI / 3
+  const x = 0.36 * Math.cos(phase)
+  const y = 0.29 * Math.sin(phase)
+  return (i) => {
+    const theta = mix(a, b, clamp(i / 40))
+    if (i < 40) return [Math.cos(theta), Math.sin(theta)]
+    const t = Math.abs(80 - i) / 40
+    const edge = i < 80 ? b : a
+    return [mix(x, Math.cos(edge), t), mix(y, Math.sin(edge), t)]
+  }
+}
+
+function wrap(index, pattern, direction, phase, radius, bead, fold, field) {
+  const spiral = pattern % 2 === 1
+  const pitch = 0.21 + 0.22 * Math.sin(phase)
+  const seam = spiral ? wedge(index, phase) : belt(index, pitch)
+  const start = spiral ? index * PI / 3 - PI / 6 : -5 * PI / 6
+  const twist = [0.88, 2.7, -1.62, -1.85][pattern] * direction
+  const points = []
+  for (let i = 0; i < 120; i++) {
+    const [u, v] = seam(i)
+    const phi = start + i * PI / 60
+    const [x, y] = field(Math.cos(phi), Math.sin(phi), bead)
+    // Differential rotation draws marbling into the surface. The rim
+    // stays circular, and neighbouring colours cannot drift apart.
+    const depth = Math.max(0, 1 - u * u - v * v)
+    const turn = depth * (twist + 0.46 * Math.sin(phase + u * 3 + v * 2)) * fold
+    const c = Math.cos(turn), s = Math.sin(turn)
+    points.push(xy(
+      mix(x, radius * (u * c - v * s), fold),
+      mix(y, radius * (v * c + u * s), fold),
+    ))
+  }
+  return join(points)
+}
+
+export function sliceFrame(time, stage, index, source, direction, paint, pattern) {
   const now = time * TURN_SECONDS
-  const slot = index / (CUTS.length - 2)
-  const start = 0.125 * slot
-  const gather = pull(clamp((now - start) / (GATHER - start - 0.07 * (1 - slot))))
+  const slot = index / 5
+  // Large, distant shapes resist the pull for longer. The last rim must
+  // arrive before compression, regardless of the source arrangement.
+  const start = 0.08 * slot + 0.09 * source.distance / 600
+  const gather = clamp((now - start) / (GATHER - start - 0.09 * (1 - slot)))
+  const melt = ramp(gather, 0, 0.54)
   const elapsed = now - RELEASE - (1 - slot) * 0.022
   const open = ramp(elapsed, 0, 0.052)
-  const fold = gather * (1 - open)
-  // The spin accelerates as the mass contracts. A small precession tips
-  // the pole toward the viewer before the last squeeze and release.
-  const roll = ramp(now, 0.39, GATHER + 0.78)
-  const pressure = clamp((now - GATHER) / (RELEASE - GATHER))
-  // The ball winds up as its radius falls to a fifth of its original
-  // size. Keep the centre fixed until the instant the pressure lets go.
-  const squeeze = pressure ** 1.68
+  const fold = ramp(gather, 0.54, 1) * (1 - open)
+  const roll = ramp(now, 0.40, RELEASE)
+  const squeeze = clamp((now - GATHER) / (RELEASE - GATHER)) ** 1.68
   const spin = direction * (-54 + 173 * roll + 182 * squeeze)
-  const pitch = (12 + 10 * Math.sin(roll * 2 * Math.PI) + 9 * squeeze) * Math.PI / 180
+  const phase = roll * 2 * PI + 1.3 * squeeze
   const radius = 204 - 163 * squeeze + 90 * open
-
-  // Only surface tension and gravity act on the splat until REFLOW.
   const progress = clamp((now - REFLOW - slot * 0.20) /
     (TURN_SECONDS - REFLOW - slot * 0.25))
-  let x, y, angle, path, cap
+  let x, y, angle, path, cap = ''
   if (elapsed <= 0) {
-    const { box } = from
-    const dx = box.x + (box.w - stage.w) / 2
-    const dy = box.y + (box.h - stage.h) / 2
-    // The inward pull has some angular momentum. All six slots are
-    // exactly concentric before the final squeeze and palette change.
-    const arc = direction * 1.32 * gather * (1 - gather)
-    x = dx * (1 - gather) - dy * arc
-    y = dy * (1 - gather) + dx * arc
-    angle = mix(box.rot, spin, gather)
+    const { dx, dy } = source
+    const fall = pull(clamp(gather / 0.97))
+    const rotation = direction * fall * 1.83
+    const c = Math.cos(rotation), s = Math.sin(rotation)
+    // Even a nested poster parts into separate streams. Deflect each
+    // stream on approach, then close the last gap around the same axis.
+    const orbit = (spin + index * 60) * PI / 180
+    const drift = 79 * melt * (1 - fold)
+    x = (dx * c - dy * s) * (1 - fall) + drift * Math.cos(orbit)
+    y = (dy * c + dx * s) * (1 - fall) + drift * Math.sin(orbit)
+    angle = mix(rotation * 180 / PI, spin, melt)
   } else {
-    // Launch along the six throws, carrying the paint past its mark
-    // before it catches and pulls into the receiving project.
+    // Launch along the six throws. Clamp on contact with the canvas.
     const { x: dx, y: dy } = paint.destination
     // Project the approach from depth. The centre travels first,
     // then the mass flattens outwards as it hits the surface.
     const flight = clamp(elapsed / BURST_SECONDS)
     const z = flight / (1.64 - 0.64 * flight)
-    const reach = 1 - (1 - z) ** 3 + 0.09 * Math.sin(Math.PI * ramp(flight, 0.36, 1))
+    const reach = 1 - (1 - z) ** 3
     // The pool resists the first tug, accelerates along an arc and
     // carries slightly past the destination before the rim catches up.
     const windup = Math.sin(Math.PI * ramp(progress, 0.02, 0.39))
@@ -156,23 +197,14 @@ export function sliceFrame(time, stage, index, from, to, direction, paint) {
     const drift = Math.sin(Math.PI * travel)
     const carry = reach * (1 - settle + 0.058 * drift)
     x = paint.velocity.x * carry + dx * settle - direction * paint.velocity.y * 0.21 * drift
-    y = paint.velocity.y * carry + dy * settle + direction * paint.velocity.x * 0.15 * drift + 16 * ramp(elapsed, BURST_SECONDS, 1.94) * (1 - settle)
+    y = paint.velocity.y * carry + dy * settle + direction * paint.velocity.x * 0.15 * drift
     angle = spin
   }
   if (open < 1) {
-    // Each section first contracts to a bead. Its circular perimeter is
-    // shared with the paint spline on the first liquid frame.
-    const sin = Math.sin(pitch)
-    const cos = Math.cos(pitch)
-    const top = CUTS[index]
-    const bottom = CUTS[index + 1]
-    const a = rim(top, bottom, radius, sin, cos)
-    const b = rim(bottom, top, radius, sin, cos)
-    const back = top === -1 ? a : rim(top, bottom, radius, -sin, cos)
-    const { box, radii } = elapsed <= 0 ? from : paint.bead
-    const face = section(box, radii, a, b, back, radius, fold)
-    path = face.path
-    cap = face.cap
+    const field = tidalField(x, y, angle, gather)
+    const bead = elapsed <= 0 ? source.radius : paint.radius
+    path = melt < 1 ? liquefy(source, melt, field) :
+      wrap(index, pattern, direction, phase, radius, bead, fold, field)
   } else {
     const face = paintPath(paint, elapsed, x, y, progress)
     path = face.path
@@ -184,8 +216,11 @@ export function sliceFrame(time, stage, index, from, to, direction, paint) {
     offset,
     transform: `${offset} rotate(${angle}deg)`,
     path, cap,
+    fromInk: 1 - ramp(gather, 0.01, 0.18),
+    toInk: ramp(progress, 0.76, 0.99),
+    seal: 1.45 * ramp(fold, 0.9, 1),
     spray: elapsed > 0 ? sprayPath(paint, elapsed, x, y, progress) : '',
-    shade: smooth(gather) * (1 - 0.68 * open) * (1 - ramp(elapsed, 0.13, 0.34)),
+    shade: ramp(gather, 0.38, 0.98) * (1 - 0.68 * open) * (1 - ramp(elapsed, 0.13, 0.34)),
     light: `rotate(${-angle}) scale(${radius})`,
     ink: ramp(now, GATHER + slot * 0.15, GATHER + 0.29 + slot * 0.15),
   }

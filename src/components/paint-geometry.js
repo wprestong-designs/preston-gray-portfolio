@@ -6,6 +6,7 @@
 import { makeRng } from './composition-random.js'
 
 export const BURST_SECONDS = 0.24
+const WET_SCALE = 0.89
 
 const mix = (a, b, t) => a + (b - a) * t
 const clamp = (t) => Math.min(1, Math.max(0, t))
@@ -67,7 +68,8 @@ export function throwsFor(layout, stage, direction) {
 // Walk the destination clockwise: a quarter ellipse, then the straight
 // edge to the next corner. A square corner gets coincident samples, so
 // smooth liquid can resolve all the way to a sharp point.
-function contour({ box, radii }, sample) {
+export function contour({ box, radii }, sample) {
+  if (box.outline) return box.outline.map(({ a, x, y }) => sample(a, x, y))
   const points = []
   const angle = box.rot * Math.PI / 180
   const cos = Math.cos(angle)
@@ -115,7 +117,7 @@ export function preparePaint(target, velocity, index) {
     bend: (rng() - 0.5) * 0.86,
   }))
   const { destination } = velocity
-  const pullAngle = Math.atan2(destination.y - sin * distance - 16, destination.x - cos * distance)
+  const pullAngle = Math.atan2(destination.y - sin * distance, destination.x - cos * distance)
   const tilt = box.rot * Math.PI / 180
   // A long strip has two distinct ends, a more compact shape has
   // four corners. Flatten the top of the force profile at each one
@@ -153,75 +155,82 @@ export function preparePaint(target, velocity, index) {
       tailY: -tail * (sin - cos * (0.14 + 0.3 * wide)),
     }
   })
-  const drops = Array.from({ length: 22 }, (_, i) => {
+  const drops = Array.from({ length: 18 }, (_, i) => {
     const jet = jets[i % jets.length]
     const a = jet.a + jet.bend * 0.45 + (rng() - 0.5) * 0.53
-    const reach = radius * (1.08 + jet.length * 0.74 + rng() * 1.19)
-    // Satellite beads land near the rim. Distribute them by angle to
-    // preserve their order as they change from a spray into a stream.
-    const turn = (a - tilt - Math.PI * 1.125) / (2 * Math.PI)
-    const rim = points[Math.floor((turn - Math.floor(turn)) * points.length)]
+    const reach = radius * (1.21 + jet.length * 0.72 + rng() * 1.07)
+    const dx = reach * Math.cos(a)
+    const dy = reach * Math.sin(a)
+    // A fleck returns to the nearest edge of its own project, rather
+    // than crossing the entire shape to reach a point on the far side.
+    const dist = (p) => (p.tx + destination.x - cos * distance - dx) ** 2
+      + (p.ty + destination.y - sin * distance - dy) ** 2
+    const rim = points.reduce((best, p) => dist(p) < dist(best) ? p : best)
+    const r = i < 3 ? 7 + rng() * 5 : 1.6 + rng() ** 1.25 * 5.8
     return {
-      tx: destination.x + 0.91 * rim.tx, ty: destination.y + 0.91 * rim.ty,
-      x: reach * Math.cos(a), y: reach * Math.sin(a),
-      r: i < 4 ? 7 + rng() * 8 : 1.8 + rng() * 5.3,
-      delay: 0.062 + rng() * 0.07, drag: rng() * 0.23,
-      slide: 6 + 94 * rng() ** 2, slipAt: 0.25 + rng() * 0.9,
+      tx: destination.x + 0.86 * rim.tx, ty: destination.y + 0.86 * rim.ty,
+      x: dx, y: dy, r, angle: a,
+      delay: 0.052 + rng() * 0.044, drag: rng() * 0.18,
     }
   })
-  const bead = {
-    box: { w: radius * 2, h: radius * 2 },
-    radii: Array(4).fill([radius, radius]),
+  // Anchor each run to a low point with room for a neck. Avoid a
+  // crowded pair on the same lobe and vary how quickly the paint feeds.
+  // Find the bottom of the sheet on both sides of the neck. A thin
+  // spike cannot support a wide run, even if its tip hangs the lowest.
+  const underside = (x) => {
+    let y = -Infinity
+    let prev = points.at(-1)
+    for (const p of points) {
+      if ((prev.sx < x) !== (p.sx < x)) {
+        y = Math.max(y, mix(prev.sy, p.sy, (x - prev.sx) / (p.sx - prev.sx)))
+      }
+      prev = p
+    }
+    return y
   }
-  // Find low points on the actual wet outline, one on either side. Keep
-  // the same roots as the boundary flows so a drip never skates sideways.
-  const runs = [-1, 1].map((side, i) => {
-    const column = side * radius * (0.23 + rng() * 0.25)
-    const score = (p) => p.sy - 1.55 * Math.abs(p.sx - column)
-    const root = points.reduce((best, p) => score(p) > score(best) ? p : best)
-    const large = (i + index) % 2 === 0
-    return {
-      root, width: large ? 7 + rng() * 4 : 4.5 + rng() * 2,
-      length: (large ? 103 : 48) * (0.66 + rng() * 0.73),
-      start: BURST_SECONDS + 0.07 + rng() * 0.34, drag: 1.08 + rng() * 0.49,
-      lean: (rng() - 0.5) * 0.23,
-      angle: Math.atan2(cos * distance + root.sx - destination.x,
-        destination.y - sin * distance - root.sy - 16),
-    }
-  })
-  return { velocity: { x: cos * distance, y: sin * distance }, destination, bead, points, drops, runs }
+  const span = radius * 0.13
+  const roots = points.map(p => ({
+    p, height: Math.min(p.sy, underside(p.sx - span), underside(p.sx + span)),
+  }))
+  const runs = []
+  for (const side of index % 2 ? [1, -1] : [-1, 1]) {
+    const column = side * radius * (0.21 + rng() * 0.47)
+    const score = ({ height, p }) => height - 1.2 * Math.abs(p.sx - column)
+    const { p: root, height } = roots.reduce((best, r) => score(r) > score(best) ? r : best)
+    if (runs.length && (rng() < 0.28 || Math.abs(root.sx - runs[0].root.sx) < 0.46 * radius)) continue
+    const width = runs.length ? 3.6 + rng() * 2.7 : 6.8 + rng() * 3.3
+    runs.push({
+      root, inset: (root.sy - height) * WET_SCALE, width, length: width * (5.5 + 7.5 * rng()),
+      start: BURST_SECONDS + 0.08 + rng() * (runs.length ? 0.54 : 0.24),
+      duration: 0.91 + rng() * 0.63,
+    })
+  }
+  return { velocity: { x: cos * distance, y: sin * distance }, destination, radius, points, drops, runs }
 }
 
 // A rivulet flares into the parent colour, narrows, then swells at its
 // rounded tip. Gravity stretches the neck until the next shape pulls it up.
 function rivulet(run, x, y, elapsed, progress) {
-  const t = clamp((elapsed - run.start) / run.drag)
-  // The tip first beads up, feeds slowly down the glass and then drains
-  // back into the contour.
-  const growth = (0.24 * smooth(clamp(t * 3.6)) + 0.76 * smooth(t ** 1.45)) *
-    (1 - ramp(progress, 0.025, 0.26))
-  if (growth < 0.002) return null
-  const w = run.width * Math.sqrt(growth)
-  const h = run.length * growth
-  const shift = h * run.lean
-  // The downwards pull gives way to the attraction of the new centre.
-  // Swing the pendant tip around its root before the neck retracts.
-  const angle = run.angle * ramp(progress, 0, 0.24)
-  const cos = Math.cos(angle)
-  const sin = Math.sin(angle)
-  const p = (u, v) => {
-    const dx = w * u + shift * clamp(v / h)
-    return `${round(x + dx * cos - v * sin)} ${round(y + dx * sin + v * cos)}`
-  }
-  const d = Math.max(h * 0.6, h - w * 1.2)
+  const t = clamp((elapsed - run.start) / run.duration)
+  const feed = (1 - ramp(progress, 0, 0.19))
+  if (t <= 0 || feed === 0) return null
+  // Surface tension makes a lip first. The weight of the bead then
+  // draws a narrower, straight trail down the canvas. Its root stays put.
+  const w = run.width * ramp(t, 0, 0.27) * Math.sqrt(feed)
+  const h = run.length * smooth(t ** 1.34) * feed
+  const neck = w * (0.76 - 0.24 * t)
+  const base = Math.max(h * 0.3, h - 2.4 * w)
+  const p = (u, v) => `${round(x + u)} ${round(y + v)}`
   return {
-    path: `M${p(0, -3 * w)}Q${p(1.92, -2.6 * w)} ${p(1.72, -1.4 * w)}
-      C${p(1.5, 0)} ${p(0.58, 0)} ${p(0.58, h * 0.3)}
-      S${p(1, d)} ${p(1, h)}
-      C${p(1, h + w * 1.45)} ${p(-1, h + w * 1.45)} ${p(-1, h)}
-      C${p(-1, d)} ${p(-0.58, d)} ${p(-0.58, h * 0.3)}
-      S${p(-1.5, 0)} ${p(-1.72, -1.4 * w)}Q${p(-1.92, -2.6 * w)} ${p(0, -3 * w)}Z`,
-    light: `M${p(-0.7, h)}q0 ${round(w)} ${round(w)} ${round(w * 0.72)}q${round(-0.53 * w)} 0 ${round(-w)} ${round(-0.72 * w)}Z`,
+    path: `M${p(0, -3 * w)}
+      Q${p(1.7 * w, -2 * w)} ${p(1.35 * w, -0.65 * w)}
+      Q${p(neck, 0)} ${p(neck, base * 0.48)}
+      C${p(neck, base)} ${p(w, h - 1.1 * w)} ${p(w, h)}
+      C${p(w, h + 1.38 * w)} ${p(-w, h + 1.38 * w)} ${p(-w, h)}
+      C${p(-w, h - 1.1 * w)} ${p(-neck, base)} ${p(-neck, base * 0.48)}
+      Q${p(-neck, 0)} ${p(-1.35 * w, -0.65 * w)}
+      Q${p(-1.7 * w, -2 * w)} ${p(0, -3 * w)}Z`,
+    light: `M${p(-0.71 * w, h)}q0 ${round(w)} ${round(w)} ${round(w * 0.72)}q${round(-0.53 * w)} 0 ${round(-w)} ${round(-0.72 * w)}Z`,
   }
 }
 
@@ -230,15 +239,13 @@ function rivulet(run, x, y, elapsed, progress) {
 // emerge. On the last frame every sample is exactly on the destination.
 export function paintPath(paint, elapsed, cx, cy, progress) {
   const { points, runs } = paint
-  // The leading edge meets the glass first. A short, sharp expansion
-  // throws the perimeter past its resting radius, then recoils.
-  const spread = ramp(elapsed, 0.056, BURST_SECONDS - 0.03)
-  const trail = ramp(elapsed, 0.052, 0.118) * (1 - ramp(elapsed, 0.21, 0.57))
-  const strike = ramp(elapsed, 0.112, BURST_SECONDS) * (1 - ramp(elapsed, BURST_SECONDS, 0.49))
-  const scale = 1 + 0.32 * strike - 0.22 * Math.sin(Math.PI * ramp(elapsed, 0.052, 0.154))
-    - 0.17 * ramp(elapsed, 0.3, 0.72)
+  // The wet footprint sets on contact. After that only the runs move
+  // until the field pulls all of the paint towards the next formation.
+  const spread = ramp(elapsed, 0.056, BURST_SECONDS)
+  const trail = ramp(elapsed, 0.052, 0.118) * (1 - ramp(elapsed, 0.14, BURST_SECONDS))
+  const scale = mix(1, WET_SCALE, spread) - 0.28 * Math.sin(Math.PI * spread)
   const flow = Math.sin(Math.PI * ramp(progress, 0, 0.8))
-  const tension = ramp(progress, 0.015, 0.43)
+  const tension = ramp(progress, 0.055, 0.43)
   const strain = ramp(progress, 0.09, 0.43) * (1 - ramp(progress, 0.46, 0.80))
   const phase = 8 * progress
   const sin = Math.sin(phase)
@@ -257,7 +264,7 @@ export function paintPath(paint, elapsed, cx, cy, progress) {
     const catchUp = 0.055 * Math.sin(2 * Math.PI * ramp(local, 0.68, 1))
     const tug = fill + (1 - fill) * strain * (0.49 * p.pole + 0.33 * front) + catchUp
     const stretch = strain * (0.82 * front + 0.06 * p.lead)
-    const ripple = 1 + 0.16 * flow * wave + 0.09 * strike * p.wave
+    const ripple = 1 + 0.16 * flow * wave
     const wetX = mix(p.x, p.sx, spread) * scale + p.tailX * trail
     const wetY = mix(p.y, p.sy, spread) * scale + p.tailY * trail
     x = mix(mix(wetX, p.x * 0.77, tension) * ripple - p.y * 0.16 * flow, p.tx, tug)
@@ -265,10 +272,10 @@ export function paintPath(paint, elapsed, cx, cy, progress) {
     y = mix(mix(wetY, p.y * 0.77, tension) * ripple + p.x * 0.16 * flow, p.ty, tug)
       + (paint.destination.y - cy) * stretch
     if (i < 0) continue
-    if (elapsed > BURST_SECONDS && progress < 0.26) {
+    if (elapsed > BURST_SECONDS && progress < 0.19) {
       for (const run of runs) {
         if (p !== run.root) continue
-        const drip = rivulet(run, x, y, elapsed, progress)
+        const drip = rivulet(run, x, y - run.inset, elapsed, progress)
         if (drip) {
           drips += drip.path
           glints += drip.light
@@ -287,33 +294,31 @@ export function paintPath(paint, elapsed, cx, cy, progress) {
   return { path: path + `${round(x)} ${round(y)} ${start}Z` + drips, glints }
 }
 
-// Droplets leave the moving face at impact. They travel ballistically,
-// slide down the surface, then chase the accelerating body of colour.
+// The spray stains the canvas on impact and stays pinned until reflow.
 export function sprayPath(paint, elapsed, x, y, progress) {
   let path = ''
   for (const drop of paint.drops) {
     const t = elapsed - drop.delay
     if (t <= 0) continue
-    const fly = 1 - (1 - clamp(t / (0.16 + drop.drag))) ** 3
+    const fly = 1 - (1 - clamp(t / (BURST_SECONDS - drop.delay))) ** 2
     const back = ramp(progress, drop.drag * 0.46, 0.43 + drop.drag)
     const merge = ramp(progress, 0.46 + drop.drag, 0.76 + drop.drag * 0.51)
     if (merge >= 1) continue
-    const slide = drop.slide * ramp(t, drop.slipAt, drop.slipAt + 1.05)
     const sx = paint.velocity.x + drop.x * fly
-    const sy = paint.velocity.y + drop.y * fly + slide
+    const sy = paint.velocity.y + drop.y * fly
     // The smallest drops react first. Their arcing tracks make the pull
     // visible before the sheet has even started to move.
-    const bend = 0.18 * Math.sin(Math.PI * back)
+    const bend = 0.09 * Math.sin(Math.PI * back)
     const cx = mix(sx, drop.tx, back) - (drop.ty - sy) * bend - x
     const cy = mix(sy, drop.ty, back) + (drop.tx - sx) * bend - y
-    const angle = progress
-      ? Math.atan2(drop.ty - sy, drop.tx - sx) + Math.atan(0.18 * Math.PI * Math.cos(Math.PI * back))
-      : Math.atan2(drop.y, drop.x)
+    const towards = Math.atan2(drop.ty - sy, drop.tx - sx)
+    const delta = towards - drop.angle
+    const angle = drop.angle + Math.atan2(Math.sin(delta), Math.cos(delta)) * ramp(back, 0, 0.23)
     const r = drop.r * ramp(t, 0, 0.055) * (1 - merge)
     const dx = r * Math.cos(angle)
     const dy = r * Math.sin(angle)
     const p = (a, b) => `${round(cx + a * dx - b * dy)} ${round(cy + a * dy + b * dx)}`
-    const tail = -1.15 - 11.5 * (1 - fly) ** 1.25 - 2.65 * Math.sin(Math.PI * back)
+    const tail = -1.15 - 8.5 * (1 - fly) ** 1.25 - 1.6 * Math.sin(Math.PI * back)
     path += `M${p(1, 0)}C${p(1, 1.5)} ${p(tail, 1.1)} ${p(tail, 0)}S${p(1, -1.5)} ${p(1, 0)}Z`
   }
   return path

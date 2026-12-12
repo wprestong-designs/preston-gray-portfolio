@@ -18,6 +18,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { animate, AnimatePresence, motion, motionValue, useReducedMotion } from 'motion/react'
+import PosterInk from './PosterInk.jsx'
 import SphereSlice from './SphereSlice.jsx'
 import { throwsFor } from './paint-geometry.js'
 import { TURN_SECONDS } from './sphere-geometry.js'
@@ -276,6 +277,7 @@ function ComposerStage({ stateName, cast, orientation, typeMode, scrim, colorway
                 clipPath: l.clip ?? 'none',
               }}
             >
+              {l.ink && <PosterInk piece={l} />}
               {/* T1: at-rest letterform per the composer's mode toggle —
                   same knobs as the live layer, statically rendered */}
               {lf && showsTypeAtRest(shape.id, typeMode) && (
@@ -432,10 +434,11 @@ function ComposerView({ cast }) {
 ------------------------------------------------------------------- */
 function nextScene(scene, name, theme, clock) {
   if (name === scene.name) return { ...scene, theme }
-  const direction = POSTER_STATES.indexOf(name) % 2 ? -1 : 1
+  const pattern = POSTER_STATES.indexOf(name) % 4
+  const direction = pattern < 2 ? -1 : 1
   return {
     name, theme,
-    turn: { name: scene.name, theme: scene.theme, nextTheme: theme, direction, clock },
+    turn: { name: scene.name, theme: scene.theme, nextTheme: theme, direction, pattern, clock },
   }
 }
 
@@ -483,16 +486,25 @@ export default function CompositionHero({
     // ?showcase=1, or start with a particular layout, e.g. ?showcase=orbit.
     if (import.meta.env.DEV && params.get('showcase')) {
       const pairs = [
-        ['orbit', 'volt'],
+        ['cat', 'saffron'],
+        ['jupiter', 'cartoon'],
+        ['skyline', 'regatta'],
         ['jazz', 'press'],
-        ['fan', 'saffron'],
-        ['eclipse', 'keylime'],
-        ['alpine', 'signal'],
+        ['earth', 'volt'],
+        ['pup', 'sorbet'],
         ['weave', 'bauhaus'],
+        ['dawn', 'saffron'],
+        ['sail', 'signal'],
+        ['fan', 'papaya'],
+        ['icegiants', 'cyanotype'],
+        ['alpine', 'orchid'],
+        ['eclipse', 'keylime'],
+        ['mars', 'saffron'],
         ['bowls', 'orchid'],
         ['rays', 'papaya'],
         ['chevrons', 'cyanotype'],
         ['balance', 'sorbet'],
+        ['orbit', 'volt'],
         ['steps', 'regatta'],
       ]
       let i = Math.max(0, pairs.findIndex(([name]) => name === params.get('showcase')))
@@ -906,6 +918,7 @@ export default function CompositionHero({
               className="comp-shape"
               style={{
                 zIndex: Z[shape.id],
+                clipPath: !turn && l.clip ? l.clip : 'none',
                 // N1: armed / opening → PINNED brand (a CSS transition; framer
                 // can't tween var() strings). Reduced motion keeps the swap —
                 // instant but still colour-truthful (spec §B). Idle → the
@@ -929,7 +942,7 @@ export default function CompositionHero({
                 // Hover morphs to the shape's alternate silhouette —
                 // color-only under reduced motion.
                 borderRadius:
-                  isHovered && !reducedMotion ? HOVER_R[shape.id] : l.r,
+                  isHovered && !l.outline && !reducedMotion ? HOVER_R[shape.id] : l.r,
                 scale: isHovered && !reducedMotion ? 1.04 : 1,
                 opacity: isDimmed && dimMode === 'opacity' ? DIM_OPACITY : 1,
                 filter: isDimmed && dimMode === 'filter' ? DIM_FILTER : 'saturate(1) brightness(1)',
@@ -964,6 +977,7 @@ export default function CompositionHero({
               }}
               onBlur={() => leaveShape(shape)}
             >
+              {!turn && l.ink && !isActive && <PosterInk piece={l} fill={fill} />}
               {turn && (
                 <SphereSlice
                   turn={turn}
