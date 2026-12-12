@@ -420,15 +420,17 @@
     font-size: 22px;
   }
 
-  /* Row 2 — utilities; full "FOR BUSINESS OWNERS" retained, ≥44px targets,
-     wrap rather than truncate on the narrowest phones */
+  /* Row 2 — utilities; full "FOR BUSINESS OWNERS" retained, ≥44px targets.
+     Phase 2 (D): one row, spread edge to edge — tracking eases from 0.12em
+     to 0.06em on phones so the four labels fit a 390px band (CONTACT used
+     to drop alone onto a third row). Narrower than that: 2+2 below. */
   .poster__utils {
     position: static;
     background: none;
     padding: 0;
-    gap: 4px 16px;
-    flex-wrap: wrap;
-    justify-content: flex-start;
+    gap: 0 8px;
+    flex-wrap: nowrap;
+    justify-content: space-between;
   }
 
   .poster__util {
@@ -436,6 +438,8 @@
     display: inline-flex;
     align-items: center;
     padding: 6px 2px;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
     /* legibility wins on mobile: fixed ink on the paper band, not the flood */
     color: var(--ink-soft);
   }
