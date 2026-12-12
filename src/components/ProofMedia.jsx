@@ -137,6 +137,10 @@ export default function ProofMedia({ item, active = false, near = false }) {
                 {...intrinsicSize(item.src)}
               />
             </picture>
+            {/* A: phones — a quiet "opens larger" mark on the frame (CSS
+                shows it in the phone stack only; the button already carries
+                the accessible name) */}
+            <span className="pm__zoom" aria-hidden="true" />
           </button>
         )}
 

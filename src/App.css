@@ -1888,6 +1888,106 @@
   background: color-mix(in srgb, var(--ov-fg) 16%, transparent);
 }
 
+/* ------------------------------------------------------------------
+   A — PHONES (the vertical stack under 900px): panels size to their
+   content instead of a full screen each. 32px panel padding, 16px
+   gutters, 16px between items; frames run the full content width,
+   phone captures as large as the screen height allows. Desktop
+   (horizontal track) and the reduced-motion desktop stack are untouched.
+------------------------------------------------------------------ */
+@media (max-width: 899px) {
+  .overlay__stack .ov-panel--media {
+    min-height: 0;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 16px;
+    padding: 32px 16px;
+  }
+
+  .overlay__stack .pm--browser,
+  .overlay__stack .pm--plain {
+    width: 100%;
+    max-width: none;
+  }
+
+  .overlay__stack .pm--phone {
+    align-self: center;
+    width: 100%;
+    max-width: min(320px, calc((100svh - 200px) * 0.46));
+  }
+
+  .overlay__stack .pm + .pm {
+    margin-top: 8px;
+  }
+
+  /* clips + their posters hold the capture's 16:10 box before metadata
+     loads (preload="none") — content-sized panels must not jump */
+  .overlay__stack .pm--browser video,
+  .overlay__stack .pm--browser .pm__pending-wrap img {
+    aspect-ratio: 16 / 10;
+    height: auto;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .overlay__stack .pm__caption {
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .overlay__stack .pm__url {
+    font-size: 11px;
+  }
+
+  .overlay__stack .ov-body {
+    flex-basis: auto;
+    max-width: none;
+    margin-top: 8px;
+    font-size: 16px;
+    line-height: 1.55;
+    text-wrap: balance; /* no 1–2 word last lines (Typesetting rule) */
+  }
+
+  .overlay__stack .ov-body--add {
+    margin-top: 0;
+  }
+
+  /* stills open larger in the lightbox — say so on the frame */
+  .overlay__stack .pm__open {
+    position: relative;
+  }
+
+  .overlay__stack .pm__zoom {
+    display: block;
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--ink);
+    background: var(--bg-card);
+    box-shadow: var(--press-xs);
+  }
+
+  .overlay__stack .pm__zoom::before,
+  .overlay__stack .pm__zoom::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 14px;
+    height: 2px;
+    background: var(--ink);
+    transform: translate(-50%, -50%);
+  }
+
+  .overlay__stack .pm__zoom::after {
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+}
+
 /* ==================================================================
    Section header — mono micro-label + flat accent rule
 ================================================================== */
