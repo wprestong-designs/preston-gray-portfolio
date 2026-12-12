@@ -41,6 +41,13 @@ import crmToday from '../assets/shots/crm-today-desktop.webp'
 import crmReports from '../assets/shots/crm-reports-desktop.webp'
 import crmTeam from '../assets/shots/crm-team-desktop.webp'
 import crmOffice from '../assets/shots/crm-office-desktop.webp'
+// CRM recapture pass (2026-12-12): same fictional demo, badge in-frame.
+import crmCoverage from '../assets/shots/crm-coverage-desktop.webp'
+import crmNotes from '../assets/shots/crm-notes-desktop.webp'
+import crmLogVisitMobile from '../assets/shots/crm-logvisit-mobile.webp'
+import crmLogVisitMobileSm from '../assets/shots/crm-logvisit-mobile-480w.webp'
+import crmAnalyticsMobile from '../assets/shots/crm-analytics-mobile.webp'
+import crmAnalyticsMobileSm from '../assets/shots/crm-analytics-mobile-480w.webp'
 
 /* Processed clip triplets (scripts/process-media.mjs output) — frame-by-frame
    captures, H.264 CRF 21–28 / VP9 CRF 30, all ≤12s and ≤3MB */
@@ -1014,6 +1021,15 @@ export const projects = [
             alt: 'Scrolling the Custom CRM analytics page: fills vs last month, what changed, this week’s focus (demo data)',
             crmVerified: false,
           },
+          {
+            kind: 'image',
+            src: crmAnalyticsMobile,
+            mobile: { srcSet: `${crmAnalyticsMobileSm} 480w, ${crmAnalyticsMobile} 780w` },
+            frame: 'phone',
+            caption: 'Analytics on a phone',
+            captionDraft: true,
+            alt: 'Custom CRM analytics on a phone: total fills this month and what changed (demo data)',
+          },
         ],
       },
       {
@@ -1042,6 +1058,28 @@ export const projects = [
             caption: 'Field notes + device sync',
             alt: 'Custom CRM visit reports with field notes and the “All saved” sync status (demo data)',
           },
+          {
+            kind: 'image',
+            src: crmLogVisitMobile,
+            mobile: { srcSet: `${crmLogVisitMobileSm} 480w, ${crmLogVisitMobile} 780w` },
+            frame: 'phone',
+            caption: 'Log visit — from the parking lot',
+            captionDraft: true,
+            alt: 'Custom CRM Log visit sheet on a phone: outcome, who you spoke with and a short note (demo data)',
+          },
+        ],
+      },
+      {
+        type: 'media',
+        items: [
+          {
+            kind: 'image',
+            src: crmNotes,
+            frame: 'browser',
+            caption: 'Office notes — what the next rep should know',
+            captionDraft: true,
+            alt: 'Custom CRM office notes: a pinned drop-off note plus parking, lunch and email notes (demo data)',
+          },
         ],
       },
       {
@@ -1054,6 +1092,19 @@ export const projects = [
             caption: 'Team — the week, rep by rep',
             captionDraft: true,
             alt: 'Custom CRM manager Team view: this week’s stops, conversations and reach by rep (demo data)',
+          },
+        ],
+      },
+      {
+        type: 'media',
+        items: [
+          {
+            kind: 'image',
+            src: crmCoverage,
+            frame: 'browser',
+            caption: 'Route — coverage by area',
+            captionDraft: true,
+            alt: 'Custom CRM route page: the day’s stops, then coverage by area and offices reached week by week (demo data)',
           },
         ],
       },
