@@ -1900,18 +1900,18 @@
 .ov-panel--fin {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
   grid-template-areas:
-    'head head'
+    'head ticket'
     'story ticket';
-  align-items: stretch;
+  /* ONE composed block, centred in the cell: the points sit a fixed 32px
+     under the title, the ticket spans the block's full height (top of
+     the title to the foot of the story), and whatever room is left goes
+     to even outer margins — never trapped inside the block */
+  align-content: center;
+  align-items: start;
   column-gap: clamp(32px, 6vw, 96px);
-  row-gap: clamp(24px, 4vh, 40px);
-  /* the page runs edge to edge, like the cover: the monument spans the
-     top, the story stands on the bottom margin beside the ticket, which
-     fills the rest of the height — no floating card on an empty field */
-  padding-top: clamp(88px, 12vh, 120px);
-  padding-bottom: clamp(56px, 9vh, 88px);
+  row-gap: 32px;
 }
 
 .ov-fin__sheet {
@@ -1937,7 +1937,20 @@
 
 .ov-fin__story {
   grid-area: story;
-  justify-content: flex-end;
+  align-self: stretch;
+}
+
+/* when the ticket runs taller than the story, the line items share the
+   extra height (each row grows a little) instead of leaving a gap */
+.ov-fin__points {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.ov-fin__points li {
+  flex: 1 0 auto;
+  align-items: center;
 }
 
 /* The cover's monument, repeated at sign-off scale: Z1a register
@@ -1950,14 +1963,15 @@
   text-transform: uppercase;
   letter-spacing: -0.015em;
   line-height: 0.84;
-  font-size: min(19vh, calc(108vw / var(--mon-chars, 8)));
+  /* fitted to the sheet column (~53vw at 1.2fr/0.8fr) */
+  font-size: min(24vh, calc(72vw / var(--mon-chars, 8)));
   color: var(--ov-fg);
 }
 
 /* two-line monuments (SUMMIT / PHARMACY) keep the cover's stagger and
    give the height back to the ticket row */
 .ov-panel--fin .ov-fin__name:has(.ov-fin__name-line + .ov-fin__name-line) {
-  font-size: min(13vh, calc(100vw / var(--mon-chars, 8)));
+  font-size: min(16vh, calc(62vw / var(--mon-chars, 8)));
 }
 
 .ov-fin__name-line + .ov-fin__name-line {
@@ -1986,12 +2000,12 @@
 .ov-fin__points li {
   counter-increment: fin;
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
+  grid-template-columns: 48px minmax(0, 1fr);
   gap: 8px;
-  padding: 16px 0;
+  padding: clamp(16px, 2.6vh, 24px) 0;
   border-bottom: 2px solid color-mix(in srgb, var(--ov-fg) 30%, transparent);
   font-family: var(--font-mono);
-  font-size: clamp(15px, 1.3vw, 17px);
+  font-size: clamp(15px, 1.5vw, 21px);
   font-weight: 500;
   line-height: 1.45;
   color: var(--ov-fg);
@@ -2033,6 +2047,7 @@
 /* The ticket: one stroked card, a perforation under the next proof */
 .ov-fin__ticket {
   grid-area: ticket;
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -2047,7 +2062,7 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 32px;
-  min-height: 152px;
+  min-height: clamp(152px, 22vh, 220px);
   padding: 24px;
   background: var(--next-bg);
   color: var(--next-fg);
@@ -2085,6 +2100,7 @@
 }
 
 .ov-fin__next-tag {
+  text-wrap: balance;
   font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 700;
@@ -2099,7 +2115,7 @@
   text-transform: uppercase;
   letter-spacing: -0.015em;
   line-height: 0.95;
-  font-size: clamp(32px, 3.4vw, 52px);
+  font-size: clamp(32px, 3.8vw, 60px);
   text-wrap: balance;
   text-decoration-line: underline;
   text-decoration-thickness: 3px;
@@ -2121,7 +2137,7 @@
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: 56px;
+  min-height: clamp(56px, 8vh, 72px);
   padding: 12px 24px;
   border: 0;
   border-radius: 0;
@@ -2145,11 +2161,11 @@
 /* The contact prompt: the ticket's one solid action — the surface pair
    inverted (same measured contrast, flipped polarity) */
 .ov-fin__row--contact {
-  min-height: 80px;
+  min-height: clamp(80px, 12vh, 112px);
   background: var(--ov-fg);
   color: var(--fin-bg, var(--ov));
   font-family: var(--font-display);
-  font-size: clamp(22px, 2vw, 30px);
+  font-size: clamp(22px, 2.3vw, 36px);
   font-weight: 800;
   font-stretch: 88%;
   letter-spacing: -0.005em;
@@ -2290,8 +2306,8 @@
     grid-template-areas: 'head' 'story' 'ticket';
     align-content: center;
     row-gap: 32px;
-    min-height: 100svh;
-    padding: 96px 16px 48px;
+    min-height: 0;
+    padding: 32px 16px 48px;
   }
 
   .ov-fin__name,
@@ -2311,6 +2327,10 @@
 
   .ov-fin__next-name {
     font-size: clamp(28px, 9vw, 40px);
+  }
+
+  .ov-fin__points li {
+    align-items: start;
   }
 
   .ov-fin__row {
