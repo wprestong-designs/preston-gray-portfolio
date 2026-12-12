@@ -6,7 +6,7 @@
  * reproducible.
  *
  *  · makeRng(seed)         mulberry32 → () => [0,1)
- *  · THEMES                the palette axis (site themes plus two poster palettes)
+ *  · THEMES                the palette axis (site themes plus poster palettes)
  *  · makeShuffleBag(items) deal-all-then-reshuffle, no immediate repeat
  *  · makeWalk(graph, rng)  random walk: legal neighbor, excl. last N, LRU-weighted
  *  · coverageProof(...)    run a walk/bag N steps, return visit counts (starvation)
@@ -28,7 +28,11 @@ export const SITE_THEMES = [
   'foodcourt', 'lisafrank', 'arcade', 'splash',
 ]
 
-export const THEMES = [...SITE_THEMES, 'riso', 'sorbet']
+export const THEMES = [
+  ...SITE_THEMES, 'riso', 'sorbet',
+  'mesa', 'cyanotype', 'saffron', 'grove', 'bauhaus',
+  'orchid', 'keylime', 'regatta', 'press', 'papaya',
+]
 
 /* Shuffle-bag: deal every item in a random order, reshuffle when the bag is
    empty, and never immediate-repeat across the reshuffle seam. Guarantees each

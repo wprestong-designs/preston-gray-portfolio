@@ -236,6 +236,106 @@
   --wildcard: #205ABD;
 }
 
+/* Mesa — sunlit ochre, fired clay and weathered turquoise. */
+[data-theme='mesa'] {
+  --lead: #BE5227;
+  --support: #762745;
+  --pop-1: #F49E98;
+  --pop-2: #54AC9F;
+  --signal: #F6B935;
+  --wildcard: #153F44;
+}
+
+/* Cyanotype — navy, ultramarine, periwinkle and sea glass. */
+[data-theme='cyanotype'] {
+  --lead: #0096DB;
+  --support: #67D5CF;
+  --pop-1: #442AF2;
+  --pop-2: #101642;
+  --signal: #275581;
+  --wildcard: #A5B1FC;
+}
+
+/* Saffron — warm inks from bitter chocolate through chili red to gold. */
+[data-theme='saffron'] {
+  --lead: #D22418;
+  --support: #92144D;
+  --pop-1: #360F1C;
+  --pop-2: #FFA8A0;
+  --signal: #FF6900;
+  --wildcard: #FBC310;
+}
+
+/* Grove — pine, sage and young leaves with two citrus accents. */
+[data-theme='grove'] {
+  --lead: #006140;
+  --support: #132928;
+  --pop-1: #F1BA3B;
+  --pop-2: #90BE29;
+  --signal: #EB4B18;
+  --wildcard: #739986;
+}
+
+/* Bauhaus — primary inks, carbon black and two cooler tints. */
+[data-theme='bauhaus'] {
+  --lead: #FE3D23;
+  --support: #FCB402;
+  --pop-1: #87C0E5;
+  --pop-2: #1848C6;
+  --signal: #161819;
+  --wildcard: #555458;
+}
+
+/* Orchid — plum, crushed berries and a blush of peach. */
+[data-theme='orchid'] {
+  --lead: #F99487;
+  --support: #D59CEB;
+  --pop-1: #282049;
+  --pop-2: #714F92;
+  --signal: #78114B;
+  --wildcard: #D45077;
+}
+
+/* Key Lime — sharp yellow-green against violet, mint and fir. */
+[data-theme='keylime'] {
+  --lead: #62C0AC;
+  --support: #96D632;
+  --pop-1: #24462A;
+  --pop-2: #501583;
+  --signal: #0B191A;
+  --wildcard: #9D75FF;
+}
+
+/* Regatta — signal red, marine blues, clear water and teak. */
+[data-theme='regatta'] {
+  --lead: #00CAB1;
+  --support: #E42121;
+  --pop-1: #976039;
+  --pop-2: #002C42;
+  --signal: #8DA4EF;
+  --wildcard: #073EA1;
+}
+
+/* Press — four grays from newsprint to black with orange and oxblood. */
+[data-theme='press'] {
+  --lead: #454341;
+  --support: #0C0B0B;
+  --pop-1: #FF6010;
+  --pop-2: #C7C7C3;
+  --signal: #87898B;
+  --wildcard: #95201A;
+}
+
+/* Papaya — mango and raspberry against fresh greens. */
+[data-theme='papaya'] {
+  --lead: #951649;
+  --support: #075448;
+  --pop-1: #38CB52;
+  --pop-2: #FC6B24;
+  --signal: #FCB82F;
+  --wildcard: #DE126C;
+}
+
 /* ==================================================================
    PINNED PROOF BRAND TOKENS — the clients' REAL brand colors.
    Governance (hybrid): these are FIXED. They NEVER live in a

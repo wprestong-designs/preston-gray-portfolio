@@ -81,16 +81,23 @@ async function passM(page) {
 async function passT(page) {
   // Sample each phase on real links and verify the very first flat frame.
   await mkdir(join(OUT, 'trans'), { recursive: true })
-  const SAMPLES = [GATHER * 0.55, GATHER + 0.1, RELEASE - 0.08, IMPACT, IMPACT + 0.24, TURN_SECONDS - 0.1]
+  const SAMPLES = [GATHER * 0.55, GATHER + 0.1, RELEASE - 0.08, IMPACT, IMPACT + 0.55, TURN_SECONDS - 0.46, TURN_SECONDS - 0.08]
     .map((seconds) => Math.round(seconds * 1000))
   const pairs = [
     ['circles', 'blocks'], ['blocks', 'burst'], ['burst', 'vortex'],
     ['vortex', 'arch'], ['arch', 'proofstrips'], ['proofstrips', 'circles'],
     ['quarters', 'vortex'], ['swatches', 'blocks'],
-    ['registration', 'bloom'], ['bloom', 'slant'], ['pinwheel', 'columns'],
+    ['registration', 'bloom'], ['bloom', 'slant'],
     ['registration', 'tide'], ['tide', 'bloom'],
+    ['bloom', 'fan'], ['fan', 'eclipse'], ['eclipse', 'alpine'],
+    ['alpine', 'weave'], ['weave', 'bowls'], ['bowls', 'rays'],
+    ['rays', 'chevrons'], ['chevrons', 'balance'], ['balance', 'flock'],
+    ['flock', 'steps'], ['steps', 'registration'],
   ]
   const rand = rng(SEED)
+  for (const state of pairs.flat()) {
+    if (!STATES.includes(state)) throw Error(`Missing poster layout ${state}`)
+  }
   for (const orient of ['landscape', 'portrait']) {
     await page.setViewportSize(ORIENTS[orient])
     await page.goto(`${BASE}/?harness=1`, { waitUntil: 'networkidle' })
@@ -157,7 +164,7 @@ async function passT(page) {
 
 async function passC(page) {
   // Keep the site-wide ramp audit comparable. Pass M separately checks
-  // all live poster inks, including the two poster-only palettes, on white.
+  // all live poster inks, including the poster-only palettes, on white.
   await page.setViewportSize(ORIENTS.landscape)
   await page.goto(`${BASE}/?harness=1&state=registration`, { waitUntil: 'networkidle' })
   const rows = await page.evaluate(

@@ -58,7 +58,7 @@ import {
 const CYCLE_MS = 3000 // time at rest, measured from the end of the turn
 const HOVER_MORPH = { type: 'spring', stiffness: 300, damping: 24 } // hover radius/scale
 /* MICRO register (CLAUDE.md motion scale): the 0.25s ink-in/fade timing
-   for state-texture fades (strip hatching, crop marks) and the hover
+   for state-texture fades (crop marks) and the hover
    label rule — they used to run off-scale at 0.4/0.5/0.3s. */
 const MICRO_FADE_S = 0.25
 /* Sibling dim (F4 A/B, resolved by Z1b): STANDING RULE — composition
@@ -139,10 +139,6 @@ const ECHO = {
   prosource: 'tri-bl',
   fieldintel: 'tri-tr',
 }
-/* P1.5/F1: 39° hatching is the COLUMNS state's signature accent per the
-   fidelity spec (moved from the retired strip). Per-state flag so it can
-   be reassigned or multiplied without touching render code. */
-const HATCH_STATES = ['columns']
 /* R2: the poster's palette is the data-theme (set on .comp). Shapes read ROLE
    tokens DIRECTLY — not the `:root`-declared `--display-*` tier, whose
    `var(--lead)` resolves once at :root (memphis) and inherits down as a fixed
@@ -218,7 +214,7 @@ function Stage({ wrapRef, fit, stage, aspect = true, children, over = null }) {
    ?compose=1 — static art-direction view of all poster states, with an
    orientation toggle (also honors ?orient=portrait for deep links)
 ------------------------------------------------------------------- */
-function ComposerStage({ stateName, cast, orientation, typeMode, scrim, hatch, colorway, fitMode }) {
+function ComposerStage({ stateName, cast, orientation, typeMode, scrim, colorway, fitMode }) {
   const stage = STAGES[orientation]
   const [wrapRef, fit] = useStageFit(stage)
   // F1: fidelity states honor the fit toggle — 'square' recomputes the
@@ -259,11 +255,7 @@ function ComposerStage({ stateName, cast, orientation, typeMode, scrim, hatch, c
                 borderRadius: o.r,
                 clipPath: o.clip ?? 'none',
               }}
-            >
-              {hatch && HATCH_STATES.includes(stateName) && (
-                <span className="comp-hatch" aria-hidden="true" />
-              )}
-            </div>
+            />
           )
         })}
         {cast.map((shape) => {
@@ -284,11 +276,6 @@ function ComposerStage({ stateName, cast, orientation, typeMode, scrim, hatch, c
                 clipPath: l.clip ?? 'none',
               }}
             >
-              {/* P1.5: hatching preview — governed by the same HATCH_STATES
-                  flag as the live layer; the composer toggle just hides it */}
-              {hatch && HATCH_STATES.includes(stateName) && (
-                <span className="comp-hatch" aria-hidden="true" />
-              )}
               {/* T1: at-rest letterform per the composer's mode toggle —
                   same knobs as the live layer, statically rendered */}
               {lf && showsTypeAtRest(shape.id, typeMode) && (
@@ -355,8 +342,6 @@ function ComposerView({ cast }) {
   })
   // T4: scrim behind the debug graph for legibility over letterforms
   const [scrim, setScrim] = useState(false)
-  // Y1 proposal mock: 39° hatching on the strip state (composer-only)
-  const [hatch, setHatch] = useState(true)
   // U1: preview any colorway across all states (?colorway= sets the start)
   const [colorway, setColorway] = useState(() => {
     const forced = new URLSearchParams(window.location.search).get('colorway')
@@ -400,13 +385,6 @@ function ComposerView({ cast }) {
           >
             scrim
           </button>
-          <button
-            type="button"
-            className={hatch ? 'is-active' : ''}
-            onClick={() => setHatch((h) => !h)}
-          >
-            hatch
-          </button>
         </div>
         <div className="composer__toggle" role="group" aria-label="Fidelity fit">
           {['stretch', 'square'].map((f) => (
@@ -441,7 +419,6 @@ function ComposerView({ cast }) {
           orientation={orientation}
           typeMode={typeMode}
           scrim={scrim}
-          hatch={hatch}
           colorway={colorway}
           fitMode={fitMode}
         />
@@ -502,14 +479,32 @@ export default function CompositionHero({
   const engine = useRef(null)
   useEffect(() => {
     if (engine.current) return
+    // Local review sequence. Preview the ten new designs in order with
+    // ?showcase=1, or start with a particular layout, e.g. ?showcase=flock.
+    if (import.meta.env.DEV && params.get('showcase')) {
+      const pairs = [
+        ['fan', 'saffron'],
+        ['eclipse', 'keylime'],
+        ['alpine', 'mesa'],
+        ['weave', 'bauhaus'],
+        ['bowls', 'orchid'],
+        ['rays', 'papaya'],
+        ['chevrons', 'cyanotype'],
+        ['balance', 'press'],
+        ['flock', 'grove'],
+        ['steps', 'regatta'],
+      ]
+      let i = Math.max(0, pairs.findIndex(([name]) => name === params.get('showcase')))
+      engine.current = { next: () => pairs[i++ % pairs.length] }
+      return
+    }
     // Time seed lives in an effect (impure — not allowed during render).
     const previewSeed = import.meta.env.DEV && Number(params.get('seed'))
     const liveSeed = previewSeed || (harness ? 1 : Date.now() >>> 0 || 1)
     const rng = makeRng(reducedMotion ? 1 : liveSeed)
-    engine.current = {
-      walk: makeWalk(buildTransitionGraph(), rng, { start: 'registration' }),
-      themeBag: makeShuffleBag(THEMES, rng),
-    }
+    const walk = makeWalk(buildTransitionGraph(), rng, { start: 'registration' })
+    const themeBag = makeShuffleBag(THEMES, rng)
+    engine.current = { next: () => [walk.advance(), themeBag.next()] }
   }, [harness, reducedMotion, params])
   // R3: touch is first-class — the cycle runs and shapes are live links
   // everywhere. Only reduced motion pins the static Registration state
@@ -606,8 +601,7 @@ export default function CompositionHero({
     if (held || harness || turn) return undefined
     const timer = setTimeout(() => {
       if (!engine.current) return
-      const name = engine.current.walk.advance()
-      const theme = engine.current.themeBag.next()
+      const [name, theme] = engine.current.next()
       const clock = motionValue(0)
       setScene((s) => nextScene(s, name, theme, clock))
     }, CYCLE_MS)
@@ -1006,15 +1000,6 @@ export default function CompositionHero({
                   borderRadius: l.r,
                 }}
               />
-              {/* P1.5: strip-state hatching — the state's signature print
-                  texture, opacity-gated like Registration's crop marks */}
-              <motion.span
-                className="comp-hatch"
-                aria-hidden="true"
-                initial={false}
-                animate={{ opacity: HATCH_STATES.includes(displayState) ? 1 : 0 }}
-                transition={{ duration: reducedMotion ? 0 : MICRO_FADE_S, delay: arrivalDelay }}
-              />
               {/* The baked title is ready to reveal at the destination. */}
               {lf && (
                 <motion.span
@@ -1089,16 +1074,7 @@ export default function CompositionHero({
                     duration: 0,
                     opacity: { duration: 0.2, delay: arrivalDelay },
                   }}
-                >
-                  {/* Ornaments carry the columns hatching too */}
-                  <motion.span
-                    className="comp-hatch"
-                    aria-hidden="true"
-                    initial={false}
-                    animate={{ opacity: HATCH_STATES.includes(displayState) ? 1 : 0 }}
-                    transition={{ duration: reducedMotion ? 0 : MICRO_FADE_S, delay: arrivalDelay }}
-                  />
-                </motion.div>
+                />
               )}
             </AnimatePresence>
           )
