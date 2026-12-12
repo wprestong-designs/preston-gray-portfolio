@@ -237,7 +237,7 @@ function beatWithMail(text) {
   return (
     <>
       {text.slice(0, i)}
-      <a className="about-hello__mail" href="mailto:hello@preston-gray.com">
+      <a className="about-hello__mail" href="mailto:w.preston.gray@gmail.com">
         {marker}
       </a>
       {text.slice(i + marker.length)}
@@ -688,7 +688,7 @@ export default function ProjectOverlay() {
                     />
                   </div>
                   <p className="about-bio__links">
-                    <a className="ov-mono about-bio__link" href="mailto:hello@preston-gray.com">
+                    <a className="ov-mono about-bio__link" href="mailto:w.preston.gray@gmail.com">
                       Email
                     </a>
                     <a

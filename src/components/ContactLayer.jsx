@@ -32,7 +32,7 @@ import { canFocus, focusWhenReady } from '../context/focus.js'
 // vars (before the build that ships it — Vite inlines it). Web3Forms keys are
 // public by design (client-side), so shipping it in the bundle is safe.
 const ACCESS_KEY = import.meta.env.VITE_WEB3FORMS_KEY
-const EMAIL = 'hello@preston-gray.com'
+const EMAIL = 'w.preston.gray@gmail.com'
 const NEEDS = ['Website', 'Brand/Design', 'Print materials', 'Tools/CRM', 'Not sure yet']
 const TIMELINE = ['ASAP', 'This quarter', 'Just exploring']
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
