@@ -5,7 +5,7 @@ Pixel diff: rendered final frame vs the DOM reference (and token sampling).
 
 Prints max / mean channel difference (0-255), the number of pixels whose max
 channel difference exceeds 2/255 EXCLUDING anti-aliased edges (any pixel whose
-3x3 neighbourhood in either image is not one flat colour, dilated by 1 px),
+3x3 neighbourhood in the DOM reference is not one flat colour, dilated by 1 px),
 and, with the JSON, the rendered colour at each shape's visible interior vs
 its token hex.
 """
@@ -53,7 +53,8 @@ b = load(argv[1])
 assert a.shape == b.shape, (a.shape, b.shape)
 d = np.abs(a - b)
 dm = d.max(axis=2)
-edge = dilate(nonflat(a) | nonflat(b))
+# AA edges come from the DOM reference only, so render noise cannot hide itself
+edge = dilate(nonflat(b))
 flat_bad = (dm > 2) & ~edge
 print(f"size {a.shape[1]}x{a.shape[0]}  max {int(d.max())}  mean {d.mean():.4f}")
 print(f"pixels > 2/255: all {int((dm > 2).sum())}  excluding AA edges {int(flat_bad.sum())}"
