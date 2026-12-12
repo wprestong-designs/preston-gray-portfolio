@@ -157,15 +157,18 @@ checked yourself.
 ## 7. Where things stand (2026-12-12)
 
 **Live on `main`:** client-ready fixes, centred poster headline, proof end
-panel, the Blender intro, contact email `w.preston.gray@gmail.com`, and the
-reshot Custom CRM stills with demo badges.
+panel, the Blender intro, contact email `w.preston.gray@gmail.com`, the
+reshot Custom CRM stills with demo badges, and the phase 3 copy pass (merged
+2026-12-12; `docs/copy-worksheet-phase3.md` records what Preston approved):
+Summit described as a full-service independent pharmacy, Ourco added to the
+`/small-business/` proof grid, the `/small-business/` closing button a real
+email link, the `/work/` Ourco line updated, three captions reworded.
 
-**On branch `feat/phase3-copy`, waiting for Preston to review and merge:**
-the phase 3 copy pass (`docs/copy-worksheet-phase3.md` records what he
-approved): Summit described as a full-service independent pharmacy, Ourco
-added to the `/small-business/` proof grid, the `/small-business/` closing
-button now a real email link, the `/work/` Ourco line updated, three captions
-reworded, all captions signed off.
+**Copy status:** every caption and line now on the site is approved. No
+`captionDraft` flags remain. Anything new you write starts as a draft.
+
+**Nothing is waiting to merge.** All earlier feature branches are merged;
+start new work on a fresh branch from `main`.
 
 **Open, needs Preston:**
 
