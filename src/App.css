@@ -250,6 +250,22 @@
   height: 100vh; /* fallback */
   height: 100dvh;
   overflow: clip;
+  /* R1.6 clearance — the letterbox bands. The stage wrapper AND the label
+     over-layer read the same vars (the over-layer copies the wrapper's fit
+     transform, so a mismatched origin shifts every hover label). Top and
+     bottom are separate so a headline placement can grow its own band;
+     anything set INSIDE a band can never sit on a shape (the wrapper
+     crops every bleed). */
+  --poster-clearance: clamp(52px, 7vh, 76px);
+  --poster-clearance-top: var(--poster-clearance);
+  --poster-clearance-bottom: var(--poster-clearance);
+  --poster-gutter: clamp(14px, 2.4vw, 26px);
+}
+
+/* Placement b grows the top band by one 32px headline row under the
+   wordmark (8pt grid). */
+.poster[data-headline='b'] {
+  --poster-clearance-top: calc(var(--poster-clearance) + 32px);
 }
 
 .comp--poster {
@@ -262,25 +278,17 @@
   height: 100%;
 }
 
-.comp--poster {
-  /* R1.6 clearance, shared: the stage wrapper AND the label over-layer must
-     start at the same y — the over-layer copies the wrapper's fit transform,
-     so a mismatched origin shifts every hover label up into the header band
-     (the label-over-nav collision). One var, both rules. */
-  --poster-clearance: clamp(52px, 7vh, 76px);
-}
-
 .comp--poster .comp__stage-wrap {
   position: absolute;
   /* R1.6 fix: guaranteed top/bottom clearance so the floating brand + utils
      always sit in a letterbox band — the stage never reaches the header on any
      aspect ratio. Applies to EVERY state uniformly (the solid triangle just
      exposed the missing clearance; it now obeys the same bounds as the rest). */
-  inset: var(--poster-clearance) 0;
+  inset: var(--poster-clearance-top) 0 var(--poster-clearance-bottom);
 }
 
 .comp--poster .comp__stage--over {
-  top: var(--poster-clearance);
+  top: var(--poster-clearance-top);
 }
 
 /* U1: desktop keeps the wrapper invisible — brand + utils stay in the
@@ -383,6 +391,120 @@
 }
 
 /* ------------------------------------------------------------------
+   Phase 2 — the visible headline (three placements, ?pos= in dev)
+   Exact sentence, ink on the constant white ground (chrome tokens: the
+   poster's data-theme never reaches the bands, but chrome keeps it safe).
+------------------------------------------------------------------- */
+.poster__headline {
+  margin: 0;
+  color: var(--chrome-ink);
+  text-wrap: balance;
+}
+
+/* a — slug line in the bottom letterbox band, on the wordmark's text edge */
+.poster__headline--a {
+  position: absolute;
+  left: calc(var(--poster-gutter) + 10px);
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  height: var(--poster-clearance-bottom);
+  max-width: calc(100% - 2 * var(--poster-gutter) - 400px);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.005em;
+}
+
+/* b — under the wordmark, in the grown top band */
+.poster__headline--b {
+  position: absolute;
+  top: 56px;
+  left: calc(var(--poster-gutter) + 10px);
+  z-index: 30;
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* c — ink slug block hung from the stage's bottom-left corner: its top
+   edge is the wrapper's bottom edge, so it touches the poster without
+   ever covering it */
+.poster__headline--c {
+  position: absolute;
+  left: var(--poster-gutter);
+  top: calc(100% - var(--poster-clearance-bottom));
+  z-index: 30;
+  padding: 8px 16px;
+  background: var(--chrome-ink);
+  color: var(--chrome-paper);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Band furniture — first-visit cue + motion control, bottom band right */
+.poster__band {
+  position: absolute;
+  right: var(--poster-gutter);
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: var(--poster-clearance-bottom);
+}
+
+.poster__cue {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--chrome-ink);
+  text-wrap: balance;
+}
+
+/* Pause/play — a util-nav label with a drawn glyph; ≥44px hit area */
+.poster__motion {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 4px;
+  border-bottom-color: transparent;
+}
+
+.poster__motion:focus-visible {
+  outline: 2px solid var(--chrome-ink);
+  outline-offset: 2px;
+}
+
+.poster__motion-glyph {
+  flex: none;
+  width: 10px;
+  height: 12px;
+}
+
+/* pause: two 3px ink bars (the box's own side borders) */
+.poster__motion-glyph--pause {
+  box-sizing: border-box;
+  border-inline: 3px solid var(--chrome-ink);
+}
+
+/* play: a solid ink triangle (static — never morphs) */
+.poster__motion-glyph--play {
+  background: var(--chrome-ink);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+/* ------------------------------------------------------------------
    U1/U2 — mobile poster header (≤700px): a two-row paper band above the
    stage. The poster becomes a flex column [band | composition]; the band
    is solid paper (legibility over any shape color wins), and the stage
@@ -420,15 +542,17 @@
     font-size: 22px;
   }
 
-  /* Row 2 — utilities; full "FOR BUSINESS OWNERS" retained, ≥44px targets,
-     wrap rather than truncate on the narrowest phones */
+  /* Row 2 — utilities; full "FOR BUSINESS OWNERS" retained, ≥44px targets.
+     Phase 2 (D): one row, spread edge to edge — tracking eases from 0.12em
+     to 0.06em on phones so the four labels fit a 390px band (CONTACT used
+     to drop alone onto a third row). Narrower than that: 2+2 below. */
   .poster__utils {
     position: static;
     background: none;
     padding: 0;
-    gap: 4px 16px;
-    flex-wrap: wrap;
-    justify-content: flex-start;
+    gap: 0 8px;
+    flex-wrap: nowrap;
+    justify-content: space-between;
   }
 
   .poster__util {
@@ -436,6 +560,8 @@
     display: inline-flex;
     align-items: center;
     padding: 6px 2px;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
     /* legibility wins on mobile: fixed ink on the paper band, not the flood */
     color: var(--ink-soft);
   }
@@ -456,9 +582,113 @@
 
   /* Mobile has a real header BAND above this flex area — the stage no longer
      shares space with a floating header, so drop the desktop clearance
-     (stage wrapper and label over-layer both follow the shared var). */
-  .comp--poster {
-    --poster-clearance: 0px;
+     (stage wrapper and label over-layer both follow the shared vars). */
+  .poster,
+  .poster[data-headline='b'] {
+    --poster-clearance-top: 0px;
+    --poster-clearance-bottom: 0px;
+  }
+
+  /* Headline a/c: a foot band below the stage (flex order — the h1 stays
+     first in the DOM for reading order). The stage takes what is left. */
+  .poster__headline--a,
+  .poster__headline--c {
+    position: static;
+    order: 3;
+    flex: 0 0 auto;
+    max-width: none;
+    height: auto;
+  }
+
+  .poster__headline--a {
+    display: block;
+    border-top: 2px solid var(--chrome-ink);
+    background: var(--chrome-paper);
+    padding: 12px clamp(14px, 4vw, 20px) calc(env(safe-area-inset-bottom, 0px) + 16px);
+    font-size: 17px;
+    line-height: 1.3;
+  }
+
+  .poster__headline--c {
+    align-self: flex-start;
+    margin: 16px clamp(14px, 4vw, 20px) calc(env(safe-area-inset-bottom, 0px) + 16px);
+    padding: 8px 12px;
+  }
+
+  /* Headline b: a row of the header band, between wordmark and utils */
+  .poster__headline--b {
+    position: static;
+    font-size: 15px;
+  }
+
+  /* Band furniture: the band dissolves so its two children can sit apart —
+     the pause glyph alone on the wordmark row (right), the cue as a single
+     mono line in the foot, under the headline */
+  .poster__band {
+    display: contents;
+  }
+
+  .poster__cue {
+    order: 4;
+    flex: 0 0 auto;
+    padding: 0 clamp(14px, 4vw, 20px) calc(env(safe-area-inset-bottom, 0px) + 16px);
+    background: var(--chrome-paper);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+
+  /* The cue line carries the foot's bottom padding; the headline above it
+     tightens to one 8px step */
+  .poster__headline--a {
+    padding-bottom: 8px;
+  }
+
+  .poster__headline--c {
+    margin-bottom: 8px;
+  }
+
+  /* b has no foot band: the cue line gets its own top breathing room */
+  .poster[data-headline='b'] .poster__cue {
+    padding-top: 16px;
+  }
+
+  /* Glyph-only on phones, alone on the wordmark row; the word stays in the
+     accessible name via the visually-hidden text */
+  .poster__motion {
+    position: absolute;
+    top: calc(env(safe-area-inset-top, 0px) + 8px);
+    right: clamp(2px, 4vw - 14px, 6px);
+    z-index: 41;
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+    border-bottom: none;
+  }
+
+  .poster__motion-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .poster__motion-glyph {
+    width: 12px;
+    height: 16px;
+  }
+}
+
+/* The narrowest phones: utilities wrap 2 + 2, never 3 + 1 */
+@media (max-width: 359px) {
+  .poster__utils {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    justify-content: start;
+    column-gap: 24px;
   }
 }
 
@@ -755,10 +985,51 @@
      OPAQUE paper plate + ink keyline + ink text in CONSTANT chrome tokens, so
      the mono proof-indicator reads over ANY ground it lands on — shape fills,
      the white paper ground, or dark states. */
-  padding: 4px 8px;
+  /* --lk (set inline) counter-scales the stage's fit so the plate reads
+     at its true size on phones; 1 at desktop sizes. */
+  padding: calc(4px * var(--lk, 1)) calc(8px * var(--lk, 1));
   background: var(--chrome-paper);
-  border: 2px solid var(--chrome-ink);
+  border: calc(2px * var(--lk, 1)) solid var(--chrome-ink);
   border-radius: 0;
+}
+
+.comp-label__body {
+  display: block;
+}
+
+/* Armed (touch, tap 1): the plate is the open affordance — the label
+   plus an ink arrow cell, the whole plate a ≥44px tap target */
+.comp-label--armed {
+  display: flex;
+  align-items: stretch;
+  min-height: calc(44px * var(--lk, 1));
+  padding: 0;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.comp-label--armed .comp-label__body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 calc(8px * var(--lk, 1));
+}
+
+.comp-label__open {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: calc(44px * var(--lk, 1));
+  background: var(--chrome-ink);
+}
+
+.comp-label__open svg {
+  width: calc(20px * var(--lk, 1));
+  height: calc(20px * var(--lk, 1));
+  fill: none;
+  stroke: var(--chrome-paper);
+  stroke-width: 2;
+  stroke-linecap: square;
 }
 
 .comp-label--flip {
@@ -767,7 +1038,7 @@
 
 .comp-label__text {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: calc(13px * var(--lk, 1));
   font-weight: 700;
   letter-spacing: 0.1em;
   color: var(--chrome-ink);
@@ -775,8 +1046,8 @@
 
 .comp-label__rule {
   display: block;
-  height: 2px;
-  margin-top: 4px;
+  height: calc(2px * var(--lk, 1));
+  margin-top: calc(4px * var(--lk, 1));
   background: var(--chrome-ink);
   transform-origin: left;
 }
