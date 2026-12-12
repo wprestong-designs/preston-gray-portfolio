@@ -1,0 +1,40 @@
+// The homepage opens with the first picture. In development, ?showcase=1
+// follows this order. The live walk keeps recent subjects apart.
+export const SCENES = {
+  sunflower: { theme: 'marigold', family: 'garden' },
+  toucan: { theme: 'papaya', family: 'bird' },
+  lighthouse: { theme: 'beacon', family: 'coast' },
+  sundae: { theme: 'sherbet', family: 'food' },
+  butterfly: { theme: 'memphis', family: 'wings' },
+  balloon: { theme: 'sorbet', family: 'travel' },
+  tulips: { theme: 'florist', family: 'garden' },
+  fox: { theme: 'poppy', family: 'animal' },
+  rocket: { theme: 'riso', family: 'travel' },
+  whale: { theme: 'ocean', family: 'ocean' },
+  dawn: { theme: 'solstice', family: 'planet' },
+  citrus: { theme: 'zest', family: 'food' },
+  cabin: { theme: 'alpenglow', family: 'mountains' },
+  jupiter: { theme: 'cartoon', family: 'planet' },
+  camera: { theme: 'press', family: 'object' },
+  frog: { theme: 'pond', family: 'animal' },
+  lotus: { theme: 'lagoon', family: 'garden' },
+  train: { theme: 'express', family: 'travel' },
+  beach: { theme: 'keylime', family: 'coast' },
+  cat: { theme: 'saffron', family: 'animal' },
+  earth: { theme: 'volt', family: 'planet' },
+  mushrooms: { theme: 'toadstool', family: 'garden' },
+  skyline: { theme: 'regatta', family: 'city' },
+  fish: { theme: 'reef', family: 'ocean' },
+  sneaker: { theme: 'neon', family: 'object' },
+  volcano: { theme: 'lava', family: 'mountains' },
+  icegiants: { theme: 'cyanotype', family: 'planet' },
+  pup: { theme: 'bubblegum', family: 'animal' },
+  sail: { theme: 'signal', family: 'coast' },
+  mars: { theme: 'planetred', family: 'planet' },
+  desert: { theme: 'mojave', family: 'mountains' },
+  orbit: { theme: 'arcade', family: 'planet' },
+  boombox: { theme: 'splash', family: 'object' },
+}
+
+export const POSTER_STATES = Object.keys(SCENES)
+export const OPENING = POSTER_STATES[0]

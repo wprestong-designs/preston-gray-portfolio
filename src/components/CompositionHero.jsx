@@ -10,7 +10,7 @@
  * touch and the proof handoff all use the original anchor.
  *
  * Fallbacks (built here, not later):
- * - prefers-reduced-motion: static Registration; hover/focus still dims
+ * - prefers-reduced-motion: static opening picture; hover/focus still dims
  *   siblings, labels, and floods — opacity/color only, no movement.
  * - Touch (R3): the cycle runs and shapes are live links; a first tap ARMS
  *   a shape (ink-in + title), a second tap opens it.
@@ -29,7 +29,8 @@ import {
   isValidColorway,
   resolveFill,
 } from '../data/colorways.js'
-import { makeRng, makeShuffleBag, makeWalk, THEMES } from './composition-random.js'
+import { SCENES, OPENING } from './poster-scenes.js'
+import { makeRng, makeWalk, THEMES } from './composition-random.js'
 import { useFloodColor } from '../context/flood-context.js'
 import { useProofOverlay } from '../context/overlay-context.js'
 import {
@@ -474,53 +475,26 @@ export default function CompositionHero({
   // intro morph) for the state×palette matrix. Stripped from prod builds.
   const harness = import.meta.env.DEV && params.get('harness') === '1'
   const forcedState =
-    harness && POSTER_STATES.includes(params.get('state')) ? params.get('state') : null
+    harness && (POSTER_STATES.includes(params.get('state')) || params.get('state') === 'registration') ? params.get('state') : null
   const forcedTheme = harness && THEMES.includes(params.get('theme')) ? params.get('theme') : null
 
-  // The layout walk and palette bag share one seed. Local previews can
-  // replay a sequence with ?seed=, while production always seeds from time.
+  const showcase = import.meta.env.DEV && params.get('showcase')
+  const opening = showcase && POSTER_STATES.includes(showcase) ? showcase : OPENING
   const engine = useRef(null)
   useEffect(() => {
     if (engine.current) return
-    // Local review sequence. Preview the featured designs in order with
-    // ?showcase=1, or start with a particular layout, e.g. ?showcase=orbit.
-    if (import.meta.env.DEV && params.get('showcase')) {
-      const pairs = [
-        ['cat', 'saffron'],
-        ['jupiter', 'cartoon'],
-        ['skyline', 'regatta'],
-        ['jazz', 'press'],
-        ['earth', 'volt'],
-        ['pup', 'sorbet'],
-        ['weave', 'bauhaus'],
-        ['dawn', 'saffron'],
-        ['sail', 'signal'],
-        ['fan', 'papaya'],
-        ['icegiants', 'cyanotype'],
-        ['alpine', 'orchid'],
-        ['eclipse', 'keylime'],
-        ['mars', 'saffron'],
-        ['bowls', 'orchid'],
-        ['rays', 'papaya'],
-        ['chevrons', 'cyanotype'],
-        ['balance', 'sorbet'],
-        ['orbit', 'volt'],
-        ['steps', 'regatta'],
-      ]
-      let i = Math.max(0, pairs.findIndex(([name]) => name === params.get('showcase')))
-      engine.current = { next: () => pairs[i++ % pairs.length] }
+    // ?showcase=1 runs the complete series. A scene name starts there.
+    if (showcase) {
+      let i = POSTER_STATES.indexOf(opening)
+      engine.current = { next: () => POSTER_STATES[++i % POSTER_STATES.length] }
       return
     }
-    // Time seed lives in an effect (impure — not allowed during render).
-    const previewSeed = import.meta.env.DEV && Number(params.get('seed'))
-    const liveSeed = previewSeed || (harness ? 1 : Date.now() >>> 0 || 1)
-    const rng = makeRng(reducedMotion ? 1 : liveSeed)
-    const walk = makeWalk(buildTransitionGraph(), rng, { start: 'registration' })
-    const themeBag = makeShuffleBag(THEMES, rng, 'memphis')
-    engine.current = { next: () => [walk.advance(), themeBag.next()] }
-  }, [harness, reducedMotion, params])
+    const seed = (import.meta.env.DEV && Number(params.get('seed'))) || (harness ? 1 : Date.now() >>> 0)
+    const walk = makeWalk(buildTransitionGraph(), makeRng(seed), { start: opening })
+    engine.current = { next: walk.advance }
+  }, [harness, opening, params, showcase])
   // R3: touch is first-class — the cycle runs and shapes are live links
-  // everywhere. Only reduced motion pins the static Registration state
+  // everywhere. Only reduced motion pins the static opening picture state
   // (shapes stay tappable).
   const staticLayout = reducedMotion
 
@@ -535,9 +509,12 @@ export default function CompositionHero({
   // would otherwise surface over the cover).
   const [introHoverSkip, setIntroHoverSkip] = useState(false)
   const introActive = poster && intro
+  // The one-time Blender intro ends on its original six cutouts. They
+  // feed the first pull directly and never enter the illustration walk.
+  const initial = forcedState ?? (introActive ? 'registration' : opening)
   const [scene, setScene] = useState({
-    name: forcedState ?? 'registration',
-    theme: forcedTheme ?? 'memphis',
+    name: initial,
+    theme: forcedTheme ?? SCENES[initial]?.theme ?? 'memphis',
     turn: null,
   })
   const { name: stateName, theme: posterTheme, turn } = scene
@@ -570,12 +547,9 @@ export default function CompositionHero({
     setHoveredId(null)
   }
 
-  const displayState = staticLayout ? 'registration' : stateName
+  const displayState = staticLayout ? opening : stateName
   const layout = LAYOUTS[displayState][orientation]
-  // The poster's active theme — memphis while static/reduced; the walked theme
-  // otherwise; ?theme= pins one under the harness. Applied as data-theme on
-  // .comp so shapes re-hue through their role tokens (POSTER_ROLE).
-  const displayTheme = staticLayout ? forcedTheme ?? 'memphis' : posterTheme
+  const displayTheme = staticLayout ? SCENES[opening].theme : posterTheme
 
   // Cycle: shuffled-without-repeat — any state except the current one.
   // Paused on hover/focus, and while any overlay/layer is open (R3);
@@ -614,9 +588,9 @@ export default function CompositionHero({
     if (held || harness || turn) return undefined
     const timer = setTimeout(() => {
       if (!engine.current) return
-      const [name, theme] = engine.current.next()
+      const name = engine.current.next()
       const clock = motionValue(0)
-      setScene((s) => nextScene(s, name, theme, clock))
+      setScene((s) => nextScene(s, name, SCENES[name].theme, clock))
     }, CYCLE_MS)
     return () => clearTimeout(timer)
   }, [held, harness, turn])
@@ -669,7 +643,7 @@ export default function CompositionHero({
       themes: THEMES,
       setState: (name, theme) => {
         const clock = motionValue(0)
-        setScene((s) => nextScene(s, name, theme ?? s.theme, clock))
+        if (SCENES[name]) setScene((s) => nextScene(s, name, theme ?? SCENES[name].theme, clock))
       },
       setTheme: (theme) => setScene((s) => ({ ...s, theme })),
       getState: () => stateName,
@@ -876,7 +850,13 @@ export default function CompositionHero({
                 fit={fit}
                 fitMeasured={fitMeasured}
                 skip={introSkip || introHoverSkip}
-                onDone={onIntroDone}
+                onDone={() => {
+                  const theme = SCENES[opening].theme
+                  const skip = introSkip || introHoverSkip || staticLayout || stopped || paused || overlayOpen || tabHidden
+                  const clock = motionValue(0)
+                  setScene(s => skip ? { name: opening, theme, turn: null } : nextScene(s, opening, theme, clock))
+                  onIntroDone()
+                }}
               />
             )
           }

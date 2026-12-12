@@ -8,7 +8,12 @@
  * prosource. Six proofs, seven states.
  */
 import { ILLUSTRATIONS } from './illustrated-layouts.js'
-import { plate, disc, diamond } from './poster-pieces.js'
+import { plate, disc } from './poster-pieces.js'
+import { GARDEN } from './garden.js'
+import { WORLDS } from './worlds.js'
+import { WILDLIFE } from './wildlife.js'
+import { OBJECTS } from './objects.js'
+import { POSTER_STATES, SCENES } from './poster-scenes.js'
 import { useEffect, useRef, useState } from 'react'
 
 /* Two stage geometries, selected by viewport ASPECT (not width):
@@ -47,15 +52,7 @@ export const STATE_ORDER = [
 ]
 
 // The /work/ banner retains its original roster and spring transitions.
-const POSTER_ART = [
-  'bloom', 'slant', 'tide', 'alpine', 'fan', 'weave', 'chevrons', 'balance',
-  'bowls', 'rays', 'eclipse', 'orbit', 'jazz', 'steps',
-  ...Object.keys(ILLUSTRATIONS),
-]
-export const POSTER_STATES = [
-  ...STATE_ORDER.filter((id) => id !== 'pinwheel' && id !== 'columns' && id !== 'tiles'),
-  ...POSTER_ART,
-]
+export { POSTER_STATES }
 
 /* Successor in the fixed cycle (wraps). The poster advances with this. */
 export function nextCycleState(current) {
@@ -80,7 +77,7 @@ export const CLIP_STATES = new Set(['triangle', ...TRIANGLE_NEIGHBORS])
 export const FIDELITY_STATES = ['pinwheel', 'triangle', 'pillrhythm', 'columns']
 /* T states — direct art-directed cast layouts (not numeric SVG fidelity);
    grammar rules 1/2/6 are waived, their composed mass is the design. */
-export const ART_STATES = ['blocks', 'proofstrips', 'vortex', 'burst', 'arch', ...POSTER_ART]
+export const ART_STATES = ['blocks', 'proofstrips', 'vortex', 'burst', 'arch', ...POSTER_STATES]
 /* States that enter/exit via the 150ms crossfade instead of the radius
    tween (the documented polygon-state mechanism). Pinwheel may be added
    here if its %-radius snap offends in the composer. */
@@ -360,15 +357,12 @@ export function buildFidelityLayout(stateName, stage, fit = 'stretch') {
   return layout
 }
 
-function blade(x, y, degrees, length, width) {
-  const angle = degrees * Math.PI / 180
-  const cx = x + Math.sin(angle) * length / 2
-  const cy = y - Math.cos(angle) * length / 2
-  return plate(cx, cy, width, length, degrees, `${width / 2}px ${width / 2}px 0px 0px`)
-}
-
 export const LAYOUTS = {
   ...ILLUSTRATIONS,
+  ...GARDEN,
+  ...WORLDS,
+  ...WILDLIFE,
+  ...OBJECTS,
   // Theme: loose ink daubs, connected regime; one walkable mass.
   swatches: {
     landscape: {
@@ -606,215 +600,6 @@ export const LAYOUTS = {
       prosource: { x: 20, y: 640, w: 150, h: 150, r: '0px 0px 0px 0px', rot: 45 },
     },
   },
-  // Four leaf tips share a centre. A two-colour roundel sits on the join.
-  bloom: {
-    landscape: {
-      fieldintel: { x: 0, y: 0, w: 600, h: 300, r: '0% 100% 0% 100%', rot: 0 },
-      bristol: { x: 600, y: 0, w: 600, h: 300, r: '100% 0% 100% 0%', rot: 0 },
-      summit: { x: 0, y: 300, w: 600, h: 300, r: '100% 0% 100% 0%', rot: 0 },
-      ourco: { x: 600, y: 300, w: 600, h: 300, r: '0% 100% 0% 100%', rot: 0 },
-      pinnacle: { x: 432, y: 132, w: 336, h: 336, r: '168px 168px 168px 168px', rot: 0 },
-      prosource: { x: 528, y: 228, w: 144, h: 144, r: '72px 72px 72px 72px', rot: 0 },
-    },
-    portrait: {
-      fieldintel: { x: 0, y: 0, w: 300, h: 520, r: '0% 100% 0% 100%', rot: 0 },
-      bristol: { x: 300, y: 0, w: 300, h: 520, r: '100% 0% 100% 0%', rot: 0 },
-      summit: { x: 0, y: 520, w: 300, h: 520, r: '100% 0% 100% 0%', rot: 0 },
-      ourco: { x: 300, y: 520, w: 300, h: 520, r: '0% 100% 0% 100%', rot: 0 },
-      pinnacle: { x: 140, y: 360, w: 320, h: 320, r: '160px 160px 160px 160px', rot: 0 },
-      prosource: { x: 228, y: 448, w: 144, h: 144, r: '72px 72px 72px 72px', rot: 0 },
-    },
-  },
-  // Parallel strokes, cut to different lengths on the same 45° axis.
-  slant: {
-    landscape: {
-      summit: { x: -120, y: 150, w: 544, h: 144, r: '72px 72px 72px 72px', rot: -45 },
-      ourco: { x: -104, y: 254, w: 720, h: 144, r: '72px 72px 72px 72px', rot: -45 },
-      fieldintel: { x: 48, y: 206, w: 928, h: 144, r: '72px 72px 72px 72px', rot: -45 },
-      pinnacle: { x: 384, y: 254, w: 576, h: 144, r: '72px 72px 72px 72px', rot: -45 },
-      bristol: { x: 516, y: 198, w: 840, h: 144, r: '72px 72px 72px 72px', rot: -45 },
-      prosource: { x: 828, y: 294, w: 440, h: 144, r: '72px 72px 72px 72px', rot: -45 },
-    },
-    portrait: {
-      summit: { x: -48, y: 72, w: 560, h: 128, r: '64px 64px 64px 64px', rot: -45 },
-      ourco: { x: -56, y: 168, w: 768, h: 128, r: '64px 64px 64px 64px', rot: -45 },
-      fieldintel: { x: -168, y: 392, w: 928, h: 128, r: '64px 64px 64px 64px', rot: -45 },
-      pinnacle: { x: 56, y: 536, w: 576, h: 128, r: '64px 64px 64px 64px', rot: -45 },
-      bristol: { x: -156, y: 808, w: 840, h: 128, r: '64px 64px 64px 64px', rot: -45 },
-      prosource: { x: 152, y: 892, w: 440, h: 128, r: '64px 64px 64px 64px', rot: -45 },
-    },
-  },
-  // Opposing swells on a common spine. The wave runs down the phone.
-  tide: {
-    landscape: {
-      fieldintel: { x: -48, y: -24, w: 648, h: 324, r: '324px 324px 0px 0px', rot: 0 },
-      bristol: { x: 368, y: 12, w: 576, h: 288, r: '288px 288px 0px 0px', rot: 0 },
-      summit: { x: 776, y: 56, w: 488, h: 244, r: '244px 244px 0px 0px', rot: 0 },
-      ourco: { x: 648, y: 300, w: 600, h: 300, r: '0px 0px 300px 300px', rot: 0 },
-      pinnacle: { x: 288, y: 300, w: 540, h: 270, r: '0px 0px 270px 270px', rot: 0 },
-      prosource: { x: -40, y: 300, w: 448, h: 224, r: '0px 0px 224px 224px', rot: 0 },
-    },
-    portrait: {
-      fieldintel: { x: 300, y: -40, w: 296, h: 592, r: '0px 296px 296px 0px', rot: 0 },
-      bristol: { x: 300, y: 320, w: 264, h: 528, r: '0px 264px 264px 0px', rot: 0 },
-      summit: { x: 300, y: 672, w: 216, h: 432, r: '0px 216px 216px 0px', rot: 0 },
-      ourco: { x: 24, y: 560, w: 276, h: 552, r: '276px 0px 0px 276px', rot: 0 },
-      pinnacle: { x: 60, y: 240, w: 240, h: 480, r: '240px 0px 0px 240px', rot: 0 },
-      prosource: { x: 104, y: -40, w: 196, h: 392, r: '196px 0px 0px 196px', rot: 0 },
-    },
-  },
-  // A sun above peaks cut by the frame. The low foothill joins the two ridges.
-  alpine: {
-    landscape: {
-      fieldintel: diamond(416, 496, 656),
-      bristol: disc(880, 192, 352),
-      summit: diamond(936, 616, 536),
-      ourco: diamond(96, 544, 376),
-      pinnacle: diamond(632, 576, 288),
-      prosource: disc(116, 116, 168),
-    },
-    portrait: {
-      fieldintel: diamond(176, 660, 576),
-      bristol: disc(416, 192, 328),
-      summit: diamond(504, 756, 456),
-      ourco: diamond(28, 944, 368),
-      pinnacle: diamond(332, 992, 304),
-      prosource: disc(96, 96, 152),
-    },
-  },
-  // Five rounded blades share one pivot under the contrasting rivet.
-  fan: {
-    landscape: {
-      fieldintel: blade(600, 480, 0, 496, 280),
-      bristol: blade(600, 480, -30, 528, 240),
-      summit: blade(600, 480, 30, 528, 240),
-      ourco: blade(600, 480, -60, 624, 216),
-      pinnacle: blade(600, 480, 60, 624, 216),
-      prosource: disc(600, 480, 232),
-    },
-    portrait: {
-      fieldintel: blade(116, 520, 90, 476, 256),
-      bristol: blade(116, 520, 60, 504, 240),
-      summit: blade(116, 520, 120, 504, 240),
-      ourco: blade(116, 520, 30, 552, 208),
-      pinnacle: blade(116, 520, 150, 552, 208),
-      prosource: disc(116, 520, 224),
-    },
-  },
-  // Long woven ribbons. Depth alternates by crossing bands in paint order.
-  weave: {
-    landscape: {
-      fieldintel: plate(600, 300, 1248, 168),
-      bristol: plate(380, 300, 184, 552),
-      summit: plate(444, 98, 936, 148),
-      ourco: plate(820, 300, 184, 552),
-      pinnacle: plate(756, 502, 936, 148),
-      prosource: plate(600, 300, 152, 344, 0, '76px 76px 76px 76px'),
-    },
-    portrait: {
-      fieldintel: plate(300, 520, 168, 1088),
-      bristol: plate(300, 316, 552, 176),
-      summit: plate(502, 394, 148, 836),
-      ourco: plate(300, 724, 552, 176),
-      pinnacle: plate(98, 646, 148, 836),
-      prosource: plate(300, 520, 328, 152, 0, '76px 76px 76px 76px'),
-    },
-  },
-  // The stage crops the back of each overlapping diamond into a chevron.
-  chevrons: {
-    landscape: {
-      fieldintel: diamond(864, 300, 536),
-      bristol: diamond(696, 300, 536),
-      summit: diamond(528, 300, 536),
-      ourco: diamond(360, 300, 536),
-      pinnacle: diamond(192, 300, 536),
-      prosource: diamond(24, 300, 536),
-    },
-    portrait: {
-      fieldintel: diamond(300, 628, 584),
-      bristol: diamond(300, 460, 584),
-      summit: diamond(300, 292, 584),
-      ourco: diamond(300, 124, 584),
-      pinnacle: diamond(300, -44, 584),
-      prosource: diamond(300, -212, 584),
-    },
-  },
-  // A tilted beam on a diamond fulcrum. Two unequal stacks balance above.
-  balance: {
-    landscape: {
-      fieldintel: plate(600, 344, 1264, 128, -8),
-      bristol: diamond(620, 588, 260),
-      summit: disc(248, 192, 288),
-      ourco: plate(912, 152, 400, 168, -8, '200px 200px 0px 0px'),
-      pinnacle: plate(168, 540, 336, 152, 0, '0px 76px 76px 0px'),
-      prosource: disc(1040, 444, 224),
-    },
-    portrait: {
-      fieldintel: plate(300, 520, 632, 132, -8),
-      bristol: diamond(340, 772, 280),
-      summit: disc(148, 348, 272),
-      ourco: plate(448, 244, 264, 376, -8, '132px 132px 0px 0px'),
-      pinnacle: plate(124, 940, 248, 200, 0, '0px 100px 100px 0px'),
-      prosource: disc(96, 692, 176),
-    },
-  },
-  // Round fruit in three flat-rimmed dishes. Portrait restacks them.
-  bowls: {
-    landscape: {
-      fieldintel: plate(600, 472, 464, 232, 0, '0px 0px 232px 232px'),
-      bristol: disc(600, 200, 360),
-      summit: plate(136, 354, 400, 200, 0, '0px 0px 200px 200px'),
-      ourco: plate(1064, 354, 400, 200, 0, '0px 0px 200px 200px'),
-      pinnacle: disc(152, 152, 232),
-      prosource: disc(1048, 152, 232),
-    },
-    portrait: {
-      fieldintel: plate(184, 908, 448, 224, 0, '0px 0px 224px 224px'),
-      bristol: disc(172, 684, 280),
-      summit: plate(416, 528, 416, 208, 0, '0px 0px 208px 208px'),
-      ourco: plate(120, 296, 352, 176, 0, '0px 0px 176px 176px'),
-      pinnacle: disc(432, 316, 248),
-      prosource: disc(120, 112, 208),
-    },
-  },
-  // Five broad spokes pass through a single round hub.
-  rays: {
-    landscape: {
-      fieldintel: plate(600, 300, 1264, 144),
-      bristol: plate(600, 300, 1168, 160, -30),
-      summit: plate(600, 300, 1168, 160, 30),
-      ourco: plate(600, 300, 848, 160, -60),
-      pinnacle: plate(600, 300, 848, 160, 60),
-      prosource: disc(600, 300, 360),
-    },
-    portrait: {
-      fieldintel: plate(300, 520, 144, 1088),
-      bristol: plate(300, 520, 160, 1000, -30),
-      summit: plate(300, 520, 160, 1000, 30),
-      ourco: plate(300, 520, 160, 768, -60),
-      pinnacle: plate(300, 520, 160, 768, 60),
-      prosource: disc(300, 520, 344),
-    },
-  },
-  // Two offset eclipses face in opposite directions along the long axis.
-  eclipse: {
-    landscape: {
-      fieldintel: disc(292, 300, 608),
-      bristol: disc(908, 300, 608),
-      summit: disc(364, 236, 408),
-      ourco: disc(836, 364, 408),
-      pinnacle: disc(432, 176, 208),
-      prosource: disc(768, 424, 208),
-    },
-    portrait: {
-      fieldintel: disc(300, 240, 552),
-      bristol: disc(300, 800, 552),
-      summit: disc(364, 300, 368),
-      ourco: disc(236, 740, 368),
-      pinnacle: disc(424, 356, 184),
-      prosource: disc(176, 684, 184),
-    },
-  },
   // Two halves of a tilted ellipse pass behind and in front of the discs.
   // Moving the lower half along the local normal keeps the seam aligned.
   orbit: {
@@ -833,45 +618,6 @@ export const LAYOUTS = {
       ourco: plate(360.04, 551.92, 1128, 136, -62, '0% 0% 50% 50% / 0% 0% 100% 100%'),
       pinnacle: disc(116, 144, 200),
       prosource: disc(476, 908, 160),
-    },
-  },
-  // A syncopated collage of cut paper. The blade crosses the hinge of
-  // the two big curves; the dot balances the open corner.
-  jazz: {
-    landscape: {
-      fieldintel: plate(386, 332, 336, 760, 22),
-      bristol: plate(850, 336, 552, 536, -12, '0% 100% 0% 0%'),
-      summit: plate(268, 302, 504, 252, 65, '0% 0% 100% 100%'),
-      ourco: plate(633, 296, 920, 92, -26),
-      pinnacle: plate(852, 452, 480, 190, 26, '95px 0px 0px 95px'),
-      prosource: disc(1080, 108, 172),
-    },
-    portrait: {
-      fieldintel: plate(280, 314, 304, 776, -58),
-      bristol: plate(298, 755, 532, 504, 68, '0% 100% 0% 0%'),
-      summit: plate(346, 206, 452, 226, 155, '0% 0% 100% 100%'),
-      ourco: plate(300, 488, 888, 92, 64),
-      pinnacle: plate(148, 716, 440, 176, 116, '88px 0px 0px 88px'),
-      prosource: disc(472, 936, 168),
-    },
-  },
-  // A flight of solid steps with a ball suspended above the next tread.
-  steps: {
-    landscape: {
-      fieldintel: plate(600, 540, 1248, 120),
-      bristol: plate(472, 420, 992, 120),
-      summit: plate(344, 300, 736, 120),
-      ourco: plate(216, 180, 480, 120),
-      pinnacle: plate(88, 60, 224, 120),
-      prosource: disc(844, 220, 280),
-    },
-    portrait: {
-      fieldintel: plate(300, 938, 648, 204),
-      bristol: plate(244, 740, 536, 192),
-      summit: plate(188, 548, 424, 192),
-      ourco: plate(132, 356, 312, 192),
-      pinnacle: plate(76, 164, 200, 192),
-      prosource: disc(460, 328, 256),
     },
   },
 }
@@ -993,53 +739,7 @@ export function validateCycleMotion(orientation = 'landscape') {
   return fails
 }
 
-/* ── Transition graph (run-2 R2) ─────────────────────────────────
-   The random walk may only step along LEGAL edges. An edge A—B is legal iff:
-     · arrangement differs (no two same-arrangement states adjacent),
-     · triangle only neighbours the rect-family (morph-compat + §1 spec),
-     · the pair clears the minimum-motion threshold in BOTH orientations.
-   (Fine-family already differs — every state's vocabulary is distinct.)
-   Every state is guaranteed ≥2 legal neighbours; buildTransitionGraph warns
-   (dev) if any is stranded so it can be recomposed or relaxed with sign-off. */
-export const STATE_CLASS = {
-  registration: { fine: 'mixed', arr: 'grid' },
-  circles: { fine: 'circle', arr: 'scatter' },
-  columns: { fine: 'bar', arr: 'row' },
-  pillrhythm: { fine: 'pill', arr: 'stagger' },
-  quarters: { fine: 'quarter', arr: 'grid' },
-  swatches: { fine: 'blob', arr: 'scatter' },
-  tiles: { fine: 'tile', arr: 'grid' },
-  pinwheel: { fine: 'plate', arr: 'pinwheel' },
-  blocks: { fine: 'block', arr: 'grid' },
-  proofstrips: { fine: 'strip', arr: 'stack' },
-  vortex: { fine: 'diamond', arr: 'nested' },
-  burst: { fine: 'ring', arr: 'nested' },
-  arch: { fine: 'arch', arr: 'composed' },
-  bloom: { fine: 'petal', arr: 'pinwheel' },
-  slant: { fine: 'capsule', arr: 'stagger' },
-  tide: { fine: 'semicircle', arr: 'wave' },
-  alpine: { fine: 'peak', arr: 'landscape' },
-  fan: { fine: 'blade', arr: 'radial' },
-  weave: { fine: 'ribbon', arr: 'lattice' },
-  chevrons: { fine: 'chevron', arr: 'row' },
-  balance: { fine: 'beam', arr: 'composed' },
-  bowls: { fine: 'dish', arr: 'wave' },
-  rays: { fine: 'spoke', arr: 'radial' },
-  eclipse: { fine: 'crescent', arr: 'nested' },
-  orbit: { fine: 'ellipse', arr: 'planet' },
-  jupiter: { fine: 'belts', arr: 'planet' },
-  earth: { fine: 'globe', arr: 'planet' },
-  mars: { fine: 'terrain', arr: 'planet' },
-  dawn: { fine: 'inner', arr: 'planet' },
-  icegiants: { fine: 'outer', arr: 'planet' },
-  skyline: { fine: 'city', arr: 'landscape' },
-  sail: { fine: 'sea', arr: 'landscape' },
-  cat: { fine: 'cat', arr: 'animal' },
-  pup: { fine: 'dog', arr: 'animal' },
-  jazz: { fine: 'collage', arr: 'composed' },
-  steps: { fine: 'step', arr: 'stack' },
-}
-
+// Keep the imagery varied and the projects moving between compositions.
 function pairMotionOK(a, b) {
   return ['landscape', 'portrait'].every((o) => {
     const la = LAYOUTS[a]?.[o]
@@ -1053,11 +753,7 @@ function pairMotionOK(a, b) {
 
 export function legalEdge(a, b) {
   if (a === b) return false
-  // Arrangement must differ (no two same-arrangement states adjacent) and the
-  // pair must clear the minimum-motion threshold in both orientations. Every
-  // silhouette now morphs via border-radius + rotate, so the old triangle↔rect
-  // clip-compat constraint is gone.
-  if (STATE_CLASS[a].arr === STATE_CLASS[b].arr) return false
+  if (SCENES[a].family === SCENES[b].family) return false
   return pairMotionOK(a, b)
 }
 

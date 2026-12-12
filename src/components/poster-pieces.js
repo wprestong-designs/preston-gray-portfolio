@@ -4,10 +4,6 @@ export function plate(cx, cy, w, h, rot = 0, r = '0px 0px 0px 0px') {
   return { x: cx - w / 2, y: cy - h / 2, w, h, rot, r }
 }
 
-export function diamond(cx, cy, size) {
-  return plate(cx, cy, size, size, 45)
-}
-
 export function disc(cx, cy, diameter) {
   return plate(cx, cy, diameter, diameter, 0, '50% 50% 50% 50%')
 }

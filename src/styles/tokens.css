@@ -387,6 +387,178 @@
   --wildcard: #2D00A7;
 }
 
+/* Poster illustrations. Each palette lists the six inks in paint order. */
+[data-theme='marigold'] {
+  --wildcard: #00885C;
+  --pop-1: #86C910;
+  --lead: #FF5714;
+  --pop-2: #FFC400;
+  --support: #431556;
+  --signal: #00C7EE;
+}
+
+[data-theme='florist'] {
+  --wildcard: #2253F5;
+  --pop-1: #007951;
+  --lead: #9CD412;
+  --pop-2: #FF275E;
+  --support: #FFAB00;
+  --signal: #AD23EC;
+}
+
+[data-theme='lagoon'] {
+  --wildcard: #00B5F0;
+  --pop-1: #007152;
+  --lead: #FFB300;
+  --pop-2: #FF85CA;
+  --support: #EB0060;
+  --signal: #4432CE;
+}
+
+[data-theme='toadstool'] {
+  --wildcard: #8247ED;
+  --pop-1: #F92B46;
+  --lead: #2DC6E1;
+  --pop-2: #FF940C;
+  --support: #9ADC16;
+  --signal: #F91E94;
+}
+
+[data-theme='zest'] {
+  --wildcard: #0E6F52;
+  --pop-1: #58BF1C;
+  --lead: #FF6A00;
+  --pop-2: #FF2169;
+  --support: #FFB500;
+  --signal: #411BBE;
+}
+
+[data-theme='beacon'] {
+  --wildcard: #FF9300;
+  --pop-1: #0052E7;
+  --lead: #FFC908;
+  --pop-2: #221457;
+  --support: #F8245F;
+  --signal: #00C4D9;
+}
+
+[data-theme='sherbet'] {
+  --wildcard: #FF80C2;
+  --pop-1: #5F36D9;
+  --lead: #FFAF00;
+  --pop-2: #151233;
+  --support: #00CF99;
+  --signal: #FF0038;
+}
+
+[data-theme='poppy'] {
+  --wildcard: #FF6100;
+  --pop-1: #572EAD;
+  --lead: #40C4FA;
+  --pop-2: #DF0E55;
+  --support: #FFBE0B;
+  --signal: #16122D;
+}
+
+[data-theme='ocean'] {
+  --wildcard: #86B0FF;
+  --pop-1: #005F7A;
+  --lead: #FF5324;
+  --pop-2: #1D1152;
+  --support: #00D3B4;
+  --signal: #2850FA;
+}
+
+[data-theme='alpenglow'] {
+  --wildcard: #4DC1FE;
+  --pop-1: #00754B;
+  --lead: #F3334B;
+  --pop-2: #604EFF;
+  --support: #93CF00;
+  --signal: #0F2030;
+}
+
+[data-theme='solstice'] {
+  --wildcard: #FF7221;
+  --pop-1: #6020BD;
+  --lead: #42B7FA;
+  --pop-2: #EA1778;
+  --support: #FFC504;
+  --signal: #191337;
+}
+
+[data-theme='pond'] {
+  --wildcard: #00B5DB;
+  --pop-1: #00815E;
+  --lead: #FC1671;
+  --pop-2: #3630C7;
+  --support: #A4D400;
+  --signal: #FFAC00;
+}
+
+[data-theme='express'] {
+  --wildcard: #FF3C1A;
+  --pop-1: #4039B9;
+  --lead: #04C1E9;
+  --pop-2: #D90073;
+  --support: #FFC000;
+  --signal: #13162D;
+}
+
+[data-theme='reef'] {
+  --wildcard: #FF5C25;
+  --pop-1: #00B6E7;
+  --lead: #FFC207;
+  --pop-2: #262486;
+  --support: #FF279A;
+  --signal: #118262;
+}
+
+[data-theme='neon'] {
+  --wildcard: #12CFC8;
+  --pop-1: #073E5F;
+  --lead: #FF165C;
+  --pop-2: #5332DA;
+  --support: #B3D100;
+  --signal: #131522;
+}
+
+[data-theme='lava'] {
+  --wildcard: #FF482A;
+  --pop-1: #501359;
+  --lead: #2EACFF;
+  --pop-2: #E0004B;
+  --support: #FFAE00;
+  --signal: #181233;
+}
+
+[data-theme='bubblegum'] {
+  --wildcard: #FF7AC1;
+  --pop-1: #4A48FA;
+  --lead: #FF8B17;
+  --pop-2: #681EBE;
+  --support: #00CBAD;
+  --signal: #E40048;
+}
+
+[data-theme='planetred'] {
+  --wildcard: #FF3822;
+  --pop-1: #7A1D97;
+  --lead: #29BCF0;
+  --pop-2: #DB1266;
+  --support: #FFB809;
+  --signal: #1B104E;
+}
+
+[data-theme='mojave'] {
+  --wildcard: #5230C7;
+  --pop-1: #68C91C;
+  --lead: #B90C55;
+  --pop-2: #FF6521;
+  --support: #006A56;
+  --signal: #FFBD00;
+}
+
 /* ==================================================================
    PINNED PROOF BRAND TOKENS — the clients' REAL brand colors.
    Governance (hybrid): these are FIXED. They NEVER live in a

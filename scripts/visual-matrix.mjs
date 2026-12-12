@@ -20,13 +20,13 @@ import { mkdir, writeFile, rm } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { buildTransitionGraph, contrastRatio, GROUND_CONTRAST_FLOOR, POSTER_STATES as STATES } from '../src/components/composition-geometry.js'
-import { walkCoverage, bagCoverage, THEMES, SITE_THEMES } from '../src/components/composition-random.js'
-import { ILLUSTRATIONS } from '../src/components/illustrated-layouts.js'
+import { walkCoverage, THEMES, SITE_THEMES } from '../src/components/composition-random.js'
+import { SCENES, OPENING } from '../src/components/poster-scenes.js'
 import { GATHER, RELEASE, IMPACT, REFLOW, TURN_SECONDS } from '../src/components/sphere-geometry.js'
 
 const BASE = process.env.BASE_URL || 'http://localhost:5173'
 const PASSES = (process.env.PASS || 'MTCV').toUpperCase()
-const SEED = Number(process.env.SEED || 1) // deterministic transition-theme picks; feeds R2 walk
+const SEED = Number(process.env.SEED || 1) // deterministic live walk
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const OUT = process.env.OUT || join(ROOT, 'scratchpad', 'visual-matrix')
 
@@ -35,16 +35,6 @@ const STEPS = ['tint', 'soft', 'vivid', 'deep']
 const ORIENTS = {
   landscape: { width: 1280, height: 720 },
   portrait: { width: 480, height: 900 },
-}
-// tiny seeded RNG (mulberry32) so transition-theme picks are reproducible
-function rng(seed) {
-  let t = seed >>> 0
-  return () => {
-    t += 0x6d2b79f5
-    let x = Math.imul(t ^ (t >>> 15), 1 | t)
-    x ^= x + Math.imul(x ^ (x >>> 7), 61 | x)
-    return ((x ^ (x >>> 14)) >>> 0) / 4294967296
-  }
 }
 // The poster owns data-theme on .comp — drive it through the control surface.
 const setTheme = (page, theme) => page.evaluate((t) => window.__comp?.setTheme(t), theme)
@@ -63,8 +53,7 @@ async function passM(page) {
         if (theme === THEMES[0]) {
           // Check visible, unobstructed hit regions, including concave
           // silhouettes and scenes with several overlapping links.
-          // Original narrow ribbons support smaller targets. Require
-          // 40px of clearance across every new illustrated link.
+          // Require 40px of clearance across each illustrated link.
           const hidden = await comp.evaluate((el, r) => {
             const links = new Set(el.querySelectorAll('a.comp-shape'))
             if (links.size !== 6) throw Error('Expected six project links')
@@ -78,10 +67,10 @@ async function passM(page) {
               }
             }
             return [...links].map(link => link.dataset.shape)
-          }, state in ILLUSTRATIONS ? 20 : 12)
+          }, 20)
           if (hidden.length) throw Error(`Covered link at ${orient} ${state}: ${hidden.join(', ')}`)
         }
-        if (state === 'registration' && orient === 'landscape') {
+        if (state === OPENING && orient === 'landscape') {
           const colors = await page.locator('a.comp-shape').evaluateAll((links) =>
             links.map((link) => getComputedStyle(link).backgroundColor))
           if (new Set(colors).size !== 6) throw Error(`Missing or duplicate ink in ${theme}`)
@@ -111,23 +100,10 @@ async function passT(page) {
   // this samples the short impact and the initial tug at the same times.
   await page.clock.install({ time: 0 })
   await page.clock.pauseAt(1000)
-  const pairs = [
-    ['circles', 'blocks'], ['blocks', 'burst'], ['burst', 'vortex'],
-    ['vortex', 'arch'], ['arch', 'proofstrips'], ['proofstrips', 'circles'],
-    ['quarters', 'vortex'], ['swatches', 'blocks'],
-    ['registration', 'bloom'], ['bloom', 'slant'],
-    ['registration', 'tide'], ['tide', 'bloom'],
-    ['bloom', 'fan'], ['fan', 'eclipse'], ['eclipse', 'alpine'],
-    ['alpine', 'weave'], ['weave', 'bowls'], ['bowls', 'rays'],
-    ['rays', 'chevrons'], ['chevrons', 'balance'], ['balance', 'orbit'],
-    ['orbit', 'jazz'], ['jazz', 'steps'], ['steps', 'registration'],
-    ['registration', 'cat'], ['cat', 'jupiter'], ['jupiter', 'skyline'],
-    ['skyline', 'earth'], ['earth', 'pup'], ['pup', 'dawn'], ['dawn', 'sail'],
-    ['sail', 'icegiants'], ['icegiants', 'alpine'], ['alpine', 'mars'], ['mars', 'steps'],
-  ]
-  const rand = rng(SEED)
-  for (const state of pairs.flat()) {
-    if (!STATES.includes(state)) throw Error(`Missing poster layout ${state}`)
+  const pairs = STATES.map((state, i) => [state, STATES[(i + 1) % STATES.length]])
+  const graph = buildTransitionGraph()
+  for (const [from, to] of pairs) {
+    if (!graph[from]?.includes(to)) throw Error(`Invalid showcase transition ${from} to ${to}`)
   }
   for (const orient of ['landscape', 'portrait']) {
     await page.setViewportSize(ORIENTS[orient])
@@ -143,7 +119,7 @@ async function passT(page) {
       }
       await page.waitForFunction((s) =>
         document.querySelector('.comp:not([data-turning])')?.dataset.state === s, a)
-      const theme = THEMES[Math.floor(rand() * THEMES.length)]
+      const theme = SCENES[b].theme
       await page.evaluate(([name, ink]) => {
         const el = document.querySelector('.comp')
         // Check the first still frame. A later screenshot can miss a fade
@@ -289,12 +265,16 @@ async function passC(page) {
 }
 
 async function passV() {
-  // Coverage proof — run the seeded walk + palette bag N steps, report visit
+  // Coverage proof — play the art-directed pairs for N steps, report visit
   // counts (evidence the whole matrix gets traversed, no starvation).
   const graph = buildTransitionGraph()
   const STEPS = 900
   const walk = walkCoverage(graph, SEED, STEPS)
-  const bag = bagCoverage(THEMES, SEED, STEPS)
+  const bag = {}
+  for (const [name, count] of Object.entries(walk)) {
+    const theme = SCENES[name].theme
+    bag[theme] = (bag[theme] ?? 0) + count
+  }
   const walkVals = Object.values(walk)
   const bagVals = Object.values(bag)
   const report = {
