@@ -1,34 +1,104 @@
 /*
  * Poster homepage (R1) — the composition IS the page. Full viewport,
  * no page scroll; wordmark and utilities live in the contain-fit
- * letterbox corners. The retired masthead copy survives as sr-only
- * semantics (trims to one sentence once the /work/ subpage carries the
- * discoverability load — S1/R5 adjustment).
+ * letterbox corners.
+ *
+ * Phase 2 (client-ready): the one-sentence h1 is now VISIBLE, set in the
+ * letterbox furniture so it can never sit on a shape (the bands are
+ * outside the cropped stage wrapper — a structural exclusion, like the
+ * mobile header band). Three placements were built for review; dev can
+ * compare them with ?pos=a|b|c, production renders HEADLINE_POS only.
+ *   a — slug line in the bottom letterbox band (mobile: a paper foot band)
+ *   b — under the wordmark in the header
+ *   c — ink slug block hanging from the poster's bottom-left corner
+ *
+ * The bottom band also carries the first-visit cue and the motion
+ * pause/play control (WCAG 2.2.2). Both remember the session.
  *
  * "Index" opens the permanently-mounted IndexLayer (R4); its open state
  * lives in the overlay context so the composition pauses its cycle.
  */
-import { useRef } from 'react'
-import { motion } from 'motion/react'
+import { useRef, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import CompositionHero from './CompositionHero.jsx'
 import { useProofOverlay } from '../context/overlay-context.js'
+
+/* The shipped headline placement (see the header comment). */
+const HEADLINE_POS = 'a'
+const HEADLINE_POSITIONS = ['a', 'b', 'c']
+// Dev-only placement override — unreachable (and tree-shaken) in builds.
+function devHeadlinePos() {
+  const q = new URLSearchParams(window.location.search).get('pos')
+  return HEADLINE_POSITIONS.includes(q) ? q : null
+}
+
+// DRAFT COPY — Preston to approve. The first-visit cue; the verb follows
+// the pointer type (mouse/trackpad → click, touch → tap).
+const POSTER_CUE = {
+  fine: 'Click a shape to see the work',
+  coarse: 'Tap a shape to see the work',
+}
+
+const CUE_KEY = 'pg:poster-cue-seen'
+const STOP_KEY = 'pg:poster-motion-stopped'
+const readFlag = (key) => {
+  try {
+    return window.sessionStorage.getItem(key) === '1'
+  } catch {
+    return false
+  }
+}
+const writeFlag = (key, on) => {
+  try {
+    if (on) window.sessionStorage.setItem(key, '1')
+    else window.sessionStorage.removeItem(key)
+  } catch {
+    /* storage blocked — the choice just lasts for this page view */
+  }
+}
+
+/* The headline — the exact sentence that used to be sr-only. */
+function Headline({ pos }) {
+  return (
+    <h1 className={`poster__headline poster__headline--${pos}`}>
+      I help small businesses look as good as the work they do.
+    </h1>
+  )
+}
 
 export default function Poster() {
   const { layerOpen, setLayerOpen, contactOpen, setContactOpen, open } = useProofOverlay()
   const indexBtnRef = useRef(null)
+  const reducedMotion = useReducedMotion()
+  const pos = import.meta.env.DEV ? (devHeadlinePos() ?? HEADLINE_POS) : HEADLINE_POS
+
+  // First-visit cue: shown until the first shape interaction this session.
+  const [cueSeen, setCueSeen] = useState(() => readFlag(CUE_KEY))
+  const [finePointer] = useState(
+    () => window.matchMedia('(hover: hover) and (pointer: fine)').matches,
+  )
+  const dismissCue = () => {
+    if (cueSeen) return
+    setCueSeen(true)
+    writeFlag(CUE_KEY, true)
+  }
+
+  // Motion stop (WCAG 2.2.2): stops the cycle until resumed; session-sticky.
+  const [motionStopped, setMotionStopped] = useState(() => readFlag(STOP_KEY))
+  const toggleMotion = () => {
+    const next = !motionStopped
+    setMotionStopped(next)
+    writeFlag(STOP_KEY, next)
+  }
 
   return (
-    <section className="poster" aria-label="Preston Gray — selected work">
-      {/* R5 adjustment: /work/ now carries the discoverability load, so
-          the poster keeps just the one-sentence h1 */}
-      <h1 className="sr-only">
-        I help small businesses look as good as the work they do.
-      </h1>
+    <section className="poster" data-headline={pos} aria-label="Preston Gray — selected work">
+      {pos !== 'b' && <Headline pos={pos} />}
 
       {/* U1: one header wrapper. Desktop: display:contents — the brand
           and utils keep their absolute corner positions. Mobile (≤700px):
-          the wrapper becomes a real two-row paper band above the stage,
-          so the corners can never collide at narrow widths. */}
+          the wrapper becomes a real paper band above the stage, so the
+          corners can never collide at narrow widths. */}
       <header className="poster__chrome">
         {/* X4: the wordmark IS the About door — it morphs into the About
             overlay like the shapes do (static morph-source child, same
@@ -51,6 +121,8 @@ export default function Poster() {
           <span className="poster__brand-dot" aria-hidden="true" />
           Gray
         </a>
+
+        {pos === 'b' && <Headline pos={pos} />}
 
         <nav className="poster__utils" aria-label="Site utilities">
           <button
@@ -98,7 +170,41 @@ export default function Poster() {
         </nav>
       </header>
 
-      <CompositionHero poster />
+      <CompositionHero poster stopped={motionStopped} onInteract={dismissCue} />
+
+      {/* Band furniture: first-visit cue + motion control. Desktop: the
+          bottom letterbox band, right. Mobile: the header's wordmark row. */}
+      <div className="poster__band">
+        <AnimatePresence initial={false}>
+          {!cueSeen && (
+            <motion.p
+              key="cue"
+              className="poster__cue"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+            >
+              {finePointer ? POSTER_CUE.fine : POSTER_CUE.coarse}
+            </motion.p>
+          )}
+        </AnimatePresence>
+        {/* The cycle is already static under reduced motion — no control */}
+        {!reducedMotion && (
+          <button
+            type="button"
+            className="poster__util poster__motion"
+            onClick={toggleMotion}
+          >
+            <span
+              className={`poster__motion-glyph poster__motion-glyph--${motionStopped ? 'play' : 'pause'}`}
+              aria-hidden="true"
+            />
+            <span className="poster__motion-text">{motionStopped ? 'Play' : 'Pause'}</span>
+            <span className="sr-only"> poster animation</span>
+          </button>
+        )}
+      </div>
     </section>
   )
 }
