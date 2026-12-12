@@ -12,6 +12,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { OverlayContext } from './overlay-context.js'
 import { motionTune } from '../components/motion-tune.js'
+import { canFocus, focusWhenReady } from './focus.js'
 
 export function OverlayProvider({ children }) {
   const [openId, setOpenId] = useState(null)
@@ -52,6 +53,9 @@ export function OverlayProvider({ children }) {
   }, [])
 
   const close = useCallback(() => {
+    // Already closing (e.g. ESC pressed again during the exit): a second
+    // close would clear closingId mid-animation.
+    if (openIdRef.current === null) return
     setClosingId(openIdRef.current)
     openIdRef.current = null
     setOpenId(null)
@@ -73,6 +77,21 @@ export function OverlayProvider({ children }) {
     const originEl = originElRef.current
     originElRef.current = null
     typeRectRef.current = null
+    // B: when a proof's end panel hands off to the job ticket, focus belongs
+    // in the ticket, not back on the poster shape the proof was opened from.
+    // (The layer is open iff it isn't inert — read from the DOM so this
+    // callback stays stable.)
+    const contactLayer = document.getElementById('contact-layer')
+    if (contactLayer && !contactLayer.hasAttribute('inert')) {
+      // The ticket opened while the overlay
+      // exited; #root was inert until now, so its own focus attempt gave
+      // up. Land on the ticket's close control (its standard first stop).
+      focusWhenReady(() => {
+        const el = document.querySelector('#contact-layer .contact-layer__close')
+        return canFocus(el) ? el : null
+      })
+      return
+    }
     requestAnimationFrame(() => {
       if (originEl?.isConnected) originEl.focus?.()
       else document.getElementById('index-util')?.focus()

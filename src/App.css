@@ -1889,6 +1889,301 @@
 }
 
 /* ------------------------------------------------------------------
+   B — THE END PANEL (one per proof): the proof's sign-off sheet beside
+   a job ticket. Everything wears the panel's pinned surface pair
+   (--ov-fg on the cell's brand surface; --fin-bg is that surface, set
+   inline) except the next-proof block, which floods in the NEXT
+   project's pinned brand pair (--next-bg / --next-fg) — the next object
+   already in view. Shape grammar: 2px strokes, 3px rule, 6px zero-blur
+   press, 0 radius. Micro timing only (0.15s press/hover feedback).
+------------------------------------------------------------------ */
+.ov-panel--fin {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    'head head'
+    'story ticket';
+  align-items: stretch;
+  column-gap: clamp(32px, 6vw, 96px);
+  row-gap: clamp(24px, 4vh, 40px);
+  /* the page runs edge to edge, like the cover: the monument spans the
+     top, the story stands on the bottom margin beside the ticket, which
+     fills the rest of the height — no floating card on an empty field */
+  padding-top: clamp(88px, 12vh, 120px);
+  padding-bottom: clamp(56px, 9vh, 88px);
+}
+
+.ov-fin__sheet {
+  display: contents;
+}
+
+.ov-fin__head,
+.ov-fin__story {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.ov-fin__head {
+  grid-area: head;
+}
+
+.ov-fin__head > .ov-mono {
+  text-wrap: balance;
+}
+
+.ov-fin__story {
+  grid-area: story;
+  justify-content: flex-end;
+}
+
+/* The cover's monument, repeated at sign-off scale: Z1a register
+   (Archivo 800, 88% width, uppercase, 0.84 leading) and the same
+   --mon-chars fit math, solved for the sheet column (~53vw) */
+.ov-fin__name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 88%;
+  text-transform: uppercase;
+  letter-spacing: -0.015em;
+  line-height: 0.84;
+  font-size: min(19vh, calc(108vw / var(--mon-chars, 8)));
+  color: var(--ov-fg);
+}
+
+/* two-line monuments (SUMMIT / PHARMACY) keep the cover's stagger and
+   give the height back to the ticket row */
+.ov-panel--fin .ov-fin__name:has(.ov-fin__name-line + .ov-fin__name-line) {
+  font-size: min(13vh, calc(100vw / var(--mon-chars, 8)));
+}
+
+.ov-fin__name-line + .ov-fin__name-line {
+  margin-left: 0.4em;
+}
+
+.ov-fin__name-line {
+  display: block;
+  white-space: nowrap;
+}
+
+.ov-fin__label {
+  margin-top: 0;
+}
+
+.ov-fin__points {
+  width: 100%;
+  max-width: 680px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: fin;
+  border-top: 3px solid var(--ov-fg);
+}
+
+.ov-fin__points li {
+  counter-increment: fin;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 8px;
+  padding: 16px 0;
+  border-bottom: 2px solid color-mix(in srgb, var(--ov-fg) 30%, transparent);
+  font-family: var(--font-mono);
+  font-size: clamp(15px, 1.3vw, 17px);
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--ov-fg);
+  text-wrap: balance; /* no 1–2 word tails when a point wraps */
+}
+
+.ov-fin__points li::before {
+  content: counter(fin, decimal-leading-zero);
+  font-weight: 700;
+}
+
+.ov-fin__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 8px 16px;
+  border: 2px solid var(--ov-fg);
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ov-fg);
+  transition: background-color 0.15s var(--ease);
+}
+
+.ov-fin__live:hover {
+  background: color-mix(in srgb, var(--ov-fg) 14%, transparent);
+}
+
+.ov-fin__live:focus-visible {
+  outline: 3px solid var(--ov-fg);
+  outline-offset: 3px;
+}
+
+/* The ticket: one stroked card, a perforation under the next proof */
+.ov-fin__ticket {
+  grid-area: ticket;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 2px solid var(--ov-fg);
+  box-shadow: 6px 6px 0 var(--ov-fg);
+  background: var(--fin-bg, transparent);
+}
+
+.ov-fin__next {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  min-height: 152px;
+  padding: 24px;
+  background: var(--next-bg);
+  color: var(--next-fg);
+  border-bottom: 2px dashed var(--ov-fg);
+  text-decoration: none;
+}
+
+.ov-fin__next-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ov-fin__next-kicker {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.ov-fin__next-index {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 88%;
+  font-size: 32px;
+  line-height: 1;
+}
+
+.ov-fin__next-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ov-fin__next-tag {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.ov-fin__next-name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 88%;
+  text-transform: uppercase;
+  letter-spacing: -0.015em;
+  line-height: 0.95;
+  font-size: clamp(32px, 3.4vw, 52px);
+  text-wrap: balance;
+  text-decoration-line: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 8px;
+  text-decoration-color: transparent;
+  transition: text-decoration-color 0.15s var(--ease);
+}
+
+.ov-fin__next:hover .ov-fin__next-name {
+  text-decoration-color: currentColor;
+}
+
+.ov-fin__next:focus-visible {
+  outline: 3px solid var(--next-fg);
+  outline-offset: -9px;
+}
+
+.ov-fin__row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 24px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--ov-fg);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s var(--ease);
+}
+
+.ov-fin__row + .ov-fin__row {
+  border-top: 2px solid var(--ov-fg);
+}
+
+/* The contact prompt: the ticket's one solid action — the surface pair
+   inverted (same measured contrast, flipped polarity) */
+.ov-fin__row--contact {
+  min-height: 80px;
+  background: var(--ov-fg);
+  color: var(--fin-bg, var(--ov));
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2vw, 30px);
+  font-weight: 800;
+  font-stretch: 88%;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+}
+
+.ov-fin__row--return:hover {
+  background: color-mix(in srgb, var(--ov-fg) 14%, transparent);
+}
+
+.ov-fin__row--contact:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+
+.ov-fin__row:focus-visible {
+  outline: 3px solid var(--ov-fg);
+  outline-offset: -7px;
+}
+
+.ov-fin__row--contact:focus-visible {
+  outline-color: var(--fin-bg, var(--ov));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-fin__live,
+  .ov-fin__next-name,
+  .ov-fin__row {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------
    A — PHONES (the vertical stack under 900px): panels size to their
    content instead of a full screen each. 32px panel padding, 16px
    gutters, 16px between items; frames run the full content width,
@@ -1985,6 +2280,46 @@
 
   .overlay__stack .pm__zoom::after {
     transform: translate(-50%, -50%) rotate(90deg);
+  }
+
+  /* End panel: one column — sign-off, then the ticket. It is the last
+     screen, so it fills one (svh) and clears the label band on top. */
+  .overlay__stack .ov-panel--fin {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: 'head' 'story' 'ticket';
+    align-content: center;
+    row-gap: 32px;
+    min-height: 100svh;
+    padding: 96px 16px 48px;
+  }
+
+  .ov-fin__name,
+  .ov-panel--fin .ov-fin__name:has(.ov-fin__name-line + .ov-fin__name-line) {
+    font-size: min(80px, calc(104vw / var(--mon-chars, 8)));
+  }
+
+  .ov-fin__ticket {
+    margin-right: 6px; /* room for the press shadow inside the gutter */
+  }
+
+  .ov-fin__next {
+    min-height: 0;
+    gap: 24px;
+    padding: 16px;
+  }
+
+  .ov-fin__next-name {
+    font-size: clamp(28px, 9vw, 40px);
+  }
+
+  .ov-fin__row {
+    padding: 12px 16px;
+  }
+
+  .ov-fin__row--contact {
+    min-height: 64px;
+    font-size: 22px;
   }
 }
 
