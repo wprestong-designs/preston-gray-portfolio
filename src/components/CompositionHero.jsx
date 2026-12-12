@@ -30,6 +30,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import PosterIntro from './PosterIntro.jsx'
 import { projects } from '../data/projects.js'
 import {
   COLORWAYS,
@@ -215,7 +216,7 @@ function useCast() {
   )
 }
 
-function Stage({ wrapRef, fit, stage, aspect = true, children }) {
+function Stage({ wrapRef, fit, stage, aspect = true, children, over = null }) {
   return (
     <div
       className="comp__stage-wrap"
@@ -228,6 +229,9 @@ function Stage({ wrapRef, fit, stage, aspect = true, children }) {
       >
         {children}
       </div>
+      {/* Wrapper-level layer above the stage (the poster intro), inside the
+          crop and below the band chrome */}
+      {over}
     </div>
   )
 }
@@ -471,7 +475,14 @@ function ComposerView({ cast }) {
 /* ------------------------------------------------------------------
    The live composition
 ------------------------------------------------------------------- */
-export default function CompositionHero({ poster = false, stopped = false, onInteract }) {
+export default function CompositionHero({
+  poster = false,
+  stopped = false,
+  onInteract,
+  intro = false,
+  introSkip = false,
+  onIntroDone,
+}) {
   const cast = useCast()
   const reducedMotion = useReducedMotion()
   const { flood, clearFlood } = useFloodColor()
@@ -522,6 +533,14 @@ export default function CompositionHero({ poster = false, stopped = false, onInt
   const orientation = useOrientation()
   const stage = STAGES[orientation]
   const [wrapRef, fit] = useStageFit(stage)
+  // useStageFit starts at {scale:1,x:0,y:0} until its ResizeObserver fires;
+  // the intro clip stays hidden until the fit object has been replaced.
+  const [unmeasuredFit] = useState(fit)
+  const fitMeasured = fit !== unmeasuredFit
+  // Pointer hover on a shape during the intro skips it (the label/flood
+  // would otherwise surface over the cover).
+  const [introHoverSkip, setIntroHoverSkip] = useState(false)
+  const introActive = poster && intro
   const [stateName, setStateName] = useState(forcedState ?? 'registration')
   // stateRef mirrors stateName for the walk's successor selection (no side
   // effects inside setState updaters).
@@ -603,7 +622,18 @@ export default function CompositionHero({ poster = false, stopped = false, onInt
     // `stopped` is the visitor's own pause control (WCAG 2.2.2, Poster.jsx):
     // it holds the cycle until they press play, independent of the
     // hover/focus/overlay pauses above.
-    if (composer || staticLayout || stopped || paused || overlayOpen || harness || tabHidden) {
+    // The intro holds the cycle until its layer is gone; the first 3s
+    // dwell then starts from that moment.
+    if (
+      composer ||
+      staticLayout ||
+      stopped ||
+      paused ||
+      overlayOpen ||
+      harness ||
+      tabHidden ||
+      introActive
+    ) {
       return undefined
     }
     const t = setInterval(() => {
@@ -621,7 +651,7 @@ export default function CompositionHero({ poster = false, stopped = false, onInt
       setPosterTheme(engine.current.themeBag.next())
     }, CYCLE_MS)
     return () => clearInterval(t)
-  }, [composer, staticLayout, stopped, paused, overlayOpen, harness, tabHidden])
+  }, [composer, staticLayout, stopped, paused, overlayOpen, harness, tabHidden, introActive])
 
   // Grammar check while art-directing + cycle-motion validator (dev warn if
   // any adjacent pair fails the §5 minimum-motion threshold).
@@ -696,6 +726,7 @@ export default function CompositionHero({ poster = false, stopped = false, onInt
   // — shared by pointer-enter and keyboard focus so the two can't stack.
   const enterShape = (shape) => {
     onInteract?.()
+    if (introActive) setIntroHoverSkip(true)
     clearTimeout(resumeTimer.current)
     hoveredRef.current = shape.id
     setPaused(true)
@@ -864,7 +895,24 @@ export default function CompositionHero({ poster = false, stopped = false, onInt
     >
       {/* T2: taps that land outside every shape disarm */}
       <div className="comp__frame" onPointerUp={framePointerUp}>
-        <Stage wrapRef={wrapRef} fit={fit} stage={stage} aspect={!poster}>
+        <Stage
+          wrapRef={wrapRef}
+          fit={fit}
+          stage={stage}
+          aspect={!poster}
+          over={
+            introActive && (
+              <PosterIntro
+                orientation={orientation}
+                stage={stage}
+                fit={fit}
+                fitMeasured={fitMeasured}
+                skip={introSkip || introHoverSkip}
+                onDone={onIntroDone}
+              />
+            )
+          }
+        >
         {cast.map((shape) => {
           const l = layout[shape.id]
           const lf = LETTERFORMS[shape.id]?.[orientation]

@@ -291,6 +291,35 @@
   top: var(--poster-clearance-top);
 }
 
+/* Poster intro (PosterIntro.jsx): an opaque paper cover over the whole
+   stage wrapper (shapes bleed past the stage into its gutters), above the
+   shapes and crop marks, below the band chrome and the label over-layer.
+   The clip canvas shares .comp__stage's fit transform, so its frame IS the
+   stage rectangle. Never takes pointer events — the poster stays live beneath. */
+.poster-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--chrome-paper);
+  pointer-events: none;
+}
+
+.poster-intro__clip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  max-width: none;
+  transform-origin: top left;
+  pointer-events: none;
+}
+
+/* The clip decodes but never renders itself: frames are painted into the
+   canvas (a rendered <video> this size wins LCP on phones). */
+.poster-intro__video {
+  display: none;
+}
+
 /* U1: desktop keeps the wrapper invisible — brand + utils stay in the
    letterbox corners (their own absolute positioning). The band only
    materializes at the mobile breakpoint below. */
