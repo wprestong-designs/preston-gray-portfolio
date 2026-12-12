@@ -276,6 +276,12 @@
   gap: 20px;
 }
 
+/* An odd count would strand the last card beside an empty column:
+   let it span the row instead (single column on phones, so no effect there). */
+.wk-proofs > li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
 .wk-proof {
   display: block;
   padding: 20px 22px 18px;

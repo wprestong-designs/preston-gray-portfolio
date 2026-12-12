@@ -1,5 +1,9 @@
 # Copy worksheet — phase 3 (2026-12-12)
 
+**Approved by Preston 2026-12-12: the suggested option throughout (A on items
+1–4; the three caption suggestions; every other caption kept). Applied on
+branch `feat/phase3-copy`.**
+
 Every open copy item on the site, in one place. Mark each one and send it back
 (or just tell me the numbers): **A / B / keep / your own words**. Nothing here
 changes on the site until you've marked it. The rest of the copy stays frozen.
