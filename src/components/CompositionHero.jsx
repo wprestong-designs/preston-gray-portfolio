@@ -811,14 +811,24 @@ export default function CompositionHero({ poster = false, stopped = false, onInt
 
   // The over-layer shares the stage's fit scale, so a 13px label rendered
   // at ~8px on phones. lk counter-scales it (never below design size) —
-  // the label reads at a true 13px everywhere and its tap cell at 44px.
-  const lk = Math.max(1, 1 / (fit.scale || 1))
+  // the label reads at a true 13px and its tap cell at 44px. The over-layer
+  // is not cropped, so the plate may use the wrapper's full width (the
+  // stage's side gutters too); lk is capped so the plate always fits it.
+  const fitScale = fit.scale || 1
   const PAD = 8
+  const xMin = PAD - fit.x / fitScale
+  const xMax = stage.w + fit.x / fitScale - PAD
   // Mono advance ≈ 0.6em + 0.1em tracking; plate padding + keyline on top.
-  const labelTextW = labelShape ? labelShape.label.length * 13 * 0.7 * lk : 0
-  const LABEL_W = labelTextW + 22 * lk + (labelArmed ? 44 * lk : 0)
+  const labelBaseW = labelShape
+    ? labelShape.label.length * 13 * 0.7 + 22 + (labelArmed ? 44 : 0)
+    : 0
+  const lk = Math.max(
+    1,
+    Math.min(1 / fitScale, labelBaseW ? (xMax - xMin) / labelBaseW : Infinity),
+  )
+  const LABEL_W = labelBaseW * lk
   const LABEL_H = (labelArmed ? 44 : 32) * lk
-  const clampX = (x) => Math.max(PAD, Math.min(x, stage.w - LABEL_W - PAD))
+  const clampX = (x) => Math.max(xMin, Math.min(x, xMax - LABEL_W))
   const clampY = (y) => Math.max(PAD, Math.min(y, stage.h - LABEL_H - PAD))
 
   // Hover — edge-aware placement (F2): prefer right of the shape, flip left
@@ -834,10 +844,10 @@ export default function CompositionHero({ poster = false, stopped = false, onInt
     labelY = clampY(Math.max(labelLayout.y, 0) + 16 * lk)
   } else if (labelLayout) {
     labelX = labelLayout.x + labelLayout.w + 16
-    if (labelX + LABEL_W > stage.w - PAD) {
+    if (labelX + LABEL_W > xMax) {
       labelFlips = true
       labelX = labelLayout.x - 16
-      if (labelX - LABEL_W < PAD) {
+      if (labelX - LABEL_W < xMin) {
         labelFlips = false
         labelX = clampX(labelLayout.x + labelLayout.w + 16)
       }
@@ -1164,11 +1174,18 @@ export default function CompositionHero({ poster = false, stopped = false, onInt
                 // the shape link's first activation and never arm.
                 onClick={
                   labelArmed
-                    ? () =>
+                    ? () => {
+                        // The arming tap's own click can land on this plate
+                        // (it renders under the finger) — swallow it, the
+                        // same 700ms marker the shape click honours.
+                        const consumed = suppressClick.current
+                        suppressClick.current = null
+                        if (consumed && performance.now() - consumed.at < 700) return
                         openShape(
                           armedShape,
                           document.querySelector(`.comp-shape[data-shape="${armedShape.id}"]`),
                         )
+                      }
                     : undefined
                 }
               >

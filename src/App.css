@@ -621,27 +621,46 @@
     font-size: 15px;
   }
 
-  /* Band furniture moves onto the header's wordmark row, right side */
+  /* Band furniture: the band dissolves so its two children can sit apart —
+     the pause glyph alone on the wordmark row (right), the cue as a single
+     mono line in the foot, under the headline */
   .poster__band {
-    top: calc(env(safe-area-inset-top, 0px) + 8px);
-    right: clamp(2px, 4vw - 14px, 6px);
-    bottom: auto;
-    z-index: 41;
-    height: 44px;
-    gap: 8px;
-    max-width: calc(100% - 200px);
+    display: contents;
   }
 
   .poster__cue {
+    order: 4;
+    flex: 0 0 auto;
+    padding: 0 clamp(14px, 4vw, 20px) calc(env(safe-area-inset-bottom, 0px) + 16px);
+    background: var(--chrome-paper);
     font-size: 11px;
     letter-spacing: 0.06em;
     line-height: 1.25;
-    text-align: right;
+    white-space: nowrap;
   }
 
-  /* Glyph-only on phones (the cue needs the row); the word stays in the
+  /* The cue line carries the foot's bottom padding; the headline above it
+     tightens to one 8px step */
+  .poster__headline--a {
+    padding-bottom: 8px;
+  }
+
+  .poster__headline--c {
+    margin-bottom: 8px;
+  }
+
+  /* b has no foot band: the cue line gets its own top breathing room */
+  .poster[data-headline='b'] .poster__cue {
+    padding-top: 16px;
+  }
+
+  /* Glyph-only on phones, alone on the wordmark row; the word stays in the
      accessible name via the visually-hidden text */
   .poster__motion {
+    position: absolute;
+    top: calc(env(safe-area-inset-top, 0px) + 8px);
+    right: clamp(2px, 4vw - 14px, 6px);
+    z-index: 41;
     justify-content: center;
     width: 44px;
     padding: 0;

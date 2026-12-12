@@ -19,7 +19,7 @@
  * lives in the overlay context so the composition pauses its cycle.
  */
 import { useRef, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import CompositionHero from './CompositionHero.jsx'
 import { useProofOverlay } from '../context/overlay-context.js'
 
@@ -173,22 +173,25 @@ export default function Poster() {
       <CompositionHero poster stopped={motionStopped} onInteract={dismissCue} />
 
       {/* Band furniture: first-visit cue + motion control. Desktop: the
-          bottom letterbox band, right. Mobile: the header's wordmark row. */}
+          bottom letterbox band, right. Phones: the band dissolves (display:
+          contents) — the pause glyph sits on the wordmark row, the cue is a
+          one-line foot under the headline. Once dismissed the cue fades and
+          goes visibility:hidden but KEEPS its line, so the stage never
+          re-fits (and shifts) under the visitor's first tap. */}
       <div className="poster__band">
-        <AnimatePresence initial={false}>
-          {!cueSeen && (
-            <motion.p
-              key="cue"
-              className="poster__cue"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-            >
-              {finePointer ? POSTER_CUE.fine : POSTER_CUE.coarse}
-            </motion.p>
-          )}
-        </AnimatePresence>
+        <motion.p
+          className="poster__cue"
+          aria-hidden={cueSeen || undefined}
+          initial={false}
+          animate={{
+            opacity: cueSeen ? 0 : 1,
+            transitionEnd: { visibility: cueSeen ? 'hidden' : 'visible' },
+          }}
+          style={cueSeen ? undefined : { visibility: 'visible' }}
+          transition={{ duration: 0.2 }}
+        >
+          {finePointer ? POSTER_CUE.fine : POSTER_CUE.coarse}
+        </motion.p>
         {/* The cycle is already static under reduced motion — no control */}
         {!reducedMotion && (
           <button
