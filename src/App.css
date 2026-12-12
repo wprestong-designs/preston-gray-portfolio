@@ -314,6 +314,18 @@
   background: color-mix(in srgb, var(--bg) 96%, transparent);
 }
 
+/* ≥44px hit area without changing the wordmark's box (it measures ~35px
+   tall in the mobile band). Horizontal extent unchanged. */
+.poster__brand::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: max(100%, 44px);
+  transform: translateY(-50%);
+}
+
 .poster__brand:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
@@ -352,9 +364,12 @@
   border: none;
   padding: 6px 2px;
   cursor: pointer;
-  color: var(--flood-current, var(--ink-soft));
-  transition: color 0.4s var(--ease);
-  border-bottom: 2px solid transparent;
+  /* Labels stay ink (12px on white: a project flood colour measured
+     1.9–3.6:1). The project colour rides the underline rule instead —
+     same treatment the mobile band already uses for its labels. */
+  color: var(--ink-soft);
+  transition: color 0.4s var(--ease), border-color 0.4s var(--ease);
+  border-bottom: 2px solid var(--flood-current, transparent);
 }
 
 .poster__util:hover:not(:disabled) {
@@ -395,7 +410,11 @@
 
   /* Row 1 — wordmark, now in flow (no longer an absolute corner chip) */
   .poster__brand {
-    position: static;
+    /* relative (not static) so the 44px hit-area ::after anchors here;
+       zero the desktop corner offsets so it stays in flow */
+    position: relative;
+    top: 0;
+    left: 0;
     background: none;
     padding: 0;
     font-size: 22px;
@@ -478,6 +497,7 @@
 }
 
 .index-layer__close {
+  position: relative;
   width: 40px;
   height: 40px;
   border: 2px solid var(--ink);
@@ -488,6 +508,13 @@
   font-size: 22px;
   line-height: 1;
   cursor: pointer;
+}
+
+/* 44px hit area around the 40px visual box (WCAG 2.5.5 / ~44px rule) */
+.index-layer__close::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
 }
 
 .index-layer__close:hover {
@@ -3070,6 +3097,11 @@ a.link-pill:hover {
   display: block;
   width: 100%;
 }
+/* width/height attributes (ProofMedia intrinsicSize) set the aspect ratio
+   before load; height must stay auto so they never fix a pixel height. */
+.pm__open picture > img {
+  height: auto;
+}
 
 /* ==================================================================
    Workstream C — Contact as a JOB TICKET (the print-shop intake doc).
@@ -3141,6 +3173,10 @@ a.link-pill:hover {
   margin: 0 0 28px;
 }
 .ticket-head__mail { color: var(--ink); font-weight: 600; }
+/* ≥44px hit area for the inline email links: vertical padding on an inline
+   box widens the hit area without moving the line (20px text + 2×12px). */
+.ticket-head__mail,
+.ticket-done__sub a { padding-block: 12px; }
 
 .ticket-form { display: flex; flex-direction: column; gap: 22px; }
 .ticket-row { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }

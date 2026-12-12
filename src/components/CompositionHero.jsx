@@ -233,7 +233,7 @@ function Stage({ wrapRef, fit, stage, aspect = true, children }) {
 }
 
 /* ------------------------------------------------------------------
-   ?compose=1 — static art-direction view of all six states, with an
+   ?compose=1 — static art-direction view of all 13 states, with an
    orientation toggle (also honors ?orient=portrait for deep links)
 ------------------------------------------------------------------- */
 function ComposerStage({ stateName, cast, orientation, typeMode, scrim, hatch, colorway, fitMode }) {
@@ -478,13 +478,16 @@ export default function CompositionHero({ poster = false }) {
   const { open, openId, closingId } = useProofOverlay()
 
   const params = useMemo(() => new URLSearchParams(window.location.search), [])
-  const composer = params.get('compose') === '1'
+  // Composer + A/B overrides are dev only (like ?tune / ?harness): production
+  // ignores them, and the composer view tree-shakes out of the build.
+  const composer = import.meta.env.DEV && params.get('compose') === '1'
   // F4 A/B: ?dim=filter or ?dim=opacity overrides the DIM_MODE constant
-  const dimMode = params.get('dim') ?? DIM_MODE
+  const dimMode = (import.meta.env.DEV && params.get('dim')) || DIM_MODE
   // T1 A/B/C: ?type=none|anchor|all overrides AT_REST_MODE for live comparison
-  const typeMode = TYPE_MODES.includes(params.get('type'))
-    ? params.get('type')
-    : AT_REST_MODE
+  const typeMode =
+    import.meta.env.DEV && TYPE_MODES.includes(params.get('type'))
+      ? params.get('type')
+      : AT_REST_MODE
   // R0 VISUAL HARNESS (dev only). ?harness=1 freezes the auto-cycle and the
   // clip arm/disarm timers, and exposes window.__comp so scripts/visual-
   // matrix.mjs can force any (state, colorway, clip) — the permanent

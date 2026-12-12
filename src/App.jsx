@@ -67,19 +67,17 @@ function PageChrome() {
       <main inert={layerOpen || contactOpen}>
         <Poster />
       </main>
+      {/* Focus return lives in the layers (deferred until <main> is no
+          longer inert): back to the opener, else these utilities. */}
       <IndexLayer
         open={layerOpen}
-        onClose={() => {
-          setLayerOpen(false)
-          document.getElementById('index-util')?.focus()
-        }}
+        returnFocusId="index-util"
+        onClose={() => setLayerOpen(false)}
       />
       <ContactLayer
         open={contactOpen}
-        onClose={() => {
-          setContactOpen(false)
-          document.getElementById('contact-util')?.focus()
-        }}
+        returnFocusId="contact-util"
+        onClose={() => setContactOpen(false)}
       />
       <OverlayRoot />
       {/* §2 dev-only close-feel tuner (?tune=1). */}

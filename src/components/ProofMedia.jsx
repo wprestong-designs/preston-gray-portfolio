@@ -21,6 +21,21 @@ import { useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'motion/react'
 import { useLightbox } from './lightbox-context.js'
 
+/* Intrinsic size of a proof still, read from the capture naming convention
+   in src/assets/shots (verified against the files: every desktop shot is
+   1920×1200, every phone shot 780×1688 and its -480w derivative 480×1038).
+   Works on the dev path and the hashed build name alike. Giving the <img>
+   width/height means the lazy image (and the "Expand" button wrapping it)
+   holds its real aspect ratio before it loads — no 0-height focus target,
+   no layout shift. Unknown names return {} and fall back to natural size. */
+function intrinsicSize(src) {
+  const name = String(src ?? '').split('/').pop()
+  if (/-480w[-.]/.test(name)) return { width: 480, height: 1038 }
+  if (/-mobile[-.]/.test(name)) return { width: 780, height: 1688 }
+  if (/-desktop[-.]/.test(name)) return { width: 1920, height: 1200 }
+  return {}
+}
+
 export default function ProofMedia({ item, active = false, near = false }) {
   const reducedMotion = useReducedMotion()
   const { open: openLightbox } = useLightbox()
@@ -76,9 +91,19 @@ export default function ProofMedia({ item, active = false, near = false }) {
           >
             <picture>
               {item.mobile && (
-                <source media="(max-width: 700px)" srcSet={item.mobile.srcSet} sizes="100vw" />
+                <source
+                  media="(max-width: 700px)"
+                  srcSet={item.mobile.srcSet}
+                  sizes="100vw"
+                  {...intrinsicSize(item.mobile.srcSet.split(/[\s,]+/)[0])}
+                />
               )}
-              <img src={item.src} alt={item.alt ?? item.caption ?? ''} loading="lazy" />
+              <img
+                src={item.src}
+                alt={item.alt ?? item.caption ?? ''}
+                loading="lazy"
+                {...intrinsicSize(item.src)}
+              />
             </picture>
           </button>
         )}
