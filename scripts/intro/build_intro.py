@@ -308,21 +308,25 @@ def build(orientation):
     s = reset_scene()
     O = G["orientations"][orientation]
     W, H = O["stage"]["w"], O["stage"]["h"]
-    s.render.resolution_x = W * RENDER_SCALE
-    s.render.resolution_y = H * RENDER_SCALE
+    B = O.get("bleed", 0)       # frame = stage + B design px on every side
+    s.render.resolution_x = (W + 2 * B) * RENDER_SCALE
+    s.render.resolution_y = (H + 2 * B) * RENDER_SCALE
     s.render.resolution_percentage = 100
     s.render.pixel_aspect_x = s.render.pixel_aspect_y = 1
 
     def to_bl(x, y, z=0.0):  # design px (y down) -> Blender units
         return Vector((x * U, -y * U, z))
 
-    # camera: perspective, straight down; z=0 board fills the frame exactly
+    # camera: perspective, straight down. Its height is set by the stage
+    # (LENS framing the stage alone), so the perspective seen over the stage
+    # is the same with or without bleed; the lens is then widened so the
+    # z=0 board fills the bled frame exactly.
     cam_data = bpy.data.cameras.new("cam")
     cam_data.type = "PERSP"
     cam_data.sensor_fit = "AUTO"       # sensor spans the long side
     cam_data.sensor_width = 36.0
-    cam_data.lens = LENS
     HC = max(W, H) * U * LENS / 36.0   # camera height (units)
+    cam_data.lens = LENS * max(W, H) / (max(W, H) + 2 * B)
     cam_data.clip_start = 0.2
     cam_data.clip_end = HC + 5
     cam = bpy.data.objects.new("cam", cam_data)
@@ -382,18 +386,15 @@ def build(orientation):
             s.collection.objects.link(ob)
             marks.append((ob, axis))
 
+    # "stage" below means the whole bled frame: [-B, W+B] x [-B, H+B]
     def off_stage(pts):
         xs = [p[0] for p in pts]
         ys = [p[1] for p in pts]
-        return max(xs) < 0 or min(xs) > W or max(ys) < 0 or min(ys) > H
+        e = B + 2      # + 2 px so no anti-aliased sliver shows on frame 1
+        return max(xs) < -e or min(xs) > W + e or max(ys) < -e or min(ys) > H + e
 
     def inside(q):
-        return 0 <= q[0] <= W and 0 <= q[1] <= H
-
-    def on_stage(pts):
-        xs = [p[0] for p in pts]
-        ys = [p[1] for p in pts]
-        return not (max(xs) < 0 or min(xs) > W or max(ys) < 0 or min(ys) > H)
+        return -B <= q[0] <= W + B and -B <= q[1] <= H + B
 
     pieces = []
     scx, scy = W / 2, H / 2

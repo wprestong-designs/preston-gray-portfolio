@@ -6,7 +6,10 @@ last frame matches the live DOM poster's first frame (flat fills exact,
 edges within 1 px), so the site can swap one for the other.
 
 Outputs: `src/assets/intro/intro-{landscape,portrait}.{mp4,webm}` (H.264 /
-VP9, 2× = 2400×1200 and 1200×2080, sRGB-tagged). Frames and the geometry JSON
+VP9, sRGB-tagged). The frame is the stage plus a bleed on every side
+(the JSON's `bleed`, derived from how far the opening layout's shapes
+overhang the stage: 20 design px), at 2×: 2480×1280 and 1280×2160.
+`CLIP_BLEED` in `src/components/PosterIntro.jsx` must equal it. Frames and the geometry JSON
 stay out of the repo (the JSON carries hex; `scratchpad/` is gitignored).
 
 ## Regenerate (Blender 5.3, Node; no system ffmpeg)
@@ -31,7 +34,7 @@ blender -b -P scripts/intro/encode.py -- --all $OUT/frames src/assets/intro
 
 ```sh
 # DOM reference of the opening frame (needs `npx vite --port 5186` running)
-node scripts/intro/capture-reference.mjs $OUT
+node scripts/intro/capture-reference.mjs $OUT $OUT/geometry.json   # stage + bleed
 # final frame vs DOM: max/mean diff, flat-area mismatches, exact-token pixels
 blender -b -P scripts/intro/verify_frame.py -- $OUT/frames/landscape/f_0060.png $OUT/dom-landscape.png $OUT/geometry.json landscape
 # contact sheet (16 frames, numbered)
@@ -46,7 +49,8 @@ All motion lives at the top of `build_intro.py`; geometry and colour never do.
 
 The camera is a perspective lens looking straight down (`--lens`, default
 40 mm on a 36 mm sensor) at a height where the z=0 board exactly fills the
-frame. Resting pieces sit a hair above the board (`REST_GAP` per z layer) and
+frame (`--lens` frames the stage alone; the lens is then widened to take in
+the bleed, so the look over the stage does not change). Resting pieces sit a hair above the board (`REST_GAP` per z layer) and
 are scaled by (H−z)/H so they still project to their exact poster outline.
 
 - `CHOREO`: per piece `start` (first frame), `dur` (frames until still), `rot`
@@ -60,7 +64,7 @@ are scaled by (H−z)/H so they still project to their exact poster outline.
   piece is still at the frame edge, dead stop at rest. LAY (tilt to flat) is
   an ease-in-out (`LAY_EASE`).
 - `OUT_K`: start distance as a multiple of the minimum that keeps piece and
-  shadow off-stage on frame 1.
+  shadow outside the bled frame on frame 1.
 - `CROP_START/CROP_DUR`: crop marks draw in from their centre with the site's
   open curve (they sit under the shapes, so only the portrait one at
   bottom-left shows).

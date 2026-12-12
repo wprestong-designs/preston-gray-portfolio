@@ -104,8 +104,16 @@ for (const [orientation, stage] of Object.entries(geo.STAGES)) {
       color: resolveVar(POSTER_ROLE[id]),
     }))
     .sort((a, b) => a.z - b.z)
+  // bleed: how far the opening layout's shapes overhang the stage (the -20
+  // offsets). The wrapper around the stage shows that overhang in its
+  // gutters, so the clip is rendered with this margin on every side.
+  const bleed = Math.max(
+    0,
+    ...shapes.flatMap((sh) => [-sh.x, -sh.y, sh.x + sh.w - stage.w, sh.y + sh.h - stage.h]),
+  )
   out.orientations[orientation] = {
     stage,
+    bleed,
     shapes,
     cropMarks: geo.CROP_MARKS[orientation],
   }

@@ -6,7 +6,7 @@ Pixel diff: rendered final frame vs the DOM reference (and token sampling).
 Prints max / mean channel difference (0-255), the number of pixels whose max
 channel difference exceeds 2/255 EXCLUDING anti-aliased edges (any pixel whose
 3x3 neighbourhood in the DOM reference is not one flat colour, dilated by 1 px),
-and, with the JSON, the rendered colour at each shape's visible interior vs
+and, with the JSON (whose `bleed` sets the frame margin), the rendered colour at each shape's visible interior vs
 its token hex.
 """
 import bpy
@@ -69,15 +69,16 @@ if flat_bad.any():
 if len(argv) >= 4:
     G = json.load(open(argv[2]))
     O = G["orientations"][argv[3]]
-    S = a.shape[1] / O["stage"]["w"]
-    hexrgb = lambda h: [int(h[i:i + 2], 16) for i in (1, 3, 5)]
     W, H = O["stage"]["w"], O["stage"]["h"]
+    B = O.get("bleed", 0)                 # frame = stage + B on every side
+    S = a.shape[1] / (W + 2 * B)
+    hexrgb = lambda h: [int(h[i:i + 2], 16) for i in (1, 3, 5)]
     # sample a point owned by each shape: its pixels that differ from every
     # shape above it is hard to know without a rasteriser, so sample the
     # modal colour of the render inside the shape's (clipped) box
     for sh in O["shapes"]:
-        x0, y0 = max(0, sh["x"]), max(0, sh["y"])
-        x1, y1 = min(W, sh["x"] + sh["w"]), min(H, sh["y"] + sh["h"])
+        x0, y0 = max(-B, sh["x"]) + B, max(-B, sh["y"]) + B
+        x1, y1 = min(W + B, sh["x"] + sh["w"]) + B, min(H + B, sh["y"] + sh["h"]) + B
         reg = a[int(y0 * S):int(y1 * S), int(x0 * S):int(x1 * S)].reshape(-1, 3)
         want = np.array(hexrgb(sh["color"]))
         hit = np.all(reg == want, axis=1).sum()
