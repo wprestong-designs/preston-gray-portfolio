@@ -4,7 +4,7 @@
  * The proof shapes (plus non-interactive ornaments) on a fixed design
  * canvas per orientation, walking the named states in LAYOUTS
  * (composition-geometry.js) by a seeded, constrained-random walk. The
- * six links fold into one rotating sphere, re-ink and fan out on a single
+ * links fold into one rotating sphere, re-ink and fan out on a single
  * Motion clock. The DOM poster holds each result for three seconds.
  * A link's projected SVG only exists during the flight. Hover, keyboard,
  * touch and the proof handoff all use the original anchor.
@@ -18,6 +18,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { animate, AnimatePresence, motion, motionValue, useReducedMotion } from 'motion/react'
+import { disc } from './poster-pieces.js'
 import PosterInk from './PosterInk.jsx'
 import SphereSlice from './SphereSlice.jsx'
 import { throwsFor } from './paint-geometry.js'
@@ -29,7 +30,7 @@ import {
   isValidColorway,
   resolveFill,
 } from '../data/colorways.js'
-import { SCENES, OPENING } from './poster-scenes.js'
+import { SCENES, OPENING, POSTER_ROLE } from './poster-scenes.js'
 import { makeRng, makeWalk, THEMES } from './composition-random.js'
 import { useFloodColor } from '../context/flood-context.js'
 import { useProofOverlay } from '../context/overlay-context.js'
@@ -57,6 +58,10 @@ import {
 } from './composition-geometry.js'
 
 /* --- Poster tuning knobs (art-direct by feel) ------------------------- */
+// Introduce extra inks from a pinprick as the original intro gathers.
+const introSeed = Object.fromEntries(Object.entries(STAGES).map(([key, { w, h }]) =>
+  [key, disc(w / 2, h / 2, 0.1)],
+))
 const CYCLE_MS = 3000 // time at rest, measured from the end of the turn
 const HOVER_MORPH = { type: 'spring', stiffness: 300, damping: 24 } // hover radius/scale
 /* MICRO register (CLAUDE.md motion scale): the 0.25s ink-in/fade timing
@@ -113,6 +118,10 @@ const LETTERFORMS = {
     landscape: { text: 'Prosource', scale: 2.3, dx: -0.05, dy: -0.06 },
     portrait: { text: 'Prosource', scale: 2.2, dx: -0.04, dy: -0.04 },
   },
+  stellar: {
+    landscape: { text: 'Stellar', scale: 2.2, dx: -0.04, dy: 0 },
+    portrait: { text: 'Stellar', scale: 2.2, dx: -0.04, dy: 0 },
+  },
   fieldintel: {
     landscape: { text: 'Custom CRM', scale: 3.0, dx: -0.12, dy: 0.04 },
     portrait: { text: 'Custom CRM', scale: 2.8, dx: -0.1, dy: 0.02 },
@@ -140,6 +149,7 @@ const ECHO = {
   pinnacle: 'tri-tl',
   prosource: 'tri-bl',
   fieldintel: 'tri-tr',
+  stellar: 'tri-br',
 }
 /* R2: the poster's palette is the data-theme (set on .comp). Shapes read ROLE
    tokens DIRECTLY — not the `:root`-declared `--display-*` tier, whose
@@ -148,14 +158,6 @@ const ECHO = {
    every [data-theme] block, so .comp[data-theme=X] re-hues these. The mapping
    mirrors index.css's display tier (green→lead, orange→pop-2, …) so memphis is
    pixel-identical to before; the other themes now actually appear. */
-const POSTER_ROLE = {
-  summit: '--lead',
-  ourco: '--pop-2',
-  bristol: '--pop-1',
-  pinnacle: '--support',
-  prosource: '--signal',
-  fieldintel: '--wildcard',
-}
 /* --------------------------------------------------------------------- */
 function useCast() {
   return useMemo(
@@ -186,7 +188,7 @@ function useCast() {
         aria: `Proof ${p.index} — ${p.name}, ${p.tag}`,
       })),
       // Y1: the about shape is retired — About opens from the wordmark
-      // and the Index row. The cast is the six proofs.
+      // and the Index row.
     ],
     [],
   )
@@ -228,7 +230,7 @@ function ComposerStage({ stateName, cast, orientation, typeMode, scrim, colorway
   const edges = touchEdges(layout)
   const center = (s) => [s.x + s.w / 2, s.y + s.h / 2]
   return (
-    <div className={`composer__block composer__block--${orientation}`}>
+    <div className={`composer__block composer__block--${orientation}`} data-theme={SCENES[stateName]?.theme}>
       <p className="composer__title">
         {stateName}
         <span className="composer__meta">
@@ -262,6 +264,7 @@ function ComposerStage({ stateName, cast, orientation, typeMode, scrim, colorway
         })}
         {cast.map((shape) => {
           const l = layout[shape.id]
+          if (!l) return null // The pre-rendered intro has only its original pieces.
           const lf = LETTERFORMS[shape.id]?.[orientation]
           return (
             <div
@@ -269,7 +272,7 @@ function ComposerStage({ stateName, cast, orientation, typeMode, scrim, colorway
               className="comp-shape comp-shape--static"
               style={{
                 zIndex: Z[shape.id],
-                background: resolveFill(colorway, shape.id),
+                background: colorway === 'canonical' ? `var(${POSTER_ROLE[shape.id]})` : resolveFill(colorway, shape.id),
                 border: shape.outline ?? undefined,
                 transform: `translate(${l.x}px, ${l.y}px) rotate(${l.rot}deg)`,
                 width: l.w,
@@ -568,7 +571,7 @@ export default function CompositionHero({
     return () => document.removeEventListener('visibilitychange', onVisibility)
   }, [])
   // Finish on a complete, usable poster on any interruption. Removing the
-  // six SVGs reveals the already-positioned anchors in the same commit.
+  // SVGs reveals the already-positioned anchors in the same commit.
   const held = composer || staticLayout || stopped || paused || overlayOpen || tabHidden || introActive
   if (turn && (held || lastOrientation !== orientation)) {
     setScene({ ...scene, turn: null })
@@ -806,14 +809,24 @@ export default function CompositionHero({
   // Hover — edge-aware placement (F2): prefer right of the shape, flip left
   // when cramped, and hard-clamp inside the stage on both axes so no
   // label is ever clipped — including for bleeding shapes.
-  // Armed — the plate sits ON the shape (its visible top-left), so the
-  // open affordance reads as part of the armed object.
+  // Keep the second tap clear. On a small piece the label can cover the
+  // entire hit area, so place it just below or above the silhouette.
   let labelX = 0
   let labelY = 0
   let labelFlips = false
   if (labelLayout && labelArmed) {
-    labelX = clampX(Math.max(labelLayout.x, 0) + 16 * lk)
-    labelY = clampY(Math.max(labelLayout.y, 0) + 16 * lk)
+    const { x, y, w, h } = labelLayout
+    const gap = 10 * lk
+    const below = y + h + gap
+    const above = y - LABEL_H - gap
+    const small = w < LABEL_W + 2 * gap || h < 2 * (LABEL_H + gap)
+    if (small && (below + LABEL_H <= stage.h - PAD || above >= PAD)) {
+      labelX = clampX(x + (w - LABEL_W) / 2)
+      labelY = below + LABEL_H <= stage.h - PAD ? below : above
+    } else {
+      labelX = clampX(Math.max(x, 0) + 16 * lk)
+      labelY = clampY(Math.max(y, 0) + 16 * lk)
+    }
   } else if (labelLayout) {
     labelX = labelLayout.x + labelLayout.w + 16
     if (labelX + LABEL_W > xMax) {
@@ -836,7 +849,13 @@ export default function CompositionHero({
       aria-label="Project composition — each shape opens its proof"
     >
       {/* T2: taps that land outside every shape disarm */}
-      <div className="comp__frame" onPointerUp={framePointerUp}>
+      <div
+        className="comp__frame"
+        // WebKit may omit the click after arming. A fresh tap on either
+        // the piece or its label must never inherit that suppression.
+        onPointerDownCapture={() => { suppressClick.current = null }}
+        onPointerUp={framePointerUp}
+      >
         <Stage
           wrapRef={wrapRef}
           fit={fit}
@@ -863,6 +882,7 @@ export default function CompositionHero({
         >
         {cast.map((shape) => {
           const l = layout[shape.id]
+          if (!l) return null // The pre-rendered intro has only its original pieces.
           const lf = LETTERFORMS[shape.id]?.[orientation]
           // R2: the at-rest fill is this shape's ROLE token, re-hued by the
           // poster's active data-theme; ink-in still lands on the DEEP FLOOD
@@ -922,8 +942,8 @@ export default function CompositionHero({
                 // Hover morphs to the shape's alternate silhouette —
                 // color-only under reduced motion.
                 borderRadius:
-                  isHovered && !l.outline && !reducedMotion ? HOVER_R[shape.id] : l.r,
-                scale: isHovered && !reducedMotion ? 1.04 : 1,
+                  isHovered && !l.outline && !reducedMotion ? HOVER_R[shape.id] ?? l.r : l.r,
+                scale: isHovered && !reducedMotion ? l.hoverScale ?? 1.04 : 1,
                 opacity: isDimmed && dimMode === 'opacity' ? DIM_OPACITY : 1,
                 filter: isDimmed && dimMode === 'filter' ? DIM_FILTER : 'saturate(1) brightness(1)',
               }}
@@ -963,7 +983,7 @@ export default function CompositionHero({
                   turn={turn}
                   stage={stage}
                   index={cast.length - Z[shape.id]}
-                  source={LAYOUTS[turn.name][orientation][shape.id]}
+                  source={LAYOUTS[turn.name][orientation][shape.id] ?? introSeed[orientation]}
                   target={l}
                   velocity={throws[shape.id]}
                   fill={fill}
@@ -1002,7 +1022,7 @@ export default function CompositionHero({
                   aria-hidden="true"
                   // N1: the revealed title sits on the armed brand ground, so
                   // it wears the brand's AA foreground (contrast-verified for
-                  // all six projects); idle at-rest type keeps the display fg.
+                  // all projects); idle at-rest type keeps the display fg.
                   style={{ color: showBrand ? shape.brandFg : shape.displayFg }}
                   initial={false}
                   animate={{

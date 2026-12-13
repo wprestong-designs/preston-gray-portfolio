@@ -14,55 +14,52 @@ const smooth = (t) => t * t * (3 - 2 * t)
 const ramp = (t, a, b) => smooth(clamp((t - a) / (b - a)))
 const round = (x) => Math.round(x * 10) / 10
 
-// Six outward throws around an ellipse leave space for all the colours,
-// even on a layout where all the shapes share a centre. Match the throws
-// to nearby destinations once per turn, avoiding unnecessary crossings.
+// Leave a splash at the impact point and throw the rest around an ellipse.
+// Keep the scatter deterministic without advancing the illustration shuffle.
 export function throwsFor(layout, stage, direction) {
-  // Offset the fan a little for each destination without advancing the
-  // layout shuffle.
-  const anchor = layout.fieldintel
+  const { fieldintel: anchor } = layout
   const scatter = makeRng(Math.round(247 * anchor.x + 31 * anchor.w + anchor.h))
-  const slots = [
-    [-0.42, -0.29], [-0.06, -0.43], [0.36, -0.35],
-    [0.46, 0.27], [0.085, 0.47], [-0.36, 0.39],
-  ].map(([a, b]) => {
+  const pieces = Object.entries(layout).filter(([, box]) => box.kind !== 'ornament')
+  const slots = pieces.map((_, i) => {
+    const angle = Math.PI + (i + 0.5) * 2 * Math.PI / (pieces.length - 1) - 0.08
+    const radius = i === pieces.length - 1 ? 0 : 0.49
+    const a = radius * Math.cos(angle), b = radius * Math.sin(angle)
     const [u, v] = stage.w > stage.h ? [a, b] : [b, a]
     const dx = u + 0.095 * (scatter() - 0.5)
     const dy = v + 0.06 * (scatter() - 0.5) - (v < 0 ? 0.05 : 0.015)
     return { x: direction * dx * stage.w / 2, y: dy * stage.h / 2 }
   })
-  const costs = Object.entries(layout).filter(([, box]) => box.kind !== 'ornament')
-    .map(([id, box]) => ({
-      id,
-      distances: slots.map(({ x, y }) => Math.hypot(
-        box.x + (box.w - stage.w) / 2 - x, box.y + (box.h - stage.h) / 2 - y,
-      )),
-    }))
-  // At most 6! small assignments. Discard a partial match as soon as it
-  // costs more than an already complete one.
-  let best = Infinity
-  let result
-  const match = {}
-  function assign(i, used, distance) {
-    if (distance >= best) return
-    if (i === costs.length) {
-      best = distance
-      result = { ...match }
-      return
+  const costs = pieces.map(([, box]) => slots.map(({ x, y }) => Math.hypot(
+    box.x + (box.w - stage.w) / 2 - x, box.y + (box.h - stage.h) / 2 - y,
+  )))
+
+  // Minimise total travel back to the drawing. Reuse the best continuation
+  // for each set of occupied slots rather than visiting every permutation.
+  const choices = new Map()
+  function assign(i, used) {
+    if (i === pieces.length) return 0
+    if (choices.has(used)) return choices.get(used).cost
+    let best = Infinity
+    let slot
+    for (let j = 0; j < slots.length; j++) {
+      if (used & (1 << j)) continue
+      const cost = costs[i][j] + assign(i + 1, used | (1 << j))
+      if (cost < best) {
+        best = cost
+        slot = j
+      }
     }
-    const { id, distances } = costs[i]
-    slots.forEach((slot, j) => {
-      if (used & (1 << j)) return
-      match[id] = slot
-      assign(i + 1, used | (1 << j), distance + distances[j])
-    })
+    choices.set(used, { cost: best, slot })
+    return best
   }
-  assign(0, 0, 0)
-  for (const [id, slot] of Object.entries(result)) {
-    const box = layout[id]
-    slot.destination = { x: box.x + (box.w - stage.w) / 2, y: box.y + (box.h - stage.h) / 2 }
-  }
-  return result
+  assign(0, 0)
+  let used = 0
+  return Object.fromEntries(pieces.map(([id, box]) => {
+    const { slot } = choices.get(used)
+    used |= 1 << slot
+    const destination = { x: box.x + (box.w - stage.w) / 2, y: box.y + (box.h - stage.h) / 2 }
+    return [id, { ...slots[slot], destination }]
+  }))
 }
 
 // Walk the destination clockwise: a quarter ellipse, then the straight

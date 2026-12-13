@@ -66,6 +66,7 @@ const PROOF_SETS = [
   { id: 'pinnacle', name: 'Pinnacle', tag: 'Razorback Red', slots: ['primary', 'on', 'ghost', 'black', 's1', 's3'] },
   { id: 'prosource', name: 'ProSource', tag: 'Industrial Red', slots: ['primary', 'accent', 'ghost', 's1', 's2'] },
   { id: 'fieldintel', name: 'Custom CRM', tag: 'CRM Plum', slots: ['primary', 'accent', 's1', 's2', 's3'] },
+  { id: 'stellar', name: 'Stellar Leadership', tag: 'Midnight', slots: ['primary', 'on', 'accent', 'accent-ink', 's1', 's2', 's3'] },
 ]
 
 function ProofTokens() {

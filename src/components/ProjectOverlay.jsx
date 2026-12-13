@@ -87,7 +87,7 @@ function storyPanels(proof) {
     )
 }
 
-/* Catalogue order, wrapping 06 → 01 */
+/* Catalogue order, wrapping back to the first project */
 function nextProofOf(id) {
   const i = projects.findIndex((p) => p.id === id)
   return i === -1 ? null : projects[(i + 1) % projects.length]
@@ -892,7 +892,7 @@ export default function ProjectOverlay() {
               <button type="button" className="ov-fin__row ov-fin__row--return" onClick={close}>
                 <span aria-hidden="true">&larr;&nbsp;</span>Return to the catalog
               </button>
-              {proof.id === 'fieldintel' && (
+              {next === projects[0] && (
                 <button
                   type="button"
                   className="ov-fin__row ov-fin__row--return"

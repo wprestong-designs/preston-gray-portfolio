@@ -121,7 +121,7 @@ export const CALM_COLORWAYS = ['memphis-pastel', 'dial-up-sunset', 'pool-party']
 export function resolveFill(colorwayName, projectId) {
   const cw = COLORWAYS[colorwayName] ?? COLORWAYS.canonical
   const family = PROJECT_FAMILY[projectId]
-  if (!family) return `var(--display-green)`
+  if (!family) return projectId === 'stellar' ? 'var(--spark)' : 'var(--display-green)'
   return STEP_TOKEN(family, cw.members[family] ?? 'canonical')
 }
 

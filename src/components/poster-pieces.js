@@ -74,12 +74,13 @@ export function cut(start, ...segments) {
 
 // Keep every detail attached to the same contour as the paint. Coordinates are
 // authored in pairs so we can reflect a wing or resize one for a narrower stage.
-export function pose(x, y, sx = 1, sy = Math.abs(sx)) {
-  const X = u => Math.round(x + sx * u)
-  const Y = v => Math.round(y + sy * v)
-  const marks = d => d.replace(/(-?[\d.]+),(-?[\d.]+)/g, (_, u, v) => X(u) + ',' + Y(v))
+export function pose(x, y, sx = 1, sy = Math.abs(sx), angle = 0) {
+  const c = Math.cos(angle), s = Math.sin(angle)
+  const X = (u, v) => Math.round(x + sx * u * c - sy * v * s)
+  const Y = (u, v) => Math.round(y + sx * u * s + sy * v * c)
+  const marks = d => d.replace(/(-?[\d.]+),(-?[\d.]+)/g, (_, u, v) => X(u, v) + ',' + Y(u, v))
   return (points, dark = '', light = '') => ink(
-    cut(...points.map(p => p.map((a, i) => i % 2 ? Y(a) : X(a)))),
+    cut(...points.map(p => p.map((a, i) => i % 2 ? Y(p[i - 1], a) : X(a, p[i + 1])))),
     marks(dark), marks(light),
   )
 }

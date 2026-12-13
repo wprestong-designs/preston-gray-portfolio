@@ -5,7 +5,7 @@
  *
  * Y1: single cast re-pack — the about shape retired (About now opens from
  * the wordmark and the Index), network split into bristol / pinnacle /
- * prosource. Six proofs, seven states.
+ * prosource. The illustration roster and the intro have separate layers.
  */
 import { ILLUSTRATIONS } from './illustrated-layouts.js'
 import { plate, disc } from './poster-pieces.js'
@@ -18,7 +18,8 @@ import { ADVENTURE } from './adventure.js'
 import { PLAYTHINGS } from './playthings.js'
 import { FOOD } from './food.js'
 import { COLORADO } from './colorado.js'
-import { POSTER_STATES, SCENES } from './poster-scenes.js'
+import { STELLAR } from './stellar-details.js'
+import { POSTER_IDS, POSTER_STATES, SCENES } from './poster-scenes.js'
 import { useEffect, useRef, useState } from 'react'
 
 /* Two stage geometries, selected by viewport ASPECT (not width):
@@ -118,16 +119,7 @@ export const STAGGER_ORDER = [
 ]
 /* Paint order: anchor beneath, smallest on top; ornaments ride the small
    tier (spec: pinwheel/triangle smalls sit ABOVE the bigs). */
-export const Z = {
-  fieldintel: 1,
-  bristol: 2,
-  summit: 3,
-  ourco: 4,
-  pinnacle: 5,
-  prosource: 6,
-  'orn-a': 7,
-  'orn-b': 8,
-}
+export const Z = Object.fromEntries([...POSTER_IDS, ...ORNAMENT_IDS].map((id, i) => [id, i + 1]))
 
 /*
  * COMPOSITION GRAMMAR — every state must obey all six rules
@@ -632,6 +624,18 @@ export const LAYOUTS = {
   },
 }
 
+// Only the illustrated scenes get extra project details. The intro and
+// decorative Work banner still match their original geometric cutouts.
+const details = { stellar: STELLAR }
+for (const name of POSTER_STATES) {
+  const scene = LAYOUTS[name]
+  LAYOUTS[name] = {}
+  for (const view of Object.keys(STAGES)) {
+    const layers = Object.entries(details).map(([id, art]) => [id, art[name][view]])
+    LAYOUTS[name][view] = { ...scene[view], ...Object.fromEntries(layers) }
+  }
+}
+
 /*
  * POLYGON-STATE STUB — EXERCISED BY F1's triangle state. The resolution
  * chosen: NOT a full clip-path migration (rounded corners as many-point
@@ -716,12 +720,11 @@ export function isOneMass(layout) {
 }
 
 /* Min-motion validator (run-2 §5 rule B). A cycle transition passes iff at
-   least MOTION_MIN of the 6 project shapes each move beyond a meaningful delta
+   least MOTION_MIN of the project shapes each move beyond a meaningful delta
    (centre shift ≥8% of the stage short side, OR area change ≥25%, OR rotation
    ≥15°). Returns the failing adjacent pairs (empty = the whole cycle passes).
    Enforced at mount by CompositionHero (dev warn). */
 export const MOTION_MIN = 4
-const MOTION_PROOF_IDS = ['summit', 'ourco', 'bristol', 'pinnacle', 'prosource', 'fieldintel']
 
 function shapeMoves(a, b, shortSide) {
   if (!a || !b) return false
@@ -743,7 +746,7 @@ export function validateCycleMotion(orientation = 'landscape') {
     const la = LAYOUTS[from]?.[orientation]
     const lb = LAYOUTS[to]?.[orientation]
     if (!la || !lb) continue
-    const moved = MOTION_PROOF_IDS.filter((id) => shapeMoves(la[id], lb[id], shortSide)).length
+    const moved = POSTER_IDS.filter((id) => shapeMoves(la[id], lb[id], shortSide)).length
     if (moved < MOTION_MIN) fails.push({ from, to, moved })
   }
   return fails
@@ -756,7 +759,7 @@ function pairMotionOK(a, b) {
     const lb = LAYOUTS[b]?.[o]
     if (!la || !lb) return false
     const short = Math.min(STAGES[o].w, STAGES[o].h)
-    const moved = MOTION_PROOF_IDS.filter((id) => shapeMoves(la[id], lb[id], short)).length
+    const moved = POSTER_IDS.filter((id) => shapeMoves(la[id], lb[id], short)).length
     return moved >= MOTION_MIN
   })
 }

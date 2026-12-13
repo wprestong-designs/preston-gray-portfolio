@@ -94,7 +94,7 @@ export default function ProofMedia({ item, active = false, near = false }) {
   const frame = item.frame ?? 'plain'
 
   return (
-    <figure className={`pm pm--${frame}`}>
+    <figure className={`pm pm--${frame}${item.fit ? ' pm--fit' : ''}`}>
       <div className="pm__frame">
         {frame === 'browser' && (
           <div className="pm__chrome">

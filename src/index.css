@@ -194,6 +194,16 @@
   --fieldintel-ghost: var(--proof-fieldintel-ghost);
   --fieldintel-surface-1: var(--proof-fieldintel-s1); --fieldintel-surface-1-fg: var(--proof-fieldintel-s-fg);
   --fieldintel-surface-2: var(--proof-fieldintel-s2); --fieldintel-surface-2-fg: var(--proof-fieldintel-s-fg);
+
+  /* Stellar Leadership */
+  --stellar-flood: var(--proof-stellar-primary); --stellar-flood-fg: var(--proof-stellar-on);
+  --stellar-accent: var(--proof-stellar-accent);
+  --stellar-accent-ink: var(--proof-stellar-accent-ink);
+  --stellar-ghost: var(--proof-stellar-accent);
+  --stellar-surface-1: var(--proof-stellar-s1);
+  --stellar-surface-2: var(--proof-stellar-s2);
+  --stellar-surface-3: var(--proof-stellar-s3);
+  --stellar-surface-fg: var(--proof-stellar-primary);
 }
 
 /* ------------------------------------------------------------------

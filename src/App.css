@@ -1965,6 +1965,21 @@
   object-position: top;
 }
 
+/* Full-frame captures keep their natural proportions, including portrait
+   sources on phones. On the fixed track, size the 16:10 browser by width
+   and reserve a row for the placard when paired with another device. */
+.pm--browser.pm--fit .pm__frame :is(img, video) {
+  max-height: none;
+}
+
+.overlay__cell .pm--fit {
+  width: calc(64vh * 1.6);
+}
+
+.overlay__cell .ov-panel--media[data-count='2'] .pm--fit {
+  width: calc(min(56vh, 100vh - 320px) * 1.6);
+}
+
 /* Vertical stack (touch / reduced motion / narrow windows): frames run
    nearly full width — this is the whole mobile readability fix */
 .overlay__stack .ov-panel--media {
@@ -2604,6 +2619,10 @@
 
   .overlay__stack .pm__url {
     font-size: 11px;
+  }
+
+  .overlay__stack .pm--fit .pm__url {
+    white-space: normal;
   }
 
   .overlay__stack .ov-body {
@@ -3810,10 +3829,15 @@ a.link-pill:hover {
   }
 
   /* Index ledger stacks: tag drops under the name, thumb stays right */
-  .proof-row {
-    grid-template-columns: 40px minmax(0, 1fr) auto;
+  .proof-row,
+  .index-extra__row {
+    grid-template-columns: min(40px, 8vw) minmax(0, 1fr) auto;
     gap: 8px 16px;
     align-items: center;
+  }
+
+  .index-extra__tag {
+    grid-column: 2 / -1;
   }
 
   .proof-row__name {

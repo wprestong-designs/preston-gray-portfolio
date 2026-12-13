@@ -1,7 +1,7 @@
 /*
  * AmbientComposition (S1 amendment) — the /work/ header art.
  *
- * Same six states and geometry as the poster, ambient register:
+ * Original geometric layouts, separate from the illustrated homepage:
  * - own cycle knob (slower than the poster), shuffled-without-repeat
  * - NON-interactive: no links, no hover, no arming, no flood; aria-hidden
  * - pauses when scrolled out of view (IntersectionObserver)
@@ -14,7 +14,6 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { projects } from '../data/projects.js'
 import { CALM_COLORWAYS, resolveFill } from '../data/colorways.js'
 import {
   CROP_MARKS,
@@ -43,12 +42,8 @@ const AMBIENT_HATCH_STATES = ['columns']
 
 const STAGE = STAGES.landscape
 
-/* Y1: six-proof cast — the about shape is retired */
-const cast = projects.map((p) => ({
-  id: p.id,
-  color: p.colorDisplay ?? p.color,
-  outline: null,
-}))
+// Match the geometric placeholder, independent of the project catalog.
+const cast = Object.keys(LAYOUTS.registration.landscape)
 
 export default function AmbientComposition() {
   const reducedMotion = useReducedMotion()
@@ -114,20 +109,19 @@ export default function AmbientComposition() {
         className="comp__stage"
         style={{ width: STAGE.w, height: STAGE.h, transform: stageTransform(fit) }}
       >
-        {cast.map((shape) => {
-          const l = layout[shape.id]
+        {cast.map((id) => {
+          const l = layout[id]
           // G1 (shared with the poster): the ambient re-ink rides each
           // shape's own morph stagger instead of repainting at rest
-          const inkDelay = (STAGGER_ORDER.indexOf(shape.id) * STAGGER_MS) / 1000
+          const inkDelay = (STAGGER_ORDER.indexOf(id) * STAGGER_MS) / 1000
           return (
             <motion.div
-              key={shape.id}
+              key={id}
               className="comp-shape comp-shape--static"
               style={{
-                zIndex: Z[shape.id],
-                background: resolveFill(displayColorway, shape.id),
+                zIndex: Z[id],
+                background: resolveFill(displayColorway, id),
                 transition: `background-color 0.5s var(--ease) ${inkDelay}s`,
-                border: shape.outline ?? undefined,
                 clipPath: l.clip ?? 'none',
               }}
               initial={false}
@@ -141,7 +135,7 @@ export default function AmbientComposition() {
               }}
               transition={{
                 ...MORPH,
-                delay: (STAGGER_ORDER.indexOf(shape.id) * STAGGER_MS) / 1000,
+                delay: (STAGGER_ORDER.indexOf(id) * STAGGER_MS) / 1000,
               }}
             >
               {/* F1: columns hatching, ambient parity */}

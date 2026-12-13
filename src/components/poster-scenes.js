@@ -1,3 +1,16 @@
+// Back to front, also the paint order on the rotating sphere. Each new
+// project needs a theme role here and a piece in both views of every scene.
+export const POSTER_ROLE = {
+  fieldintel: '--wildcard',
+  bristol: '--pop-1',
+  summit: '--lead',
+  ourco: '--pop-2',
+  pinnacle: '--support',
+  prosource: '--signal',
+  stellar: '--spark',
+}
+export const POSTER_IDS = Object.keys(POSTER_ROLE)
+
 // The homepage opens with the first picture. In development, ?showcase=1
 // follows this order. The live walk keeps recent subjects apart.
 export const SCENES = {

@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { buildTransitionGraph, contrastRatio, GROUND_CONTRAST_FLOOR, POSTER_STATES as STATES } from '../src/components/composition-geometry.js'
 import { walkCoverage, THEMES, SITE_THEMES } from '../src/components/composition-random.js'
-import { SCENES, OPENING } from '../src/components/poster-scenes.js'
+import { SCENES, OPENING, POSTER_IDS } from '../src/components/poster-scenes.js'
 import { GATHER, RELEASE, IMPACT, REFLOW, TURN_SECONDS } from '../src/components/sphere-geometry.js'
 
 const BASE = process.env.BASE_URL || 'http://localhost:5173'
@@ -54,9 +54,13 @@ async function passM(page) {
           // Check visible, unobstructed hit regions, including concave
           // silhouettes and scenes with several overlapping links.
           // Require 40px of clearance across each illustrated link.
-          const hidden = await comp.evaluate((el, r) => {
+          const hidden = await comp.evaluate((el, ids) => {
+            const r = 20
             const links = new Set(el.querySelectorAll('a.comp-shape'))
-            if (links.size !== 6) throw Error('Expected six project links')
+            if (links.size !== ids.length || !ids.every(id =>
+              el.querySelector(`a[data-shape="${id}"][href="/#proof-${id}"]`))) {
+              throw Error('Expected one link per illustrated project')
+            }
             const bounds = el.getBoundingClientRect()
             const at = (x, y) => document.elementFromPoint(x, y)?.closest('a.comp-shape')
             for (let y = bounds.top + r; links.size && y < bounds.bottom - r; y += 4) {
@@ -67,13 +71,13 @@ async function passM(page) {
               }
             }
             return [...links].map(link => link.dataset.shape)
-          }, 20)
+          }, POSTER_IDS)
           if (hidden.length) throw Error(`Covered link at ${orient} ${state}: ${hidden.join(', ')}`)
         }
         if (state === OPENING && orient === 'landscape') {
           const colors = await page.locator('a.comp-shape').evaluateAll((links) =>
             links.map((link) => getComputedStyle(link).backgroundColor))
-          if (new Set(colors).size !== 6) throw Error(`Missing or duplicate ink in ${theme}`)
+          if (new Set(colors).size !== POSTER_IDS.length) throw Error(`Missing or duplicate ink in ${theme}`)
           for (const color of colors) {
             const rgb = color.match(/[\d.]+/g).map(Number)
             if (contrastRatio(rgb, [255, 255, 255]) < GROUND_CONTRAST_FLOOR) {
@@ -120,7 +124,7 @@ async function passT(page) {
       await page.waitForFunction((s) =>
         document.querySelector('.comp:not([data-turning])')?.dataset.state === s, a)
       const theme = SCENES[b].theme
-      await page.evaluate(([name, ink]) => {
+      await page.evaluate(([name, ink, count]) => {
         const el = document.querySelector('.comp')
         // Check the first still frame. A later screenshot can miss a fade
         // from transparent when CSS takes over from the SVG.
@@ -129,35 +133,35 @@ async function passT(page) {
           if (el.hasAttribute('data-turning')) return
           observer.disconnect()
           const links = [...el.querySelectorAll('a.comp-shape')]
-          window.__compHandoff = links.length === 6 && links.every((link) => {
+          window.__compHandoff = links.length === count && links.every((link) => {
             const style = getComputedStyle(link)
             return style.backgroundColor.startsWith('rgb(') && style.opacity === '1'
           })
         })
         observer.observe(el, { attributes: true, attributeFilter: ['data-turning'] })
         window.__comp.setState(name, ink)
-      }, [b, theme])
+      }, [b, theme, POSTER_IDS.length])
       let impact
       for (let s = 0; s < SAMPLES.length; s += 1) {
         await page.clock.runFor(SAMPLES[s] - (SAMPLES[s - 1] ?? 0))
         if (s === 1) {
           // Project each slice's origin, not the corners of a rotated
-          // bounding rectangle. All six axes must meet at stage centre.
-          await page.waitForFunction(() => {
+          // bounding rectangle. All slice axes must meet at stage centre.
+          await page.waitForFunction((count) => {
             const faces = [...document.querySelectorAll('.comp-slice path[pointer-events]')]
             const stage = document.querySelector('.comp__stage').getBoundingClientRect()
-            return faces.length === 6 && faces.every((face) => {
+            return faces.length === count && faces.every((face) => {
               const { e, f } = face.getScreenCTM()
               return face.getTotalLength() > 0 &&
                 Math.abs(e - stage.x - stage.width / 2) < 1 &&
                 Math.abs(f - stage.y - stage.height / 2) < 1
             })
-          }, null, { timeout: 1000 })
+          }, POSTER_IDS.length, { timeout: 1000 })
         }
         if (s === 3) {
           const spray = await page.locator('.comp-spray').evaluateAll((nodes) =>
             nodes.map((node) => node.getAttribute('d')))
-          if (spray.length !== 6 || spray.some((d) => !d || /NaN|Infinity/.test(d))) {
+          if (spray.length !== POSTER_IDS.length || spray.some((d) => !d || /NaN|Infinity/.test(d))) {
             throw Error(`Missing paint at ${orient} ${a}->${b}`)
           }
         }
@@ -177,7 +181,7 @@ async function passT(page) {
           // Each clickable colour must remain one continuous closed contour.
           const faces = await page.locator('.comp-slice path[pointer-events]').evaluateAll((nodes) =>
             nodes.map((node) => node.getAttribute('d')))
-          if (faces.length !== 6 || faces.some((d) => !d || !/^M[^MZ]+Z$/.test(d))) {
+          if (faces.length !== POSTER_IDS.length || faces.some((d) => !d || !/^M[^MZ]+Z$/.test(d))) {
             throw Error(`Unexpected splat contour at ${orient} ${a}->${b}`)
           }
         }

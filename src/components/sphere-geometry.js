@@ -1,4 +1,5 @@
-/* Six live project contours, drawn in stage coordinates on a single clock. */
+/* Live project contours, drawn in stage coordinates on a single clock. */
+import { POSTER_IDS } from './poster-scenes.js'
 import { BURST_SECONDS, contour, paintPath, sprayPath } from './paint-geometry.js'
 
 export const GATHER = 1.68
@@ -6,8 +7,15 @@ export const RELEASE = GATHER + 0.88
 export const IMPACT = RELEASE + BURST_SECONDS
 export const REFLOW = IMPACT + 0.30
 export const TURN_SECONDS = REFLOW + 1.88
-const CUTS = [-1, -0.72, -0.46, -0.13, 0.21, 0.54, 1]
 const PI = Math.PI
+const COUNT = POSTER_IDS.length
+const SECTOR = 2 * PI / COUNT
+// Keep the seams inside the visible hemisphere even at maximum pitch.
+// Slightly offset latitudes give the lower colours a little more weight.
+const CUTS = Array.from({ length: COUNT - 1 }, (_, i) => {
+  const t = (i + 1) / COUNT
+  return 0.84 * Math.sin((t - 0.5) * 2.6) - 0.074 * Math.sin(PI * t)
+})
 const mix = (a, b, t) => a + (b - a) * t
 const clamp = (v) => Math.max(0, Math.min(1, v))
 const smooth = (t) => t * t * (3 - 2 * t)
@@ -37,7 +45,7 @@ export function prepareSource(box, stage, index) {
   const dx = box.x + (box.w - stage.w) / 2
   const dy = box.y + (box.h - stage.h) / 2
   const distance = Math.hypot(dx, dy)
-  const heading = distance > 25 ? Math.atan2(-dy, -dx) : index * PI / 3
+  const heading = distance > 25 ? Math.atan2(-dy, -dx) : index * SECTOR
   const radius = Math.min(126, 64 + Math.sqrt(box.w * box.h) * 0.15)
   const points = contour({ box, radii: corners(box) }, (a, x, y) => ({
     x, y, u: Math.cos(a), v: Math.sin(a),
@@ -82,7 +90,7 @@ function liquefy(source, t, field) {
   }))
 }
 
-// All six pieces sample the SAME partition of a unit sphere. Adjacent
+// All pieces sample the SAME partition of a unit sphere. Adjacent
 // edges are traversed in opposite directions, including during precession.
 // The first family uses the front arc of a pitched circle of latitude.
 function latitude(h, pitch) {
@@ -96,8 +104,8 @@ function latitude(h, pitch) {
 }
 
 function belt(index, pitch) {
-  const top = index === 0 ? null : latitude(CUTS[index], pitch)
-  const bottom = index === 5 ? null : latitude(CUTS[index + 1], pitch)
+  const top = index === 0 ? null : latitude(CUTS[index - 1], pitch)
+  const bottom = index === COUNT - 1 ? null : latitude(CUTS[index], pitch)
   const a = top ? top.angle : -PI / 2
   const b = bottom ? bottom.angle : PI / 2
   return (i) => {
@@ -112,8 +120,8 @@ function belt(index, pitch) {
 // The second family has a moving, off-axis pole. Its meridians spiral
 // together instead of stacking from pole to pole.
 function wedge(index, phase) {
-  const a = index * PI / 3
-  const b = a + PI / 3
+  const a = index * SECTOR
+  const b = a + SECTOR
   const x = 0.36 * Math.cos(phase)
   const y = 0.29 * Math.sin(phase)
   return (i) => {
@@ -129,7 +137,7 @@ function wrap(index, pattern, direction, phase, radius, bead, fold, field) {
   const spiral = pattern % 2 === 1
   const pitch = 0.21 + 0.22 * Math.sin(phase)
   const seam = spiral ? wedge(index, phase) : belt(index, pitch)
-  const start = spiral ? index * PI / 3 - PI / 6 : -5 * PI / 6
+  const start = spiral ? (index + 0.5) * SECTOR - PI / 3 : -5 * PI / 6
   const twist = [0.88, 2.7, -1.62, -1.85][pattern] * direction
   const points = []
   for (let i = 0; i < 120; i++) {
@@ -151,7 +159,7 @@ function wrap(index, pattern, direction, phase, radius, bead, fold, field) {
 
 export function sliceFrame(time, stage, index, source, direction, paint, pattern) {
   const now = time * TURN_SECONDS
-  const slot = index / 5
+  const slot = index / (COUNT - 1)
   // Large, distant shapes resist the pull for longer. The last rim must
   // arrive before compression, regardless of the source arrangement.
   const start = 0.08 * slot + 0.09 * source.distance / 600
@@ -175,13 +183,13 @@ export function sliceFrame(time, stage, index, source, direction, paint, pattern
     const c = Math.cos(rotation), s = Math.sin(rotation)
     // Even a nested poster parts into separate streams. Deflect each
     // stream on approach, then close the last gap around the same axis.
-    const orbit = (spin + index * 60) * PI / 180
+    const orbit = spin * PI / 180 + index * SECTOR
     const drift = 79 * melt * (1 - fold)
     x = (dx * c - dy * s) * (1 - fall) + drift * Math.cos(orbit)
     y = (dy * c + dx * s) * (1 - fall) + drift * Math.sin(orbit)
     angle = mix(rotation * 180 / PI, spin, melt)
   } else {
-    // Launch along the six throws. Clamp on contact with the canvas.
+    // Launch along the throws. Clamp on contact with the canvas.
     const { x: dx, y: dy } = paint.destination
     // Project the approach from depth. The centre travels first,
     // then the mass flattens outwards as it hits the surface.

@@ -308,6 +308,7 @@
 .wk-proof--pinnacle { --card-accent: var(--pinnacle-accent-ink); }
 .wk-proof--prosource { --card-accent: var(--prosource-accent-ink); }
 .wk-proof--fieldintel { --card-accent: var(--fieldintel-accent-ink); }
+.wk-proof--stellar { --card-accent: var(--stellar-accent-ink); }
 
 .wk-proof__index {
   font-family: var(--font-mono);

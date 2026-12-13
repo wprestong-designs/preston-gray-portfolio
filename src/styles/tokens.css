@@ -15,6 +15,7 @@
   --anchor-fg: #FFFFFF;      /* text on any dark anchor field */
   --gray-utility: #8D99AE;   /* Floppy Disk Gray — decorative hairlines (2.9:1 on white) */
   --gray-functional: #6C7A93;/* AA-grade border step of the utility gray */
+  --spark: #007A78;          /* seventh project in the Index, re-inked per illustration */
   --signal-text: #E71D36;    /* Cherry Slush — system text-grade red (4.5:1 on white) */
 
   /* B1 — CHROME ink/paper that stay CONSTANT even inside a cycling
@@ -132,6 +133,7 @@
   --pop-1: var(--memphis-spearmint); --pop-2: var(--memphis-tangerine);
   --signal: var(--memphis-tomato); --wildcard: var(--memphis-grape);
   --edge: var(--anchor);
+  --spark: #FFC700;
 }
 
 /* Saturday Morning Cartoon — light, Midnight anchor */
@@ -200,37 +202,40 @@
   --signal: var(--splash-orange); --wildcard: var(--splash-blueberry);
 }
 
-/* The poster and both SVG ink layers share these six roles. Alternate
-   light and dark along the sphere from signal through wildcard. Memphis
-   stays identical to the rendered intro. Shared site themes stay intact. */
-:is(.comp, .comp [data-theme])[data-theme='cartoon'] {
+/* The poster and both SVG ink layers share these project roles. Alternate
+   light and dark along the sphere from signal through wildcard. The original
+   Memphis fills match the rendered intro. Shared site themes stay intact. */
+:is(.comp, .comp [data-theme], .composer__block)[data-theme='cartoon'] {
   --lead: #FFC120;
   --support: var(--cartoon-mint);
   --pop-1: #3548BC;
   --pop-2: #21202F;
   --signal: var(--cartoon-hero-red);
   --wildcard: #F79EDC;
+  --spark: #FA6921;
 }
 
-:is(.comp, .comp [data-theme])[data-theme='windbreaker'] {
+:is(.comp, .comp [data-theme], .composer__block)[data-theme='windbreaker'] {
   --lead: #AED712;
   --support: #C7C6D5;
   --pop-1: #260930;
   --pop-2: #C80062;
   --signal: #3141B8;
   --wildcard: #00AB9C;
+  --spark: #F54F1B;
 }
 
-:is(.comp, .comp [data-theme])[data-theme='techlab'] {
+:is(.comp, .comp [data-theme], .composer__block)[data-theme='techlab'] {
   --lead: var(--tech-terminal);
   --support: #23DB13;
   --pop-1: #2F4951;
   --pop-2: #4239D4;
   --signal: #070B14;
   --wildcard: #CDCDCE;
+  --spark: #FF7700;
 }
 
-:is(.comp, .comp [data-theme])[data-theme='foodcourt'] {
+:is(.comp, .comp [data-theme], .composer__block)[data-theme='foodcourt'] {
   --anchor: var(--chrome-ink);
   --lead: #410132;
   --support: #006331;
@@ -238,33 +243,37 @@
   --pop-2: #58D812;
   --signal: var(--food-nacho);
   --wildcard: var(--food-cherry);
+  --spark: #7F22D5;
 }
 
-:is(.comp, .comp [data-theme])[data-theme='lisafrank'] {
+:is(.comp, .comp [data-theme], .composer__block)[data-theme='lisafrank'] {
   --lead: #FFB6C2;
   --support: #00DDBD;
   --pop-1: #FF008F;
   --pop-2: var(--lisa-violet);
   --signal: #0051C7;
   --wildcard: #1B0930;
+  --spark: #FA9C00;
 }
 
-:is(.comp, .comp [data-theme])[data-theme='arcade'] {
+:is(.comp, .comp [data-theme], .composer__block)[data-theme='arcade'] {
   --lead: #101014;
   --support: #321491;
   --pop-1: var(--arcade-laser);
   --pop-2: #B994FF;
   --signal: #FF6200;
   --wildcard: #F5C600;
+  --spark: #00B790;
 }
 
-:is(.comp, .comp [data-theme])[data-theme='splash'] {
+:is(.comp, .comp [data-theme], .composer__block)[data-theme='splash'] {
   --lead: #201166;
   --support: #7100DE;
   --pop-1: var(--splash-aqua);
   --pop-2: #66DE02;
   --signal: var(--splash-orange);
   --wildcard: #E90F76;
+  --spark: #FFC900;
 }
 
 /* Riso — Cobalt, vermilion and marigold on deep indigo. */
@@ -275,6 +284,7 @@
   --pop-2: #FFB812;
   --signal: #B891FF;
   --wildcard: #140F28;
+  --spark: #FF710B;
 }
 
 /* Sorbet — Fuchsia, apricot and cool mint on violet. */
@@ -285,16 +295,18 @@
   --pop-2: #2A0267;
   --signal: #990359;
   --wildcard: #FF87D7;
+  --spark: #FFCA00;
 }
 
-/* Signal — Signal red, pink and blue with a jet black accent. */
+/* Signal — orange sunset, striped sails and a single blue sea. */
 [data-theme='signal'] {
-  --lead: #2C1BF3;
-  --support: #050510;
-  --pop-1: #94D7FC;
-  --pop-2: #AADB00;
-  --signal: #FF1394;
-  --wildcard: #B60026;
+  --lead: #FFA700;
+  --support: #131544;
+  --pop-1: #04BFA4;
+  --pop-2: #F50B66;
+  --signal: #0983E6;
+  --wildcard: #FF5121;
+  --spark: #9871ED;
 }
 
 /* Cyanotype — An orange flare among marine blues and periwinkle. */
@@ -305,6 +317,7 @@
   --pop-2: #140E3D;
   --signal: #0047E8;
   --wildcard: #AFABFF;
+  --spark: #FF2665;
 }
 
 /* Saffron — Saffron and scarlet with black and sky blue. */
@@ -315,6 +328,7 @@
   --pop-2: #BA0049;
   --signal: #050505;
   --wildcard: #FF5800;
+  --spark: #12B97D;
 }
 
 /* Volt — Acid lime, violet, coral and bright cyan against ink and green. */
@@ -325,6 +339,7 @@
   --pop-2: #4B17F1;
   --signal: #121215;
   --wildcard: #03CCF1;
+  --spark: #FF6600;
 }
 
 /* Bauhaus — Primary inks against carbon, aluminum and sky blue. */
@@ -335,6 +350,7 @@
   --pop-2: #1144E8;
   --signal: #111111;
   --wildcard: #55575C;
+  --spark: #00AA80;
 }
 
 /* Orchid — Lilac and peach with rich violet, hot pink and green. */
@@ -345,16 +361,18 @@
   --pop-2: #051748;
   --signal: #6215C2;
   --wildcard: #FF0A84;
+  --spark: #01AEDD;
 }
 
 /* Keylime — Acid green, violet, mint and bubblegum. */
 [data-theme='keylime'] {
-  --lead: #00C3C4;
-  --support: #B6DB05;
-  --pop-1: #005239;
-  --pop-2: #6200BC;
-  --signal: #0C0A10;
-  --wildcard: #FF94F2;
+  --lead: #00BADA;
+  --support: #FFBF17;
+  --pop-1: #4633B9;
+  --pop-2: #65BF13;
+  --signal: #00684F;
+  --wildcard: #FF5C31;
+  --spark: #FA0B76;
 }
 
 /* Regatta — Sailing flags against marine blue and clear water. */
@@ -365,6 +383,7 @@
   --pop-2: #031B27;
   --signal: #93A6FF;
   --wildcard: #FFC80F;
+  --spark: #FF6915;
 }
 
 /* Press — Six neutral inks, from newsprint to pure black. */
@@ -375,6 +394,7 @@
   --pop-2: #747474;
   --signal: #262626;
   --wildcard: #000000;
+  --spark: #585858;
 }
 
 /* Papaya — Mango and raspberry with emerald and electric violet. */
@@ -385,6 +405,7 @@
   --pop-2: #FF6200;
   --signal: #FAC213;
   --wildcard: #2D00A7;
+  --spark: #F62769;
 }
 
 /* Poster illustrations. Each palette lists the six inks in paint order. */
@@ -394,7 +415,8 @@
   --lead: #FF5714;
   --pop-2: #FFC400;
   --support: #431556;
-  --signal: #00C7EE;
+  --signal: #06B6F3;
+  --spark: #F3224A;
 }
 
 [data-theme='florist'] {
@@ -404,6 +426,7 @@
   --pop-2: #FF275E;
   --support: #FFAB00;
   --signal: #AD23EC;
+  --spark: #F22128;
 }
 
 [data-theme='lagoon'] {
@@ -413,6 +436,7 @@
   --pop-2: #FF85CA;
   --support: #EB0060;
   --signal: #4432CE;
+  --spark: #FD7228;
 }
 
 [data-theme='toadstool'] {
@@ -422,6 +446,7 @@
   --pop-2: #FF940C;
   --support: #9ADC16;
   --signal: #F91E94;
+  --spark: #1D58ED;
 }
 
 [data-theme='zest'] {
@@ -431,6 +456,7 @@
   --pop-2: #FF2169;
   --support: #FFB500;
   --signal: #411BBE;
+  --spark: #10BED5;
 }
 
 [data-theme='beacon'] {
@@ -440,6 +466,7 @@
   --pop-2: #221457;
   --support: #F8245F;
   --signal: #00C4D9;
+  --spark: #FF511D;
 }
 
 [data-theme='sherbet'] {
@@ -449,6 +476,7 @@
   --pop-2: #151233;
   --support: #00CF99;
   --signal: #FF0038;
+  --spark: #EA4E11;
 }
 
 [data-theme='poppy'] {
@@ -458,6 +486,7 @@
   --pop-2: #DF0E55;
   --support: #FFBE0B;
   --signal: #16122D;
+  --spark: #0CBB67;
 }
 
 [data-theme='ocean'] {
@@ -467,6 +496,7 @@
   --pop-2: #1D1152;
   --support: #00D3B4;
   --signal: #2850FA;
+  --spark: #FFB300;
 }
 
 [data-theme='alpenglow'] {
@@ -476,6 +506,7 @@
   --pop-2: #604EFF;
   --support: #93CF00;
   --signal: #0F2030;
+  --spark: #FFC11E;
 }
 
 [data-theme='solstice'] {
@@ -485,15 +516,17 @@
   --pop-2: #EA1778;
   --support: #FFC504;
   --signal: #191337;
+  --spark: #09B7B0;
 }
 
 [data-theme='pond'] {
   --wildcard: #00B5DB;
   --pop-1: #00815E;
-  --lead: #FC1671;
+  --lead: #FFAC00;
   --pop-2: #3630C7;
   --support: #A4D400;
-  --signal: #FFAC00;
+  --signal: #FC1671;
+  --spark: #FA3F25;
 }
 
 [data-theme='express'] {
@@ -503,6 +536,7 @@
   --pop-2: #D90073;
   --support: #FFC000;
   --signal: #13162D;
+  --spark: #FF890E;
 }
 
 [data-theme='reef'] {
@@ -512,6 +546,7 @@
   --pop-2: #262486;
   --support: #FF279A;
   --signal: #118262;
+  --spark: #0DD6B2;
 }
 
 [data-theme='neon'] {
@@ -521,15 +556,17 @@
   --pop-2: #5332DA;
   --support: #B3D100;
   --signal: #131522;
+  --spark: #FFC400;
 }
 
 [data-theme='lava'] {
-  --wildcard: #FF482A;
-  --pop-1: #501359;
-  --lead: #2EACFF;
-  --pop-2: #E0004B;
-  --support: #FFAE00;
-  --signal: #181233;
+  --wildcard: #746AA9;
+  --pop-1: #302568;
+  --lead: #0EA5ED;
+  --pop-2: #FF251C;
+  --support: #FF8300;
+  --signal: #FFCB00;
+  --spark: #FF6100;
 }
 
 [data-theme='bubblegum'] {
@@ -539,6 +576,7 @@
   --pop-2: #681EBE;
   --support: #00CBAD;
   --signal: #E40048;
+  --spark: #91D300;
 }
 
 [data-theme='planetred'] {
@@ -548,6 +586,7 @@
   --pop-2: #DB1266;
   --support: #FFB809;
   --signal: #1B104E;
+  --spark: #00CF9A;
 }
 
 [data-theme='mojave'] {
@@ -557,6 +596,7 @@
   --pop-2: #FF6521;
   --support: #006A56;
   --signal: #FFBD00;
+  --spark: #FF008C;
 }
 
 [data-theme='coral'] {
@@ -566,6 +606,7 @@
   --pop-2: #F63297;
   --support: #9617A3;
   --signal: #FF374C;
+  --spark: #05B39B;
 }
 
 [data-theme='storybook'] {
@@ -575,6 +616,7 @@
   --pop-2: #27B7F4;
   --support: #7ECD06;
   --signal: #F84313;
+  --spark: #1C49DE;
 }
 
 [data-theme='stereo'] {
@@ -584,6 +626,7 @@
   --pop-2: #062D4E;
   --support: #520544;
   --signal: #FFA800;
+  --spark: #06A78D;
 }
 
 [data-theme='bamboo'] {
@@ -593,6 +636,7 @@
   --pop-2: #302A68;
   --support: #15273D;
   --signal: #FFB6DE;
+  --spark: #ED2358;
 }
 
 [data-theme='umami'] {
@@ -602,6 +646,7 @@
   --pop-2: #FF7612;
   --support: #FA2181;
   --signal: #3022D9;
+  --spark: #F52B28;
 }
 
 [data-theme='tulipfield'] {
@@ -611,6 +656,7 @@
   --pop-2: #EB215B;
   --support: #2D18B9;
   --signal: #008965;
+  --spark: #101951;
 }
 
 [data-theme='disco'] {
@@ -620,6 +666,7 @@
   --pop-2: #FF9100;
   --support: #184BFC;
   --signal: #FFC700;
+  --spark: #00ABE8;
 }
 
 [data-theme='plumage'] {
@@ -629,6 +676,7 @@
   --pop-2: #FFB20D;
   --support: #32A1EA;
   --signal: #182597;
+  --spark: #FF4D23;
 }
 
 [data-theme='alpine'] {
@@ -638,6 +686,7 @@
   --pop-2: #8D34DD;
   --support: #FFB905;
   --signal: #FF551A;
+  --spark: #032F6B;
 }
 
 [data-theme='encore'] {
@@ -647,6 +696,7 @@
   --pop-2: #ED005B;
   --support: #76D300;
   --signal: #00CAD3;
+  --spark: #FFBE12;
 }
 
 [data-theme='parade'] {
@@ -656,6 +706,7 @@
   --pop-2: #FF8629;
   --support: #EE1672;
   --signal: #AFCD0C;
+  --spark: #FFC522;
 }
 
 [data-theme='goldengate'] {
@@ -665,6 +716,7 @@
   --pop-2: #FB3208;
   --support: #D6005B;
   --signal: #38D49D;
+  --spark: #13246E;
 }
 
 [data-theme='circuit'] {
@@ -674,6 +726,7 @@
   --pop-2: #FF6B1D;
   --support: #00C4F4;
   --signal: #FBC500;
+  --spark: #0A56D2;
 }
 
 [data-theme='moonrise'] {
@@ -683,6 +736,7 @@
   --pop-2: #ED4C30;
   --support: #51C4EC;
   --signal: #F92C6A;
+  --spark: #00B48E;
 }
 
 [data-theme='confetti'] {
@@ -692,6 +746,7 @@
   --pop-2: #6822DC;
   --support: #F32697;
   --signal: #00BFC4;
+  --spark: #1250DF;
 }
 
 [data-theme='roadtrip'] {
@@ -701,6 +756,7 @@
   --pop-2: #1251DD;
   --support: #5E24BD;
   --signal: #D0265F;
+  --spark: #FFC600;
 }
 
 [data-theme='pixel'] {
@@ -710,6 +766,7 @@
   --pop-2: #FFBA01;
   --support: #E60D80;
   --signal: #8DDB12;
+  --spark: #FF2941;
 }
 
 [data-theme='kelp'] {
@@ -719,6 +776,7 @@
   --pop-2: #FF8E00;
   --support: #E62389;
   --signal: #71C314;
+  --spark: #FF544C;
 }
 
 [data-theme='vinyl'] {
@@ -728,6 +786,7 @@
   --pop-2: #29C1FF;
   --support: #FFB800;
   --signal: #00C69A;
+  --spark: #FF679E;
 }
 
 [data-theme='starlight'] {
@@ -737,15 +796,17 @@
   --pop-2: #FF9812;
   --support: #21BDF4;
   --signal: #AC2DE9;
+  --spark: #FFCA00;
 }
 
 [data-theme='wildflower'] {
   --wildcard: #312A98;
   --pop-1: #7156F5;
-  --lead: #89B6FA;
-  --pop-2: #00AF68;
+  --lead: #00AF68;
+  --pop-2: #89B6FA;
   --support: #FFAE00;
   --signal: #FF247D;
+  --spark: #FD4142;
 }
 
 [data-theme='aspen'] {
@@ -755,6 +816,7 @@
   --pop-2: #00BFC8;
   --support: #FFC102;
   --signal: #FF4912;
+  --spark: #EE5314;
 }
 
 [data-theme='thermal'] {
@@ -764,6 +826,7 @@
   --pop-2: #284AC6;
   --support: #FF7413;
   --signal: #00B9D5;
+  --spark: #479FFB;
 }
 
 [data-theme='headwaters'] {
@@ -773,6 +836,7 @@
   --pop-2: #00A2FE;
   --support: #10182A;
   --signal: #FF3D55;
+  --spark: #00CAD1;
 }
 
 [data-theme='granite'] {
@@ -782,6 +846,7 @@
   --pop-2: #FFB800;
   --support: #00A675;
   --signal: #FF481A;
+  --spark: #33BB52;
 }
 
 /* ==================================================================
@@ -848,4 +913,13 @@
   --proof-fieldintel-ghost: #7c3aed;
   --proof-fieldintel-s1: #ecc4ff;  --proof-fieldintel-s2: #e2a9f1;  --proof-fieldintel-s3: #c353f0;
   --proof-fieldintel-s-fg: #171717;
+
+  /* Stellar Leadership — midnight sky, printed paper, flight controls */
+  --proof-stellar-primary: #1C2447;
+  --proof-stellar-on: #FFFAF0;
+  --proof-stellar-accent: #F2672A;
+  --proof-stellar-accent-ink: #0E7774;
+  --proof-stellar-s1: #FBF1DC;
+  --proof-stellar-s2: #5BCAC4;
+  --proof-stellar-s3: #F5B93C;
 }

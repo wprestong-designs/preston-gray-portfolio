@@ -1,5 +1,5 @@
 /*
- * Single source of truth for the six proofs (spec §0, Y1 cast).
+ * Single source of truth for the project catalog.
  * Colors reference the existing design tokens — never new hex values —
  * so the hero, index, cursor card, and overlays can never drift from the
  * approved palette.
@@ -18,6 +18,15 @@ import summitOphtho from '../assets/shots/summit-ophthalmology-desktop.webp'
 import summitReviews from '../assets/shots/summit-reviews-desktop.webp'
 import ourcoHome from '../assets/shots/ourco-home-desktop.webp'
 import ourcoHomeMobile from '../assets/shots/ourco-home-mobile.webp'
+import stellarHome from '../assets/shots/stellar-home-desktop.webp'
+import stellarHomeMobile from '../assets/shots/stellar-home-mobile.webp'
+import stellarHomeMobileSm from '../assets/shots/stellar-home-mobile-480w.webp'
+import stellarNight from '../assets/shots/stellar-night-desktop.webp'
+import stellarNightMobile from '../assets/shots/stellar-night-mobile.webp'
+import stellarNightMobileSm from '../assets/shots/stellar-night-mobile-480w.webp'
+import stellarArcade from '../assets/shots/stellar-arcade-desktop.webp'
+import stellarArcadeMobile from '../assets/shots/stellar-arcade-mobile.webp'
+import stellarArcadeMobileSm from '../assets/shots/stellar-arcade-mobile-480w.webp'
 import ourcoGallery from '../assets/shots/ourco-gallery-desktop.webp'
 import ourcoGases from '../assets/shots/ourco-gases-desktop.webp'
 import ourcoBrandDirectory from '../assets/shots/ourco-branddirectory-desktop.webp'
@@ -145,6 +154,7 @@ export const LIVE_URLS = {
   pinnacle: 'https://pinnacle-rx.com',
   prosource: null, // standing constraint: never a live link until launch
   fieldintel: null, // internal tool — no public URL
+  stellar: null, // Design preview only. Keep the prototype private.
 }
 
 /**
@@ -166,8 +176,8 @@ export const LIVE_URLS = {
 
 /**
  * @typedef {Object} Proof
- * @property {string} id        one of the six cast ids
- * @property {string} index     "01".."06"
+ * @property {string} id        stable project id
+ * @property {string} index     two-digit catalog number
  * @property {string} name      display name
  * @property {string} tag       mono-font metadata
  * @property {string} color     project flood color (CSS var reference)
@@ -195,6 +205,7 @@ export const LIVE_URLS = {
  * @property {string} [poster]     poster still — required for videos
  * @property {string} [caption]    mono caption under the frame
  * @property {'browser' | 'phone' | 'plain'} [frame] chrome style
+ * @property {boolean} [fit]      preserve the complete captured viewport
  * @property {string} [alt]        REQUIRED in practice — every wired item
  *                                 carries alt; CRM items end "(demo data)"
  * @property {boolean} [crmVerified] false = poster-only hard block (P2)
@@ -418,20 +429,22 @@ export const projects = [
       },
       {
         type: 'media',
-        // Launch line updated 2026-11-14 (Preston-approved wording).
-        body: 'Ourco supplies industrial gas and welding equipment across Houston — a catalog of 4,500-plus products. The owners wanted the site to feel like the work itself: the welder and the Texas night sky. The brand runs on that — dark ground, starry-night fields, the classic welder as the central mark. The new site is live at ourco.net.',
+        // Refreshed homepage description for review.
+        body: 'Ourco supplies industrial gas and welding equipment across Houston — a catalog of 4,500-plus products. The homepage puts a welder on one side of the frame and the Houston skyline on the other. Sparks fly in the foreground while an Ourco truck crosses the highway at dusk.',
         bodyDraft: true,
         verify: ['supplies industrial gas and welding equipment; 4,500-plus products'],
         items: [
           {
             kind: 'video',
             srcMp4: ourcoHomeMp4,
+            fit: true,
             mp4First: true, // mp4 < webm (measured)
             srcWebm: ourcoHomeWebm,
             poster: ourcoHomePoster,
             frame: 'browser',
-            caption: 'Homepage — the hero in motion',
-            alt: 'The Ourco homepage hero: a welder at work over Houston’s skyline and highway traffic, “Built to Weld”',
+            caption: 'Houston at dusk in motion',
+            captionDraft: true,
+            alt: 'Welding sparks fly as an orange Ourco truck crosses the highway beneath the Houston skyline at sunset.',
           },
         ],
       },
@@ -445,14 +458,15 @@ export const projects = [
             src: ourcoHomeMobile,
             frame: 'phone',
             caption: 'Homepage on a phone',
-            alt: 'Ourco homepage on a phone: the welder hero and “Built to Weld”',
+            alt: 'Ourco’s mobile homepage with a welder, a Houston sunset and a View Industrial Gases button beneath “Built to Weld.”',
           },
           {
             kind: 'image',
             src: ourcoHome,
+            fit: true,
             frame: 'browser',
             caption: 'Built to weld — the homepage says so',
-            alt: 'Ourco industrial homepage hero: “Built to Weld”',
+            alt: 'Ourco’s “Built to Weld” homepage with a steel frame around the welder, highway and painted Houston skyline.',
           },
         ],
       },
@@ -1107,6 +1121,92 @@ export const projects = [
       { type: 'end' },
     ],
   },
+  {
+    id: 'stellar',
+    index: '07',
+    name: 'Stellar Leadership',
+    tag: 'Design in progress',
+    color: 'var(--stellar-flood)',
+    colorFg: 'var(--stellar-flood-fg)',
+    colorInk: 'var(--stellar-accent-ink)',
+    colorDisplay: 'var(--spark)',
+    colorHover: 'var(--stellar-flood)',
+    displayFg: 'var(--anchor-fg)',
+    liveUrl: LIVE_URLS.stellar,
+    palette: {
+      flood: 'var(--stellar-flood)',
+      floodFg: 'var(--stellar-flood-fg)',
+      accent: 'var(--stellar-accent)',
+      accentInk: 'var(--stellar-accent-ink)',
+      ghost: 'var(--stellar-ghost)',
+      surfaces: [
+        { bg: 'var(--stellar-surface-1)', fg: 'var(--stellar-surface-fg)' },
+        { bg: 'var(--stellar-surface-2)', fg: 'var(--stellar-surface-fg)' },
+        { bg: 'var(--stellar-surface-3)', fg: 'var(--stellar-surface-fg)' },
+      ],
+    },
+    monument: ['Stellar', 'Leadership'],
+    slug: 'pg-07',
+    preview: stellarHome,
+    panels: [
+      {
+        type: 'statement',
+        statement: 'A city above the clouds for John and Natalie Saiz. A first look at the site I’m building for Stellar Leadership.',
+        statementDraft: true,
+      },
+      {
+        type: 'media',
+        body: 'I wanted the homepage to feel like the cover of an old science fiction paperback. A flying car cuts across the foreground, with a whole city moving behind it.',
+        bodyDraft: true,
+        items: [{
+          kind: 'image',
+          frame: 'browser',
+          src: stellarHome,
+          fit: true,
+          mobile: { srcSet: `${stellarHomeMobileSm} 480w, ${stellarHomeMobile} 780w` },
+          caption: 'Daylight over the city',
+          captionDraft: true,
+          alt: 'Stellar Leadership by day, with a red flying car, saucer-shaped towers and a ringed planet above the clouds.',
+        }],
+      },
+      {
+        type: 'media',
+        body: 'Visitors can switch from day to night. The sky fills with stars and the headline turns cream so it stays readable.',
+        bodyDraft: true,
+        items: [{
+          kind: 'image',
+          frame: 'browser',
+          src: stellarNight,
+          fit: true,
+          mobile: { srcSet: `${stellarNightMobileSm} 480w, ${stellarNightMobile} 780w` },
+          caption: 'The same view after dark',
+          captionDraft: true,
+          alt: 'Night mode on the Stellar Leadership homepage, with cream lettering and a starry navy sky.',
+        }],
+      },
+      {
+        type: 'media',
+        body: 'Further down the page, I tucked in an arcade game. Players take aim at scope creep and silos with the keyboard, or use their thumbs on a phone.',
+        bodyDraft: true,
+        items: [{
+          kind: 'image',
+          frame: 'browser',
+          src: stellarArcade,
+          fit: true,
+          mobile: { srcSet: `${stellarArcadeMobileSm} 480w, ${stellarArcadeMobile} 780w` },
+          caption: 'Clear the threat board',
+          captionDraft: true,
+          alt: 'A miniature arcade cabinet with rows of pixel icons, a rocket and a bright orange start button.',
+        }],
+      },
+      {
+        type: 'points',
+        label: 'In this design preview',
+        points: ['An illustrated city in 3D', 'Day and night themes', 'An arcade game for keyboard and touch'],
+      },
+      { type: 'end' },
+    ],
+  },
 ]
 
 /* Y1: the about SHAPE is retired from the composition — About opens from
@@ -1116,7 +1216,7 @@ export const projects = [
  * About overlay (R5) — a non-proof entry on the same panel system.
  * Cream backdrop with ink text (10.43:1). Excluded from the Next-proof
  * ring by design; reachable from the wordmark, the index layer, and
- * PG–06's end-panel link. Voice register: plainspoken, owner-friendly —
+ * the last project's end-panel link. Voice register: plainspoken, owner-friendly —
  * statements/points are PLACEHOLDER copy for the G2 pass.
  */
 export const aboutOverlay = {

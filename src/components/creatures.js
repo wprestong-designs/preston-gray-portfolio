@@ -217,6 +217,19 @@ function seahorse(tall) {
   }
 }
 
+// Keep a coloured rim around the white panels against the white stage.
+// The off-centre valve gives all three seams a common, visible origin.
+function beachBall(x, y, diameter) {
+  const s = diameter / 216
+  const hubX = x - 23 * s, hubY = y - 27 * s
+  const panels = [
+    'M-23,-27 Q-56,-52 -48,-84 Q-16,-103 20,-95 Q-26,-73 -23,-27Z',
+    'M-23,-27 Q44,-42 97,-4 Q99,36 73,63 Q49,6 -23,-27Z',
+    'M-23,-27 Q-4,39 -34,91 Q-69,78 -87,43 Q-45,32 -23,-27Z',
+  ].join('').replace(/(-?\d+),(-?\d+)/g, (_, u, v) => (x + u * s) + ',' + (y + v * s))
+  return ink(disc(x, y, diameter), '', panels + oval(hubX, hubY, 19 * s))
+}
+
 function elephant(tall) {
   const x = tall ? 0 : 40
   const head = tall ? pose(12, 170, .685, 1.2) : pose(x, 0)
@@ -233,8 +246,7 @@ function elephant(tall) {
       [484, 162], [727, 1, 1068, 43, 1068, 300], [1068, 337, 1071, 359, 1125, 400],
       [1049, 405, 1025, 354], [933, 524, 554, 507, 447, 354],
     ], '', tall ? '' : 'M799,146Q1000,115 1018,298Q964,147 799,146Z'),
-    ourco: tall ? ink(disc(130, 129, 234), '', 'M41 224Q185 192 172 18L229 46Q245 224 41 224Z')
-      : ink(disc(122, 118, 216), '', 'M32 191Q171 162 148 8L201 32Q221 197 32 191Z'),
+    ourco: tall ? beachBall(114, 137, 218) : beachBall(144, 119, 216),
     pinnacle: head([
       ...(tall ? [[7, 60], [166, 63], [162, 303, 215, 302, 267, 194]] : [[58, 228], [159, 222], [170, 348, 235, 348, 267, 194]]),
       [327, -53, 642, 29, 647, 235], [648, 402, 500, 446, 363, 380],
