@@ -71,3 +71,25 @@ export function cut(start, ...segments) {
   ).join(',') + ')'
   return { ...plate(left + w / 2, top + h / 2, w, h), clip, outline }
 }
+
+// Keep every detail attached to the same contour as the paint. Coordinates are
+// authored in pairs so we can reflect a wing or resize one for a narrower stage.
+export function pose(x, y, sx = 1, sy = Math.abs(sx)) {
+  const X = u => Math.round(x + sx * u)
+  const Y = v => Math.round(y + sy * v)
+  const marks = d => d.replace(/(-?[\d.]+),(-?[\d.]+)/g, (_, u, v) => X(u) + ',' + Y(v))
+  return (points, dark = '', light = '') => ink(
+    cut(...points.map(p => p.map((a, i) => i % 2 ? Y(a) : X(a)))),
+    marks(dark), marks(light),
+  )
+}
+
+export function oval(x, y, r, h = r) {
+  const dx = r * .552, dy = h * .552
+  return `M${x-r},${y}C${x-r},${y-dy} ${x-dx},${y-h} ${x},${y-h}
+    C${x+dx},${y-h} ${x+r},${y-dy} ${x+r},${y}
+    C${x+r},${y+dy} ${x+dx},${y+h} ${x},${y+h}
+    C${x-dx},${y+h} ${x-r},${y+dy} ${x-r},${y}Z`
+}
+
+export const spots = (...dots) => dots.map(p => oval(...p)).join('')

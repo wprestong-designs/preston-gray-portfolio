@@ -215,7 +215,7 @@ export function sliceFrame(time, stage, index, source, direction, paint, pattern
     transform: `${offset} rotate(${angle}deg)`,
     path,
     fromInk: 1 - ramp(gather, 0.01, 0.18),
-    toInk: ramp(progress, 0.76, 0.99),
+    toInk: ramp(progress, 0.82, 0.99),
     seal: 1.45 * ramp(fold, 0.9, 1),
     spray: elapsed > 0 ? sprayPath(paint, elapsed, x, y, progress) : '',
     shade: ramp(gather, 0.38, 0.98) * (1 - 0.68 * open) * (1 - ramp(elapsed, 0.13, 0.34)),

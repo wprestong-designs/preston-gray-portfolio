@@ -17,6 +17,7 @@ import { CREATURES } from './creatures.js'
 import { ADVENTURE } from './adventure.js'
 import { PLAYTHINGS } from './playthings.js'
 import { FOOD } from './food.js'
+import { COLORADO } from './colorado.js'
 import { POSTER_STATES, SCENES } from './poster-scenes.js'
 import { useEffect, useRef, useState } from 'react'
 
@@ -371,6 +372,7 @@ export const LAYOUTS = {
   ...ADVENTURE,
   ...PLAYTHINGS,
   ...FOOD,
+  ...COLORADO,
   // Theme: loose ink daubs, connected regime; one walkable mass.
   swatches: {
     landscape: {

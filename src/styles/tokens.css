@@ -739,6 +739,51 @@
   --signal: #AC2DE9;
 }
 
+[data-theme='wildflower'] {
+  --wildcard: #312A98;
+  --pop-1: #7156F5;
+  --lead: #89B6FA;
+  --pop-2: #00AF68;
+  --support: #FFAE00;
+  --signal: #FF247D;
+}
+
+[data-theme='aspen'] {
+  --wildcard: #3033ED;
+  --pop-1: #F22388;
+  --lead: #77CE09;
+  --pop-2: #00BFC8;
+  --support: #FFC102;
+  --signal: #FF4912;
+}
+
+[data-theme='thermal'] {
+  --wildcard: #FFC100;
+  --pop-1: #7133E9;
+  --lead: #FF142F;
+  --pop-2: #284AC6;
+  --support: #FF7413;
+  --signal: #00B9D5;
+}
+
+[data-theme='headwaters'] {
+  --wildcard: #FFB300;
+  --pop-1: #845BF0;
+  --lead: #00AE82;
+  --pop-2: #00A2FE;
+  --support: #10182A;
+  --signal: #FF3D55;
+}
+
+[data-theme='granite'] {
+  --wildcard: #F7286A;
+  --pop-1: #5A27D7;
+  --lead: #0DBFF1;
+  --pop-2: #FFB800;
+  --support: #00A675;
+  --signal: #FF481A;
+}
+
 /* ==================================================================
    PINNED PROOF BRAND TOKENS — the clients' REAL brand colors.
    Governance (hybrid): these are FIXED. They NEVER live in a

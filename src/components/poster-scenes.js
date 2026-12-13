@@ -54,6 +54,11 @@ export const SCENES = {
   desert: { theme: 'mojave', family: 'mountains' },
   orbit: { theme: 'arcade', family: 'planet' },
   boombox: { theme: 'splash', family: 'object' },
+  pika: { theme: 'wildflower', family: 'animal' },
+  elk: { theme: 'aspen', family: 'herd' },
+  hawk: { theme: 'thermal', family: 'bird' },
+  bear: { theme: 'headwaters', family: 'animal' },
+  bighorn: { theme: 'granite', family: 'herd' },
 }
 
 export const POSTER_STATES = Object.keys(SCENES)

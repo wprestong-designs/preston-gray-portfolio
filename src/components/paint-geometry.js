@@ -98,6 +98,72 @@ export function contour({ box, radii }, sample) {
   return points
 }
 
+// Sample by distance around the perimeter. This gives the same surface
+// tension to long straight segments and densely sampled curves, even
+// where a sharp corner is encoded as a row of coincident vertices.
+function prepareRim(points, uniformAngles) {
+  const count = 96
+  let length = 0
+  for (const [i, p] of points.entries()) {
+    const next = points[(i + 1) % points.length]
+    p.arc = length
+    length += Math.hypot(next.tx - p.tx, next.ty - p.ty)
+  }
+  for (const p of points) p.arc *= count / length
+
+  let cursor = 0
+  const ring = Array.from({ length: count }, (_, i) => {
+    while (points[cursor + 1]?.arc <= i) ++cursor
+    const a = points[cursor]
+    const b = points[cursor + 1] ?? points[0]
+    const f = (i - a.arc) / ((b.arc || count) - a.arc)
+    return { x: mix(a.tx, b.tx, f), y: mix(a.ty, b.ty, f) }
+  })
+
+  // Three periodic averages approximate heat diffusion. Cache three scales
+  // once per flight, then let the field recover the finer details last.
+  function soften(input, radius) {
+    const width = radius * 2 + 1
+    let row = input
+    for (let pass = 0; pass < 3; pass++) {
+      let x = 0, y = 0
+      for (let i = -radius; i <= radius; i++) {
+        x += row[(i + count) % count].x
+        y += row[(i + count) % count].y
+      }
+      row = row.map((_, i) => {
+        const avg = { x: x / width, y: y / width }
+        const add = row[(i + radius + 1) % count]
+        const remove = row[(i + count - radius) % count]
+        x += add.x - remove.x
+        y += add.y - remove.y
+        return avg
+      })
+    }
+    return row
+  }
+  const skin = soften(ring, 1)
+  const rim = soften(skin, 3)
+  const pool = soften(rim, 9)
+  // Cutouts already follow arc length. Plates split their angles evenly
+  // between corners and edges. Keep this spacing on the wet ring and
+  // align its seam by the mean offset so the pull never twists a corner.
+  const step = count / points.length
+  const offset = uniformAngles ?
+    points.reduce((sum, p, i) => sum + p.arc - step * i, 0) / points.length : 0
+  for (const [k, p] of points.entries()) {
+    const arc = uniformAngles ? (count + offset + step * k) % count : p.arc
+    const i = Math.floor(arc) % count, j = (i + 1) % count
+    const f = arc % 1
+    p.poolX = mix(pool[i].x, pool[j].x, f)
+    p.poolY = mix(pool[i].y, pool[j].y, f)
+    p.skinX = mix(skin[i].x, skin[j].x, f)
+    p.skinY = mix(skin[i].y, skin[j].y, f)
+    p.rimX = mix(rim[i].x, rim[j].x, f)
+    p.rimY = mix(rim[i].y, rim[j].y, f)
+  }
+}
+
 // Cache the outline and the droplets' individual trajectories. Their seed
 // belongs to the shape and its destination, never the poster's shuffle bag.
 export function preparePaint(target, velocity, index) {
@@ -127,9 +193,13 @@ export function preparePaint(target, velocity, index) {
   const points = contour(target, (a, tx, ty) => {
     const ux = Math.cos(a)
     const uy = Math.sin(a)
+    // A wave starts at the leading edge and runs back along both sides.
+    // A slight cross-current offsets the arrival at opposite corners.
+    const lead = Math.cos(a - pullAngle)
     const pole = long ? Math.cos(a - axis) : Math.sin(2 * (a - tilt))
     const forward = Math.cos(a - heading)
     const wide = Math.sin(a - heading)
+    const pressure = 3.4 * lead + 0.64 * wide
     // Behind the bead a curved tongue of ink stays attached to the
     // centre for an instant. It thins as the leading edge stretches.
     const wake = Math.max(0, -forward) ** 9
@@ -146,7 +216,7 @@ export function preparePaint(target, velocity, index) {
       x: radius * ux, y: radius * uy, tx, ty,
       // Focus tension on the facing edge and on the corners or poles
       // of the destination. A narrow peak draws out a strand of paint.
-      lead: Math.cos(a - pullAngle),
+      lead, pulseSin: Math.sin(pressure), pulseCos: Math.cos(pressure),
       pole: smooth(pole ** (long ? 4 : 2)),
       wave: Math.sin(3 * a + index), curl: Math.cos(3 * a + index),
       sx: radius * (radiusScale * ux - curl * uy + 0.41 * stretch * forward * cos),
@@ -155,6 +225,7 @@ export function preparePaint(target, velocity, index) {
       tailY: -tail * (sin - cos * (0.14 + 0.3 * wide)),
     }
   })
+  prepareRim(points, !box.outline)
   const drops = Array.from({ length: 18 }, (_, i) => {
     const jet = jets[i % jets.length]
     const a = jet.a + jet.bend * 0.45 + (rng() - 0.5) * 0.53
@@ -168,25 +239,29 @@ export function preparePaint(target, velocity, index) {
     const rim = points.reduce((best, p) => dist(p) < dist(best) ? p : best)
     const r = i < 3 ? 7 + rng() * 5 : 1.6 + rng() ** 1.25 * 5.8
     return {
-      tx: destination.x + 0.86 * rim.tx, ty: destination.y + 0.86 * rim.ty,
+      rim,
       x: dx, y: dy, r, angle: a,
       delay: 0.052 + rng() * 0.044, drag: rng() * 0.18,
     }
   })
-  return { velocity: { x: cos * distance, y: sin * distance }, destination, radius, points, drops }
+  // A thin stroke can carry less of a swell than a broad sheet.
+  const depth = Math.min(1.5, Math.min(box.w, box.h) / 330)
+  return { depth, velocity: { x: cos * distance, y: sin * distance }, destination, radius, points, drops }
 }
 
-// Each boundary point feels the new shape's pull at a different time.
-// A moving wave rounds the spikes back into liquid before the corners
-// emerge. On the last frame every sample is exactly on the destination.
+// The pull first draws out a soft, broad pool. A pressure wave travels
+// around its rim as the paint fills the sides, then runs into the corners.
 export function paintPath(paint, elapsed, cx, cy, progress) {
   const { points } = paint
   const spread = ramp(elapsed, 0.056, BURST_SECONDS)
   const trail = ramp(elapsed, 0.052, 0.118) * (1 - ramp(elapsed, 0.14, BURST_SECONDS))
   const scale = mix(1, WET_SCALE, spread) - 0.28 * Math.sin(Math.PI * spread)
-  const flow = Math.sin(Math.PI * ramp(progress, 0, 0.8))
+  const flow = Math.sin(Math.PI * progress)
   const tension = ramp(progress, 0.055, 0.43)
   const strain = ramp(progress, 0.09, 0.43) * (1 - ramp(progress, 0.46, 0.80))
+  const surge = paint.depth * ramp(progress, 0.25, 0.57) * (1 - ramp(progress, 0.71, 1))
+  const pulse = 14 * progress - 7.5
+  const roll = Math.sin(pulse), crest = Math.cos(pulse)
   const phase = 8 * progress
   const sin = Math.sin(phase)
   const cos = Math.cos(phase)
@@ -196,21 +271,29 @@ export function paintPath(paint, elapsed, cx, cy, progress) {
     const prevX = x
     const prevY = y
     const wave = p.wave * cos + p.curl * sin
-    // Momentum carries the bulk later than the leading rim. Each part
-    // of the outline decelerates on contact and sends a ripple back.
     const front = smooth(Math.max(0, p.lead) ** 5)
-    const local = progress + (0.085 * p.lead + 0.024 * p.wave) * flow
-    const fill = ramp(local, 0.29, 0.80)
-    const catchUp = 0.055 * Math.sin(2 * Math.PI * ramp(local, 0.68, 1))
+    const local = progress + (0.09 * p.lead + 0.03 * p.wave) * flow
+    const fill = ramp(local, 0.26, 0.79)
+    const catchUp = 0.045 * Math.sin(2 * Math.PI * ramp(local, 0.65, 1))
     const tug = fill + (1 - fill) * strain * (0.49 * p.pole + 0.33 * front) + catchUp
     const stretch = strain * (0.82 * front + 0.06 * p.lead)
     const ripple = 1 + 0.16 * flow * wave
     const wetX = mix(p.x, p.sx, spread) * scale + p.tailX * trail
     const wetY = mix(p.y, p.sy, spread) * scale + p.tailY * trail
-    x = mix(mix(wetX, p.x * 0.77, tension) * ripple - p.y * 0.16 * flow, p.tx, tug)
-      + (paint.destination.x - cx) * stretch
-    y = mix(mix(wetY, p.y * 0.77, tension) * ripple + p.x * 0.16 * flow, p.ty, tug)
-      + (paint.destination.y - cy) * stretch
+    // Resolve broad curves, then smaller features. Only the last fifth
+    // of local travel can reach an exact vertex or a straight line.
+    const edge = ramp(local, 0.44, 0.87)
+    const skin = ramp(local, 0.67, 0.965)
+    const set = ramp(local, 0.80, 1)
+    // Bypass interpolation on contact so rounding preserves the exact endpoint.
+    const tx = set === 1 ? p.tx : mix(mix(p.poolX, p.rimX, edge), mix(p.skinX, p.tx, set), skin)
+    const ty = set === 1 ? p.ty : mix(mix(p.poolY, p.rimY, edge), mix(p.skinY, p.ty, set), skin)
+    const pressure = p.pulseSin * crest + p.pulseCos * roll
+    const swell = surge * (0.27 * pressure + 0.12 * wave)
+    x = mix(mix(wetX, p.x * 0.77, tension) * ripple - p.y * 0.16 * flow, tx, tug)
+      + (paint.destination.x - cx) * stretch + swell * p.x
+    y = mix(mix(wetY, p.y * 0.77, tension) * ripple + p.x * 0.16 * flow, ty, tug)
+      + (paint.destination.y - cy) * stretch + swell * p.y
     if (i < 0) continue
     // A periodic quadratic spline keeps a smooth tangent at every join.
     const midpoint = `${round((x + prevX) / 2)} ${round((y + prevY) / 2)}`
@@ -231,17 +314,19 @@ export function sprayPath(paint, elapsed, x, y, progress) {
     const t = elapsed - drop.delay
     if (t <= 0) continue
     const fly = 1 - (1 - clamp(t / (BURST_SECONDS - drop.delay))) ** 2
-    const back = ramp(progress, drop.drag * 0.46, 0.43 + drop.drag)
-    const merge = ramp(progress, 0.46 + drop.drag, 0.76 + drop.drag * 0.51)
+    const back = ramp(progress, drop.drag * 0.46, 0.5 + drop.drag)
+    const merge = ramp(progress, 0.42 + drop.drag, 0.64 + drop.drag * 0.86)
     if (merge >= 1) continue
     const sx = paint.velocity.x + drop.x * fly
     const sy = paint.velocity.y + drop.y * fly
-    // The smallest drops react first. Their arcing tracks make the pull
-    // visible before the sheet has even started to move.
+    // Flecks join the moving pool. A fixed destination would outline
+    // a straight edge in dots while the sheet is still liquid.
+    const tx = x + drop.rim.poolX * 0.77
+    const ty = y + drop.rim.poolY * 0.77
     const bend = 0.09 * Math.sin(Math.PI * back)
-    const cx = mix(sx, drop.tx, back) - (drop.ty - sy) * bend - x
-    const cy = mix(sy, drop.ty, back) + (drop.tx - sx) * bend - y
-    const towards = Math.atan2(drop.ty - sy, drop.tx - sx)
+    const cx = mix(sx, tx, back) - (ty - sy) * bend - x
+    const cy = mix(sy, ty, back) + (tx - sx) * bend - y
+    const towards = Math.atan2(ty - sy, tx - sx)
     const delta = towards - drop.angle
     const angle = drop.angle + Math.atan2(Math.sin(delta), Math.cos(delta)) * ramp(back, 0, 0.23)
     const r = drop.r * ramp(t, 0, 0.055) * (1 - merge)
