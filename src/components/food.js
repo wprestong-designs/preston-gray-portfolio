@@ -58,12 +58,19 @@ function bowl(tall) {
   const foot = tall ? 964 : 541
   const base = tall ? 1001 : 578
   const r = tall ? 74 : 78
-  const waves = repeat(tall ? 4 : 3, j => repeat(tall ? 6 : 9, i => {
+  const rows = tall ? 4 : 3
+  const spacing = tall ? 53 : 51
+  const waves = repeat(rows, j => repeat(tall ? 6 : 9, i => {
     const cx = x + (i * 2 - (tall ? 5 : 8) + j % 2) * r
-    const cy = y + 117 + 0.72*r*j
+    const cy = y + 112 + spacing*j
     return repeat(3, k => {
       const d = r - k*20 - 7
-      return `M${cx-d} ${cy}a${d} ${d} 0 0 1 ${2*d} 0h-9a${d-9} ${d-9} 0 0 0 ${18-2*d} 0Z`
+      // End each arc inside the following crest, or just above the foot.
+      const next = Math.sqrt(Math.max(0, (r-11)**2 - (r-d)**2)) - spacing
+      const trim = Math.max(0, j < rows - 1 ? next : cy - foot + 6)
+      const outer = Math.sqrt(d*d - trim*trim)
+      const inner = Math.sqrt((d-9)**2 - trim*trim)
+      return `M${cx-outer} ${cy-trim}a${d} ${d} 0 0 1 ${2*outer} 0h${inner-outer}a${d-9} ${d-9} 0 0 0 ${-2*inner} 0Z`
     })
   }))
   return ink(cut([x-w,y], [x+w,y], [x+w-10,foot-86,x+162,foot,x+115,foot],
