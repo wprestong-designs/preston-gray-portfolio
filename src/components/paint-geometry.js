@@ -19,7 +19,7 @@ const round = (x) => Math.round(x * 10) / 10
 // to nearby destinations once per turn, avoiding unnecessary crossings.
 export function throwsFor(layout, stage, direction) {
   // Offset the fan a little for each destination without advancing the
-  // layout shuffle. The upper throws leave space for their drips.
+  // layout shuffle.
   const anchor = layout.fieldintel
   const scatter = makeRng(Math.round(247 * anchor.x + 31 * anchor.w + anchor.h))
   const slots = [
@@ -173,74 +173,14 @@ export function preparePaint(target, velocity, index) {
       delay: 0.052 + rng() * 0.044, drag: rng() * 0.18,
     }
   })
-  // Anchor each run to a low point with room for a neck. Avoid a
-  // crowded pair on the same lobe and vary how quickly the paint feeds.
-  // Find the bottom of the sheet on both sides of the neck. A thin
-  // spike cannot support a wide run, even if its tip hangs the lowest.
-  const underside = (x) => {
-    let y = -Infinity
-    let prev = points.at(-1)
-    for (const p of points) {
-      if ((prev.sx < x) !== (p.sx < x)) {
-        y = Math.max(y, mix(prev.sy, p.sy, (x - prev.sx) / (p.sx - prev.sx)))
-      }
-      prev = p
-    }
-    return y
-  }
-  const span = radius * 0.13
-  const roots = points.map(p => ({
-    p, height: Math.min(p.sy, underside(p.sx - span), underside(p.sx + span)),
-  }))
-  const runs = []
-  for (const side of index % 2 ? [1, -1] : [-1, 1]) {
-    const column = side * radius * (0.21 + rng() * 0.47)
-    const score = ({ height, p }) => height - 1.2 * Math.abs(p.sx - column)
-    const { p: root, height } = roots.reduce((best, r) => score(r) > score(best) ? r : best)
-    if (runs.length && (rng() < 0.28 || Math.abs(root.sx - runs[0].root.sx) < 0.46 * radius)) continue
-    const width = runs.length ? 3.6 + rng() * 2.7 : 6.8 + rng() * 3.3
-    runs.push({
-      root, inset: (root.sy - height) * WET_SCALE, width, length: width * (5.5 + 7.5 * rng()),
-      start: BURST_SECONDS + 0.08 + rng() * (runs.length ? 0.54 : 0.24),
-      duration: 0.91 + rng() * 0.63,
-    })
-  }
-  return { velocity: { x: cos * distance, y: sin * distance }, destination, radius, points, drops, runs }
-}
-
-// A rivulet flares into the parent colour, narrows, then swells at its
-// rounded tip. Gravity stretches the neck until the next shape pulls it up.
-function rivulet(run, x, y, elapsed, progress) {
-  const t = clamp((elapsed - run.start) / run.duration)
-  const feed = (1 - ramp(progress, 0, 0.19))
-  if (t <= 0 || feed === 0) return null
-  // Surface tension makes a lip first. The weight of the bead then
-  // draws a narrower, straight trail down the canvas. Its root stays put.
-  const w = run.width * ramp(t, 0, 0.27) * Math.sqrt(feed)
-  const h = run.length * smooth(t ** 1.34) * feed
-  const neck = w * (0.76 - 0.24 * t)
-  const base = Math.max(h * 0.3, h - 2.4 * w)
-  const p = (u, v) => `${round(x + u)} ${round(y + v)}`
-  return {
-    path: `M${p(0, -3 * w)}
-      Q${p(1.7 * w, -2 * w)} ${p(1.35 * w, -0.65 * w)}
-      Q${p(neck, 0)} ${p(neck, base * 0.48)}
-      C${p(neck, base)} ${p(w, h - 1.1 * w)} ${p(w, h)}
-      C${p(w, h + 1.38 * w)} ${p(-w, h + 1.38 * w)} ${p(-w, h)}
-      C${p(-w, h - 1.1 * w)} ${p(-neck, base)} ${p(-neck, base * 0.48)}
-      Q${p(-neck, 0)} ${p(-1.35 * w, -0.65 * w)}
-      Q${p(-1.7 * w, -2 * w)} ${p(0, -3 * w)}Z`,
-    light: `M${p(-0.71 * w, h)}q0 ${round(w)} ${round(w)} ${round(w * 0.72)}q${round(-0.53 * w)} 0 ${round(-w)} ${round(-0.72 * w)}Z`,
-  }
+  return { velocity: { x: cos * distance, y: sin * distance }, destination, radius, points, drops }
 }
 
 // Each boundary point feels the new shape's pull at a different time.
 // A moving wave rounds the spikes back into liquid before the corners
 // emerge. On the last frame every sample is exactly on the destination.
 export function paintPath(paint, elapsed, cx, cy, progress) {
-  const { points, runs } = paint
-  // The wet footprint sets on contact. After that only the runs move
-  // until the field pulls all of the paint towards the next formation.
+  const { points } = paint
   const spread = ramp(elapsed, 0.056, BURST_SECONDS)
   const trail = ramp(elapsed, 0.052, 0.118) * (1 - ramp(elapsed, 0.14, BURST_SECONDS))
   const scale = mix(1, WET_SCALE, spread) - 0.28 * Math.sin(Math.PI * spread)
@@ -250,7 +190,7 @@ export function paintPath(paint, elapsed, cx, cy, progress) {
   const phase = 8 * progress
   const sin = Math.sin(phase)
   const cos = Math.cos(phase)
-  let x, y, start, path = '', drips = '', glints = ''
+  let x, y, start, path = ''
   for (let i = -1; i < points.length; ++i) {
     const p = points[i < 0 ? points.length - 1 : i]
     const prevX = x
@@ -272,16 +212,6 @@ export function paintPath(paint, elapsed, cx, cy, progress) {
     y = mix(mix(wetY, p.y * 0.77, tension) * ripple + p.x * 0.16 * flow, p.ty, tug)
       + (paint.destination.y - cy) * stretch
     if (i < 0) continue
-    if (elapsed > BURST_SECONDS && progress < 0.19) {
-      for (const run of runs) {
-        if (p !== run.root) continue
-        const drip = rivulet(run, x, y - run.inset, elapsed, progress)
-        if (drip) {
-          drips += drip.path
-          glints += drip.light
-        }
-      }
-    }
     // A periodic quadratic spline keeps a smooth tangent at every join.
     const midpoint = `${round((x + prevX) / 2)} ${round((y + prevY) / 2)}`
     if (!i) {
@@ -291,7 +221,7 @@ export function paintPath(paint, elapsed, cx, cy, progress) {
       path += `${round(prevX)} ${round(prevY)} ${midpoint} `
     }
   }
-  return { path: path + `${round(x)} ${round(y)} ${start}Z` + drips, glints }
+  return path + `${round(x)} ${round(y)} ${start}Z`
 }
 
 // The spray stains the canvas on impact and stays pinned until reflow.

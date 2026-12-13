@@ -4,7 +4,7 @@ import { BURST_SECONDS, contour, paintPath, sprayPath } from './paint-geometry.j
 export const GATHER = 1.68
 export const RELEASE = GATHER + 0.88
 export const IMPACT = RELEASE + BURST_SECONDS
-export const REFLOW = IMPACT + 1.55
+export const REFLOW = IMPACT + 0.30
 export const TURN_SECONDS = REFLOW + 1.88
 const CUTS = [-1, -0.72, -0.46, -0.13, 0.21, 0.54, 1]
 const PI = Math.PI
@@ -167,7 +167,7 @@ export function sliceFrame(time, stage, index, source, direction, paint, pattern
   const radius = 204 - 163 * squeeze + 90 * open
   const progress = clamp((now - REFLOW - slot * 0.20) /
     (TURN_SECONDS - REFLOW - slot * 0.25))
-  let x, y, angle, path, cap = ''
+  let x, y, angle, path
   if (elapsed <= 0) {
     const { dx, dy } = source
     const fall = pull(clamp(gather / 0.97))
@@ -206,16 +206,14 @@ export function sliceFrame(time, stage, index, source, direction, paint, pattern
     path = melt < 1 ? liquefy(source, melt, field) :
       wrap(index, pattern, direction, phase, radius, bead, fold, field)
   } else {
-    const face = paintPath(paint, elapsed, x, y, progress)
-    path = face.path
-    cap = face.glints
+    path = paintPath(paint, elapsed, x, y, progress)
     angle = 0
   }
   const offset = `translate(${stage.w / 2 + x}px, ${stage.h / 2 + y}px)`
   return {
     offset,
     transform: `${offset} rotate(${angle}deg)`,
-    path, cap,
+    path,
     fromInk: 1 - ramp(gather, 0.01, 0.18),
     toInk: ramp(progress, 0.76, 0.99),
     seal: 1.45 * ramp(fold, 0.9, 1),

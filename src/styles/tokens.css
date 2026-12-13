@@ -559,6 +559,186 @@
   --signal: #FFBD00;
 }
 
+[data-theme='coral'] {
+  --wildcard: #5521CF;
+  --pop-1: #FF6722;
+  --lead: #069EDC;
+  --pop-2: #F63297;
+  --support: #9617A3;
+  --signal: #FF374C;
+}
+
+[data-theme='storybook'] {
+  --wildcard: #FCA102;
+  --pop-1: #5F23BC;
+  --lead: #E32176;
+  --pop-2: #27B7F4;
+  --support: #7ECD06;
+  --signal: #F84313;
+}
+
+[data-theme='stereo'] {
+  --wildcard: #6033E7;
+  --pop-1: #00C8DA;
+  --lead: #FB287D;
+  --pop-2: #062D4E;
+  --support: #520544;
+  --signal: #FFA800;
+}
+
+[data-theme='bamboo'] {
+  --wildcard: #0B875B;
+  --pop-1: #98C72A;
+  --lead: #12C2B4;
+  --pop-2: #302A68;
+  --support: #15273D;
+  --signal: #FFB6DE;
+}
+
+[data-theme='umami'] {
+  --wildcard: #006562;
+  --pop-1: #FFC10E;
+  --lead: #8DD000;
+  --pop-2: #FF7612;
+  --support: #FA2181;
+  --signal: #3022D9;
+}
+
+[data-theme='tulipfield'] {
+  --wildcard: #FFBF05;
+  --pop-1: #53C2F8;
+  --lead: #82D112;
+  --pop-2: #EB215B;
+  --support: #2D18B9;
+  --signal: #008965;
+}
+
+[data-theme='disco'] {
+  --wildcard: #F73071;
+  --pop-1: #5826AC;
+  --lead: #04C4C8;
+  --pop-2: #FF9100;
+  --support: #184BFC;
+  --signal: #FFC700;
+}
+
+[data-theme='plumage'] {
+  --wildcard: #713DE5;
+  --pop-1: #17BF9E;
+  --lead: #FA368F;
+  --pop-2: #FFB20D;
+  --support: #32A1EA;
+  --signal: #182597;
+}
+
+[data-theme='alpine'] {
+  --wildcard: #FE477C;
+  --pop-1: #3174E7;
+  --lead: #04C0BA;
+  --pop-2: #8D34DD;
+  --support: #FFB905;
+  --signal: #FF551A;
+}
+
+[data-theme='encore'] {
+  --wildcard: #FF572A;
+  --pop-1: #6E1CE2;
+  --lead: #133C76;
+  --pop-2: #ED005B;
+  --support: #76D300;
+  --signal: #00CAD3;
+}
+
+[data-theme='parade'] {
+  --wildcard: #5A2CC7;
+  --pop-1: #003AAD;
+  --lead: #00B7CF;
+  --pop-2: #FF8629;
+  --support: #EE1672;
+  --signal: #AFCD0C;
+}
+
+[data-theme='goldengate'] {
+  --wildcard: #FFC500;
+  --pop-1: #09ACEC;
+  --lead: #281E89;
+  --pop-2: #FB3208;
+  --support: #D6005B;
+  --signal: #38D49D;
+}
+
+[data-theme='circuit'] {
+  --wildcard: #EF3081;
+  --pop-1: #3C18B2;
+  --lead: #009783;
+  --pop-2: #FF6B1D;
+  --support: #00C4F4;
+  --signal: #FBC500;
+}
+
+[data-theme='moonrise'] {
+  --wildcard: #FFA700;
+  --pop-1: #572174;
+  --lead: #1348B5;
+  --pop-2: #ED4C30;
+  --support: #51C4EC;
+  --signal: #F92C6A;
+}
+
+[data-theme='confetti'] {
+  --wildcard: #FF4D18;
+  --pop-1: #FFB300;
+  --lead: #FF284B;
+  --pop-2: #6822DC;
+  --support: #F32697;
+  --signal: #00BFC4;
+}
+
+[data-theme='roadtrip'] {
+  --wildcard: #FF9B00;
+  --pop-1: #F42570;
+  --lead: #1ACBC7;
+  --pop-2: #1251DD;
+  --support: #5E24BD;
+  --signal: #D0265F;
+}
+
+[data-theme='pixel'] {
+  --wildcard: #4133EB;
+  --pop-1: #04CDA4;
+  --lead: #FF5712;
+  --pop-2: #FFBA01;
+  --support: #E60D80;
+  --signal: #8DDB12;
+}
+
+[data-theme='kelp'] {
+  --wildcard: #0963BE;
+  --pop-1: #31C59E;
+  --lead: #6C289A;
+  --pop-2: #FF8E00;
+  --support: #E62389;
+  --signal: #71C314;
+}
+
+[data-theme='vinyl'] {
+  --wildcard: #E91D45;
+  --pop-1: #5028E7;
+  --lead: #011D3F;
+  --pop-2: #29C1FF;
+  --support: #FFB800;
+  --signal: #00C69A;
+}
+
+[data-theme='starlight'] {
+  --wildcard: #251572;
+  --pop-1: #EA2A70;
+  --lead: #058B86;
+  --pop-2: #FF9812;
+  --support: #21BDF4;
+  --signal: #AC2DE9;
+}
+
 /* ==================================================================
    PINNED PROOF BRAND TOKENS — the clients' REAL brand colors.
    Governance (hybrid): these are FIXED. They NEVER live in a

@@ -20,7 +20,6 @@ export default function SphereSlice({ turn, stage, index, source, target, veloci
   const fromInk = useTransform(frame, (f) => f.fromInk)
   const toInk = useTransform(frame, (f) => f.toInk)
   const seal = useTransform(frame, (f) => f.seal)
-  const cap = useTransform(frame, (f) => f.cap)
   const spray = useTransform(frame, (f) => f.spray)
   const offset = useTransform(frame, (f) => f.offset)
 
@@ -44,7 +43,6 @@ export default function SphereSlice({ turn, stage, index, source, target, veloci
         <motion.g style={{ transform, originX: 0, originY: 0, transformBox: 'view-box' }}>
           <motion.path d={d} pointerEvents="visiblePainted" stroke={ink} strokeWidth={seal} strokeLinejoin="round" />
           <motion.path d={d} fill={`url(#${id})`} opacity={shade} />
-          <motion.path d={cap} fill="var(--chrome-paper)" opacity="0.42" />
           {(source.ink || target.ink) && (
             <g clipPath={'url(#' + id + '-cut)'}>
               {source.ink && (

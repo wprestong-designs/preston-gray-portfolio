@@ -93,7 +93,7 @@ async function passT(page) {
   await mkdir(join(OUT, 'trans'), { recursive: true })
   const SAMPLES = [
     GATHER * 0.55, GATHER + 0.1, RELEASE - 0.08, IMPACT,
-    IMPACT + 0.55, REFLOW - 0.10, REFLOW + 0.43, REFLOW + 0.81,
+    IMPACT + 0.08, REFLOW - 0.04, REFLOW + 0.43, REFLOW + 0.81,
     TURN_SECONDS - 0.46, TURN_SECONDS - 0.08,
   ].map((seconds) => Math.round(seconds * 1000))
   // Freeze time while screenshots are written. Even on a busy machine
@@ -162,24 +162,23 @@ async function passT(page) {
           }
         }
         if (s === 4 || s === 5) {
-          // Drops and the sheet must stick in screen space. Only the
-          // secondary drip paths are allowed to grow during this hold.
+          // The entire splat stays fixed in screen space until reflow.
           const stamp = await page.locator('.comp-slice').evaluateAll(slices =>
             slices.map(slice => ['path[pointer-events]', '.comp-spray'].map(selector => {
               const path = slice.querySelector(selector)
               const { a, b, c, d, e, f } = path.getScreenCTM()
               const data = path.getAttribute('d')
-              return [a, b, c, d, e, f, selector === '.comp-spray' ? data : data.split('Z')[0]]
+              return [a, b, c, d, e, f, data]
             })))
           if (s === 4) impact = JSON.stringify(stamp)
           else if (JSON.stringify(stamp) !== impact) throw Error(`Sliding paint at ${orient} ${a}->${b}`)
         }
         if (s === 5) {
-          // A run is a second closed subpath on the clickable colour.
+          // Each clickable colour must remain one continuous closed contour.
           const faces = await page.locator('.comp-slice path[pointer-events]').evaluateAll((nodes) =>
             nodes.map((node) => node.getAttribute('d')))
-          if (faces.length !== 6 || faces.some((d) => !d?.includes('ZM'))) {
-            throw Error(`Paint reformed before it could drip at ${orient} ${a}->${b}`)
+          if (faces.length !== 6 || faces.some((d) => !d || !/^M[^MZ]+Z$/.test(d))) {
+            throw Error(`Unexpected splat contour at ${orient} ${a}->${b}`)
           }
         }
         await comp.screenshot({ path: join(OUT, 'trans', `${orient}__${theme}__${a}-${b}__f${s}.png`) })

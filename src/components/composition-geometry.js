@@ -13,6 +13,10 @@ import { GARDEN } from './garden.js'
 import { WORLDS } from './worlds.js'
 import { WILDLIFE } from './wildlife.js'
 import { OBJECTS } from './objects.js'
+import { CREATURES } from './creatures.js'
+import { ADVENTURE } from './adventure.js'
+import { PLAYTHINGS } from './playthings.js'
+import { FOOD } from './food.js'
 import { POSTER_STATES, SCENES } from './poster-scenes.js'
 import { useEffect, useRef, useState } from 'react'
 
@@ -363,6 +367,10 @@ export const LAYOUTS = {
   ...WORLDS,
   ...WILDLIFE,
   ...OBJECTS,
+  ...CREATURES,
+  ...ADVENTURE,
+  ...PLAYTHINGS,
+  ...FOOD,
   // Theme: loose ink daubs, connected regime; one walkable mass.
   swatches: {
     landscape: {
