@@ -770,10 +770,10 @@ export function legalEdge(a, b) {
   return pairMotionOK(a, b)
 }
 
-export function buildTransitionGraph() {
+export function buildTransitionGraph(states = POSTER_STATES) {
   const graph = {}
-  POSTER_STATES.forEach((a) => {
-    graph[a] = POSTER_STATES.filter((b) => legalEdge(a, b))
+  states.forEach((a) => {
+    graph[a] = states.filter((b) => legalEdge(a, b))
   })
   if (import.meta.env?.DEV) {
     Object.entries(graph).forEach(([s, ns]) => {

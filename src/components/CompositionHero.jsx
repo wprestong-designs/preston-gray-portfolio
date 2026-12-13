@@ -30,7 +30,7 @@ import {
   isValidColorway,
   resolveFill,
 } from '../data/colorways.js'
-import { SCENES, OPENING, POSTER_ROLE } from './poster-scenes.js'
+import { SCENES, POSTER_ROTATIONS, POSTER_ROLE } from './poster-scenes.js'
 import { makeRng, makeWalk, THEMES } from './composition-random.js'
 import { useFloodColor } from '../context/flood-context.js'
 import { useProofOverlay } from '../context/overlay-context.js'
@@ -482,26 +482,18 @@ export default function CompositionHero({
   const forcedTheme = harness && THEMES.includes(params.get('theme')) ? params.get('theme') : null
 
   const showcase = import.meta.env.DEV && params.get('showcase')
-  const opening = showcase && POSTER_STATES.includes(showcase) ? showcase : OPENING
+  const orientation = useOrientation()
+  // ?showcase=1 previews this selection in order. The studio can still
+  // run the catalogue with ?showcase=all or start at a named illustration.
+  const namedStart = showcase && POSTER_STATES.includes(showcase)
+  const rotation = showcase === 'all' || namedStart ? POSTER_STATES : POSTER_ROTATIONS[orientation]
+  const opening = namedStart ? showcase : rotation[0]
   const engine = useRef(null)
-  useEffect(() => {
-    if (engine.current) return
-    // ?showcase=1 runs the complete series. A scene name starts there.
-    if (showcase) {
-      let i = POSTER_STATES.indexOf(opening)
-      engine.current = { next: () => POSTER_STATES[++i % POSTER_STATES.length] }
-      return
-    }
-    const seed = (import.meta.env.DEV && Number(params.get('seed'))) || (harness ? 1 : Date.now() >>> 0)
-    const walk = makeWalk(buildTransitionGraph(), makeRng(seed), { start: opening })
-    engine.current = { next: walk.advance }
-  }, [harness, opening, params, showcase])
   // R3: touch is first-class — the cycle runs and shapes are live links
   // everywhere. Only reduced motion pins the static opening picture state
   // (shapes stay tappable).
   const staticLayout = reducedMotion
 
-  const orientation = useOrientation()
   const stage = STAGES[orientation]
   const [wrapRef, fit] = useStageFit(stage)
   // useStageFit starts at {scale:1,x:0,y:0} until its ResizeObserver fires;
@@ -573,7 +565,11 @@ export default function CompositionHero({
   // Finish on a complete, usable poster on any interruption. Removing the
   // SVGs reveals the already-positioned anchors in the same commit.
   const held = composer || staticLayout || stopped || paused || overlayOpen || tabHidden || introActive
-  if (turn && (held || lastOrientation !== orientation)) {
+  // Keep a shared illustration on resize. Otherwise switch both the
+  // drawing and its inks before the new layout can paint, even if paused.
+  if (lastOrientation !== orientation && !harness && !introActive && !rotation.includes(stateName)) {
+    setScene({ name: opening, theme: SCENES[opening].theme, turn: null })
+  } else if (turn && (held || lastOrientation !== orientation)) {
     setScene({ ...scene, turn: null })
   }
 
@@ -588,15 +584,25 @@ export default function CompositionHero({
   }, [turn])
 
   useEffect(() => {
-    if (held || harness || turn) return undefined
+    if (harness || introActive || rotation.length < 2) return undefined
+    // Seed from the visible scene, including an illustration retained
+    // through a resize. Pause/resume keeps the same walk and history.
+    if (!showcase && engine.current?.rotation !== rotation) {
+      const seed = (import.meta.env.DEV && Number(params.get('seed'))) || Date.now()
+      const graph = buildTransitionGraph(rotation)
+      const walk = makeWalk(graph, makeRng(seed), { start: stateName })
+      engine.current = { rotation, next: walk.advance }
+    }
+    if (held || turn) return undefined
     const timer = setTimeout(() => {
-      if (!engine.current) return
-      const name = engine.current.next()
+      const name = showcase
+        ? rotation[(rotation.indexOf(stateName) + 1) % rotation.length]
+        : engine.current.next()
       const clock = motionValue(0)
       setScene((s) => nextScene(s, name, SCENES[name].theme, clock))
     }, CYCLE_MS)
     return () => clearTimeout(timer)
-  }, [held, harness, turn])
+  }, [held, harness, introActive, turn, rotation, stateName, params, showcase])
 
   // Grammar check while art-directing + cycle-motion validator (dev warn if
   // any adjacent pair fails the §5 minimum-motion threshold).

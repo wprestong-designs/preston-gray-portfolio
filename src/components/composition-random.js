@@ -1,4 +1,4 @@
-import { OPENING, SCENES } from './poster-scenes.js'
+import { SCENES } from './poster-scenes.js'
 
 // A seeded walk gives the production player and the browser harness
 // the same ordering and enforces a cooldown on similar subjects.
@@ -68,7 +68,7 @@ export function makeWalk(graph, rng, { start, avoidLast = 3 } = {}) {
 
 /* Run the walk `steps` times from a fixed seed and tally state visits — the
    coverage proof (evidence the whole roster gets traversed, no starvation). */
-export function walkCoverage(graph, seed, steps, start = OPENING) {
+export function walkCoverage(graph, seed, steps, start = Object.keys(graph)[0]) {
   const rng = makeRng(seed)
   const walk = makeWalk(graph, rng, { start })
   const counts = {}

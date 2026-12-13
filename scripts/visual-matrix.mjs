@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { buildTransitionGraph, contrastRatio, GROUND_CONTRAST_FLOOR, POSTER_STATES as STATES } from '../src/components/composition-geometry.js'
 import { walkCoverage, THEMES, SITE_THEMES } from '../src/components/composition-random.js'
-import { SCENES, OPENING, POSTER_IDS } from '../src/components/poster-scenes.js'
+import { SCENES, POSTER_ROTATIONS, POSTER_IDS } from '../src/components/poster-scenes.js'
 import { GATHER, RELEASE, IMPACT, REFLOW, TURN_SECONDS } from '../src/components/sphere-geometry.js'
 
 const BASE = process.env.BASE_URL || 'http://localhost:5173'
@@ -74,7 +74,7 @@ async function passM(page) {
           }, POSTER_IDS)
           if (hidden.length) throw Error(`Covered link at ${orient} ${state}: ${hidden.join(', ')}`)
         }
-        if (state === OPENING && orient === 'landscape') {
+        if (state === POSTER_ROTATIONS[orient][0]) {
           const colors = await page.locator('a.comp-shape').evaluateAll((links) =>
             links.map((link) => getComputedStyle(link).backgroundColor))
           if (new Set(colors).size !== POSTER_IDS.length) throw Error(`Missing or duplicate ink in ${theme}`)
@@ -268,29 +268,33 @@ async function passC(page) {
 }
 
 async function passV() {
-  // Coverage proof — play the art-directed pairs for N steps, report visit
-  // counts (evidence the whole matrix gets traversed, no starvation).
-  const graph = buildTransitionGraph()
-  const STEPS = 900
-  const walk = walkCoverage(graph, SEED, STEPS)
-  const bag = {}
-  for (const [name, count] of Object.entries(walk)) {
-    const theme = SCENES[name].theme
-    bag[theme] = (bag[theme] ?? 0) + count
+  const steps = 900
+  const report = {}
+  for (const [orient, states] of Object.entries(POSTER_ROTATIONS)) {
+    const graph = buildTransitionGraph(states)
+    if (!states.length || Object.keys(graph).length !== states.length) {
+      throw Error(orient + ' has empty or duplicate illustration entries')
+    }
+    for (const [i, state] of states.entries()) {
+      const next = states[(i + 1) % states.length]
+      if (!graph[state].includes(next) || graph[state].some(name => !states.includes(name))) {
+        throw Error('Invalid ' + orient + ' rotation at ' + state)
+      }
+    }
+    const visits = walkCoverage(graph, SEED, steps)
+    const counts = Object.values(visits)
+    if (Math.min(...counts) < 1) throw Error('Unreachable illustration in ' + orient)
+    report[orient] = {
+      opening: states[0],
+      stateVisits: visits,
+      themeVisits: Object.fromEntries(states.map(name => [SCENES[name].theme, visits[name]])),
+      neighbors: Object.fromEntries(states.map(name => [name, graph[name].length])),
+    }
+    process.stdout.write(
+      `  V ${orient}: ${states.length} illustrations, ${Math.min(...counts)}-${Math.max(...counts)} visits each in ${steps} steps\n`,
+    )
   }
-  const walkVals = Object.values(walk)
-  const bagVals = Object.values(bag)
-  const report = {
-    seed: SEED, steps: STEPS,
-    stateVisits: walk, stateMin: Math.min(...walkVals), stateMax: Math.max(...walkVals),
-    themeVisits: bag, themeMin: Math.min(...bagVals), themeMax: Math.max(...bagVals),
-    neighbors: Object.fromEntries(Object.entries(graph).map(([k, v]) => [k, v.length])),
-  }
-  await writeFile(join(OUT, 'coverage.json'), JSON.stringify(report, null, 2))
-  process.stdout.write(
-    `  V coverage (seed=${SEED}, ${STEPS} steps): states ${report.stateMin}-${report.stateMax} visits, ` +
-      `themes ${report.themeMin}-${report.themeMax}. no starvation=${report.stateMin > 0}\n`,
-  )
+  await writeFile(join(OUT, 'coverage.json'), JSON.stringify({ seed: SEED, steps, ...report }, null, 2))
 }
 
 async function buildIndex() {

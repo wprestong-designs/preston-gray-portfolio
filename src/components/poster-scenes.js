@@ -11,8 +11,7 @@ export const POSTER_ROLE = {
 }
 export const POSTER_IDS = Object.keys(POSTER_ROLE)
 
-// The homepage opens with the first picture. In development, ?showcase=1
-// follows this order. The live walk keeps recent subjects apart.
+// The full studio catalogue stays available to the composer and visual tests.
 export const SCENES = {
   sunflower: { theme: 'marigold', family: 'garden' },
   octopus: { theme: 'coral', family: 'ocean' },
@@ -75,4 +74,15 @@ export const SCENES = {
 }
 
 export const POSTER_STATES = Object.keys(SCENES)
-export const OPENING = POSTER_STATES[0]
+
+// The first entry opens each layout, including when motion is reduced.
+// Adding an illustration to the catalogue never puts it on the homepage.
+export const POSTER_ROTATIONS = {
+  portrait: [
+    'camper', 'toucan', 'rocket', 'citrus', 'panda', 'sail', 'orbit', 'headphones',
+  ],
+  landscape: [
+    'sunflower', 'hawk', 'sneaker', 'fish', 'toucan', 'gamepad',
+    'cat', 'orbit', 'octopus', 'rocket', 'citrus', 'headphones',
+  ],
+}
