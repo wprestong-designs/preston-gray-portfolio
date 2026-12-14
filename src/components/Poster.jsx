@@ -12,8 +12,8 @@
  *   b — under the wordmark in the header
  *   c — ink slug block hanging from the poster's bottom-left corner
  *
- * The bottom band also carries the first-visit cue and the motion
- * pause/play control (WCAG 2.2.2). Both remember the session.
+ * The bottom band keeps the interaction cue visible. Only the motion
+ * pause/play control remembers its state for the session.
  *
  * "Index" opens the permanently-mounted IndexLayer (R4); its open state
  * lives in the overlay context so the composition pauses its cycle.
@@ -32,14 +32,6 @@ function devHeadlinePos() {
   return HEADLINE_POSITIONS.includes(q) ? q : null
 }
 
-// DRAFT COPY — Preston to approve. The first-visit cue; the verb follows
-// the pointer type (mouse/trackpad → click, touch → tap).
-const POSTER_CUE = {
-  fine: 'Click a shape to see the work',
-  coarse: 'Tap a shape to see the work',
-}
-
-const CUE_KEY = 'pg:poster-cue-seen'
 const STOP_KEY = 'pg:poster-motion-stopped'
 const readFlag = (key) => {
   try {
@@ -101,16 +93,9 @@ export default function Poster() {
   const reducedMotion = useReducedMotion()
   const pos = import.meta.env.DEV ? (devHeadlinePos() ?? HEADLINE_POS) : HEADLINE_POS
 
-  // First-visit cue: shown until the first shape interaction this session.
-  const [cueSeen, setCueSeen] = useState(() => readFlag(CUE_KEY))
   const [finePointer] = useState(
     () => window.matchMedia('(hover: hover) and (pointer: fine)').matches,
   )
-  const dismissCue = () => {
-    if (cueSeen) return
-    setCueSeen(true)
-    writeFlag(CUE_KEY, true)
-  }
 
   // Motion stop (WCAG 2.2.2): stops the cycle until resumed; session-sticky.
   const [motionStopped, setMotionStopped] = useState(() => readFlag(STOP_KEY))
@@ -212,32 +197,20 @@ export default function Poster() {
       <CompositionHero
         poster
         stopped={motionStopped}
-        onInteract={dismissCue}
         intro={introOn}
         introSkip={introSkip}
         onIntroDone={() => setIntroOn(false)}
       />
 
-      {/* Band furniture: first-visit cue + motion control. Desktop: the
-          bottom letterbox band, right. Phones: the band dissolves (display:
-          contents) — the pause glyph sits on the wordmark row, the cue is a
-          one-line foot under the headline. Once dismissed the cue fades and
-          goes visibility:hidden but KEEPS its line, so the stage never
-          re-fits (and shifts) under the visitor's first tap. */}
+      {/* The cue stays in the same band as the visitor explores the artwork. */}
       <div className="poster__band">
-        <motion.p
-          className="poster__cue"
-          aria-hidden={cueSeen || undefined}
-          initial={false}
-          animate={{
-            opacity: cueSeen ? 0 : 1,
-            transitionEnd: { visibility: cueSeen ? 'hidden' : 'visible' },
-          }}
-          style={cueSeen ? undefined : { visibility: 'visible' }}
-          transition={{ duration: 0.2 }}
-        >
-          {finePointer ? POSTER_CUE.fine : POSTER_CUE.coarse}
-        </motion.p>
+        <p className="poster__cue">
+          <span className="poster__cue-start">
+            {finePointer ? 'Click any color to see my work' : 'Tap any color to preview a project'}
+          </span>
+          <span className="poster__cue-open">Tap again to open the project</span>
+          <span className="poster__cue-key">Press Enter to open the project</span>
+        </p>
         {/* The cycle is already static under reduced motion — no control */}
         {!reducedMotion && (
           <button

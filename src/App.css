@@ -485,7 +485,7 @@
   line-height: 1.4;
 }
 
-/* Band furniture — first-visit cue (left, on the wordmark's text edge) +
+/* Band furniture — interaction cue (left, on the wordmark's text edge) +
    motion control (right); the centred headline a sits between them */
 .poster {
   --band-side: 280px;
@@ -517,10 +517,23 @@
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--chrome-ink);
   text-wrap: balance;
+}
+
+/* Follow the actual preview state, including timeout and orientation changes. */
+.poster__cue-open,
+.poster__cue-key,
+.comp[data-armed] ~ .poster__band .poster__cue-start,
+.comp:has(.comp-shape:focus-visible) ~ .poster__band .poster__cue-start {
+  display: none;
+}
+
+.comp[data-armed] ~ .poster__band .poster__cue-open,
+.comp:not([data-armed]):has(.comp-shape:focus-visible) ~ .poster__band .poster__cue-key {
+  display: inline;
 }
 
 /* Pause/play — a util-nav label with a drawn glyph; ≥44px hit area */
@@ -530,7 +543,7 @@
   gap: 8px;
   min-height: 44px;
   min-width: 44px;
-  margin-left: auto; /* stays right when the cue is gone */
+  margin-left: auto;
   padding: 6px 4px;
   border-bottom-color: transparent;
 }

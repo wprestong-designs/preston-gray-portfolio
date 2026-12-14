@@ -62,7 +62,7 @@ import {
 const introSeed = Object.fromEntries(Object.entries(STAGES).map(([key, { w, h }]) =>
   [key, disc(w / 2, h / 2, 0.1)],
 ))
-const CYCLE_MS = 3000 // time at rest, measured from the end of the turn
+const CYCLE_MS = 4500 // time at rest, measured from the end of the turn
 const HOVER_MORPH = { type: 'spring', stiffness: 300, damping: 24 } // hover radius/scale
 /* MICRO register (CLAUDE.md motion scale): the 0.25s ink-in/fade timing
    for state-texture fades (crop marks) and the hover
@@ -452,7 +452,6 @@ function nextScene(scene, name, theme, clock) {
 export default function CompositionHero({
   poster = false,
   stopped = false,
-  onInteract,
   intro = false,
   introSkip = false,
   onIntroDone,
@@ -675,7 +674,6 @@ export default function CompositionHero({
   // Entering always TAKES the hover, replacing any previous shape's claim
   // — shared by pointer-enter and keyboard focus so the two can't stack.
   const enterShape = (shape) => {
-    onInteract?.()
     if (introActive) setIntroHoverSkip(true)
     clearTimeout(resumeTimer.current)
     hoveredRef.current = shape.id
@@ -710,7 +708,6 @@ export default function CompositionHero({
   }
 
   const arm = (shape) => {
-    onInteract?.()
     clearTimeout(armTimer.current)
     clearTimeout(resumeTimer.current)
     armedRef.current = shape.id
@@ -753,7 +750,6 @@ export default function CompositionHero({
   // Shared open path — the shape's own click and the armed label's open
   // affordance (touch) both land here; originEl is the shape anchor.
   const openShape = (shape, originEl) => {
-    onInteract?.()
     // Opening: clear the armed preview without scheduling a resume — the
     // overlay's own open state pauses the cycle from here.
     clearTimeout(armTimer.current)
@@ -855,6 +851,7 @@ export default function CompositionHero({
       data-theme={displayTheme}
       data-state={displayState}
       data-turning={turn ? true : undefined}
+      data-armed={labelArmed || undefined}
       aria-label="Project composition — each shape opens its proof"
     >
       {/* T2: taps that land outside every shape disarm */}
