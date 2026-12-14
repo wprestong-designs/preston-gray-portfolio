@@ -786,8 +786,7 @@ export function buildTransitionGraph(states = POSTER_STATES) {
 /* Contrast-vs-ground (run-2 R2) — permanent paper-on-paper guard. `readColor`
    resolves a CSS var to [r,g,b] under a given theme (injected, so this stays
    DOM-free); `fills` is [[label, cssVar], …] (the poster's ROLE tokens, which
-   re-hue per theme); `ground` is the composition's ACTUAL ground [r,g,b] (white
-   — the poster keeps the constant white ground regardless of theme). Returns
+   re-hue per theme); `ground` is the current page background [r,g,b]. Returns
    every (theme, fill) within FLOOR:1 of ground — the fills that would vanish. */
 export const GROUND_CONTRAST_FLOOR = 1.5
 function relLum([r, g, b]) {

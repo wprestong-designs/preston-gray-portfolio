@@ -6,10 +6,10 @@ export function InkPaths({ piece, fill }) {
       {/* Leave a narrow paper edge where a dark detail would disappear
           into a dark paint, e.g. the cat's whiskers on the Signal palette. */}
       {dark && (
-        <path d={dark} fill="var(--chrome-ink)" strokeWidth="4" strokeLinejoin="round" paintOrder="stroke"
+        <path d={dark} fill="var(--art-ink)" strokeWidth="4" strokeLinejoin="round" paintOrder="stroke"
           stroke={fill && `oklch(from ${fill} 1 0 0 / clamp(0, (0.46 - l) * 4, 0.86))`} />
       )}
-      {light && <path d={light} fill="var(--chrome-paper)" />}
+      {light && <path d={light} fill="var(--art-paper)" />}
     </>
   )
 }

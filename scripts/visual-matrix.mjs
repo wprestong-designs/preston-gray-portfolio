@@ -10,6 +10,7 @@
  *   BASE_URL=http://localhost:5199 node scripts/visual-matrix.mjs
  *   # PASS=M|T|C|V subset (default MTCV). SEED=n deterministic. OUT=/abs override.
  *
+ * Set APPEARANCE=night for the dark poster. Pass C always audits the daylight ramps.
  * Passes:
  *   M  matrix     — live poster, every state × theme × orientation
  *   T  transitions— sphere, release and handoff checks
@@ -25,6 +26,7 @@ import { SCENES, POSTER_ROTATIONS, POSTER_IDS } from '../src/components/poster-s
 import { GATHER, RELEASE, IMPACT, REFLOW, TURN_SECONDS } from '../src/components/sphere-geometry.js'
 
 const BASE = process.env.BASE_URL || 'http://localhost:5173'
+const APPEARANCE = process.env.APPEARANCE === 'night' ? 'night' : 'day'
 const PASSES = (process.env.PASS || 'MTCV').toUpperCase()
 const SEED = Number(process.env.SEED || 1) // deterministic live walk
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
@@ -44,7 +46,7 @@ async function passM(page) {
   for (const [orient, vp] of Object.entries(ORIENTS)) {
     await page.setViewportSize(vp)
     for (const state of STATES) {
-      await page.goto(`${BASE}/?harness=1&state=${state}`, { waitUntil: 'networkidle' })
+      await page.goto(`${BASE}/?appearance=${APPEARANCE}&harness=1&state=${state}`, { waitUntil: 'networkidle' })
       const comp = await page.waitForSelector('.comp')
       await page.waitForFunction(() => Boolean(window.__comp))
       for (const theme of THEMES) {
@@ -75,13 +77,22 @@ async function passM(page) {
           if (hidden.length) throw Error(`Covered link at ${orient} ${state}: ${hidden.join(', ')}`)
         }
         if (state === POSTER_ROTATIONS[orient][0]) {
-          const colors = await page.locator('a.comp-shape').evaluateAll((links) =>
-            links.map((link) => getComputedStyle(link).backgroundColor))
-          if (new Set(colors).size !== POSTER_IDS.length) throw Error(`Missing or duplicate ink in ${theme}`)
+          // Relative colors can serialize as oklch(). Compare actual sRGB pixels.
+          const [ground, ...colors] = await page.locator('a.comp-shape').evaluateAll((links) => {
+            const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+            return [document.body, ...links].map(node => {
+              ctx.clearRect(0, 0, 1, 1)
+              ctx.fillStyle = getComputedStyle(node).backgroundColor
+              ctx.fillRect(0, 0, 1, 1)
+              const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data
+              if (a !== 255) throw Error('Transparent background on ' + node.className)
+              return [r, g, b]
+            })
+          })
+          if (new Set(colors.map(String)).size !== POSTER_IDS.length) throw Error(`Missing or duplicate ink in ${theme}`)
           for (const color of colors) {
-            const rgb = color.match(/[\d.]+/g).map(Number)
-            if (contrastRatio(rgb, [255, 255, 255]) < GROUND_CONTRAST_FLOOR) {
-              throw Error(`Low contrast on the white poster in ${theme}: ${color}`)
+            if (contrastRatio(color, ground) < GROUND_CONTRAST_FLOOR) {
+              throw Error(`Low contrast on the ${APPEARANCE} poster in ${theme}: ${color}`)
             }
           }
         }
@@ -111,7 +122,7 @@ async function passT(page) {
   }
   for (const orient of ['landscape', 'portrait']) {
     await page.setViewportSize(ORIENTS[orient])
-    await page.goto(`${BASE}/?harness=1`, { waitUntil: 'networkidle' })
+    await page.goto(`${BASE}/?appearance=${APPEARANCE}&harness=1`, { waitUntil: 'networkidle' })
     await page.waitForFunction(() => Boolean(window.__comp))
 
     await page.clock.runFor(240)
@@ -135,7 +146,7 @@ async function passT(page) {
           const links = [...el.querySelectorAll('a.comp-shape')]
           window.__compHandoff = links.length === count && links.every((link) => {
             const style = getComputedStyle(link)
-            return style.backgroundColor.startsWith('rgb(') && style.opacity === '1'
+            return !style.backgroundColor.includes('/') && !style.backgroundColor.startsWith('rgba(') && style.opacity === '1'
           })
         })
         observer.observe(el, { attributes: true, attributeFilter: ['data-turning'] })
@@ -199,20 +210,24 @@ async function passT(page) {
 
 async function passC(page) {
   // Keep the site-wide ramp audit comparable. Pass M separately checks
-  // all live poster inks, including the poster-only palettes, on white.
+  // all live poster inks, including the poster-only palettes, on the selected ground.
   await page.setViewportSize(ORIENTS.landscape)
-  await page.goto(`${BASE}/?harness=1&state=registration`, { waitUntil: 'networkidle' })
+  await page.goto(`${BASE}/?appearance=day&harness=1&state=registration`, { waitUntil: 'networkidle' })
   const rows = await page.evaluate(
     ({ themes, families, steps }) => {
       const root = document.documentElement
       const probe = document.createElement('div')
       probe.style.cssText = 'position:fixed;left:-9999px;width:10px;height:10px'
       document.body.appendChild(probe)
+      // color(srgb ...) ramp values use 0–1 components, rgb() uses 0–255.
+      const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
       const read = (cssVar) => {
         probe.style.background = `var(${cssVar})`
-        const c = getComputedStyle(probe).backgroundColor
-        const m = c.match(/[\d.]+/g).map(Number)
-        return [m[0], m[1], m[2]]
+        ctx.clearRect(0, 0, 1, 1)
+        ctx.fillStyle = getComputedStyle(probe).backgroundColor
+        ctx.fillRect(0, 0, 1, 1)
+        const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data
+        return [r, g, b]
       }
       const lin = (v) => {
         const s = v / 255

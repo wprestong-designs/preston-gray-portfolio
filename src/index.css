@@ -33,10 +33,10 @@
   --ink-faint: color-mix(in srgb, var(--ink) 62%, var(--paper)); /* 62% clears AA 4.5:1 at body size; 55% was 4.0:1 */
   --ink-on-dark: var(--anchor-fg);
   --ink-on-dark-soft: color-mix(in srgb, var(--anchor-fg) 78%, transparent);
-  --border: color-mix(in srgb, var(--anchor) 40%, var(--paper));
-  --line-ink: color-mix(in srgb, var(--anchor) 90%, transparent);
-  --line-ink-soft: color-mix(in srgb, var(--anchor) 35%, transparent);
-  --line-ink-faint: color-mix(in srgb, var(--anchor) 12%, transparent);
+  --border: color-mix(in srgb, var(--ink) 40%, var(--paper));
+  --line-ink: color-mix(in srgb, var(--ink) 90%, transparent);
+  --line-ink-soft: color-mix(in srgb, var(--ink) 35%, transparent);
+  --line-ink-faint: color-mix(in srgb, var(--ink) 12%, transparent);
   --fg-white: var(--paper);
 
   /* ---- hard shadows: zero blur, 100% anchor (shape grammar 5.1) ---- */
@@ -312,7 +312,7 @@ section[id],
   margin-inline: auto;
 }
 
-/* Sections separate through permanent white gutters — margins collapse so
+/* Sections separate through shared gutters — margins collapse so
    consecutive sections share exactly one band */
 .section {
   margin-block: var(--gutter);
@@ -368,14 +368,14 @@ section[id],
    the black-button-with-a-colored-shadow signature that survives every
    theme swap. */
 .btn--primary {
-  background: var(--anchor);
-  color: var(--anchor-fg);
-  border-color: var(--anchor);
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
   box-shadow: 4px 4px 0 var(--lead);
 }
 
 .btn--primary:hover {
-  background: var(--anchor);
+  background: var(--ink);
   box-shadow: 6px 6px 0 var(--lead);
 }
 
@@ -399,7 +399,7 @@ section[id],
    surfaces only. */
 .btn--loud {
   background: var(--flash);
-  color: var(--ink);
+  color: var(--art-ink);
   border-color: var(--edge);
 }
 
@@ -531,7 +531,7 @@ section[id],
 }
 .badge--flash {
   background: var(--flash);
-  color: var(--ink);
+  color: var(--art-ink);
 }
 
 /* Sticker — any content + a 4px white keyline + a thin anchor outline

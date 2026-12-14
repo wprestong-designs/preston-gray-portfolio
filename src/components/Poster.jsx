@@ -67,6 +67,8 @@ const prefersReducedMotion = () =>
    link that opens an overlay, or the dev harness/composer. Dev only:
    ?intro=1 forces it every load, ?intro=0 suppresses it. */
 function shouldPlayIntro() {
+  // The movie has an opaque white background. At night start on the live art.
+  if (document.documentElement.hasAttribute('data-night')) return false
   try {
     if (import.meta.env.DEV) {
       const params = new URLSearchParams(window.location.search)

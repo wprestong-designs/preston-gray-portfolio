@@ -22,8 +22,12 @@
      [data-theme] scope. The poster's proof-indicator label plate lives inside
      .comp[data-theme] (unlike the wordmark), where --ink/--paper flip and turned
      the label white-on-white in dark themes. NEVER override these in a theme block. */
-  --chrome-ink: #171717;
-  --chrome-paper: #FFFFFF;
+  --chrome-ink: var(--ink);
+  --chrome-paper: var(--paper);
+
+  /* Base illustration ink and highlights are independent of reading colors. */
+  --art-ink: #171717;
+  --art-paper: #FFFFFF;
 
   /* ==== 64 PRIMITIVES, namespaced by palette ==== */
 
@@ -236,7 +240,7 @@
 }
 
 :is(.comp, .comp [data-theme], .composer__block)[data-theme='foodcourt'] {
-  --anchor: var(--chrome-ink);
+  --anchor: var(--art-ink);
   --lead: #410132;
   --support: #006331;
   --pop-1: var(--food-blueberry-pop);
@@ -922,4 +926,47 @@
   --proof-stellar-s1: #FBF1DC;
   --proof-stellar-s2: #5BCAC4;
   --proof-stellar-s3: #F5B93C;
+}
+
+/* Reading surfaces follow local time. Keep the client brands independent. */
+:root[data-night] {
+  --paper: #10111B;
+  --ink: #F5F5FA;
+  --edge: var(--ink);
+  --signal-text: #FF8095;
+  --accent-deep: #D2AEFF;
+}
+
+/* Recompute at each palette boundary, including both ends of a turn.
+   Lift only the darkest fills, preserving hue, chroma and ink details. */
+@supports (color: oklch(from red l c h)) {
+  [data-night] :is(.comp, .comp [data-theme], .composer__block) {
+    --paint-lead: oklch(from var(--lead) max(l, 0.51) c h);
+    --paint-support: oklch(from var(--support) max(l, 0.51) c h);
+    --paint-pop-1: oklch(from var(--pop-1) max(l, 0.51) c h);
+    --paint-pop-2: oklch(from var(--pop-2) max(l, 0.51) c h);
+    --paint-signal: oklch(from var(--signal) max(l, 0.51) c h);
+    --paint-wildcard: oklch(from var(--wildcard) max(l, 0.51) c h);
+    --paint-spark: oklch(from var(--spark) max(l, 0.51) c h);
+  }
+}
+
+/* Keep exterior details such as wingtips and tires visible on night paper.
+   The nearly neutral daytime paints get an indigo tint instead of flat gray. */
+[data-night] .comp {
+  --art-ink: #3E3C64;
+}
+[data-night] :is(.comp, .comp [data-theme])[data-theme='saffron'] { --paint-signal: #4947C7; }
+[data-night] :is(.comp, .comp [data-theme])[data-theme='arcade'] { --paint-lead: #333878; }
+[data-night] :is(.comp, .comp [data-theme])[data-theme='riso'] { --paint-wildcard: #48429B; }
+
+/* The monochrome poster needs seven distinct values even in its shadows. */
+[data-night] :is(.comp, .comp [data-theme])[data-theme='press'] {
+  --paint-wildcard: #414141;
+  --paint-signal: #565656;
+  --paint-pop-1: #6C6C6C;
+  --paint-spark: #848484;
+  --paint-pop-2: #A0A0A0;
+  --paint-lead: #BEBEBE;
+  --paint-support: #DFDFDF;
 }

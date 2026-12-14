@@ -3,7 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#171717" />
+    <meta name="theme-color" content="#ffffff" />
+    <script src="/appearance.js"></script>
     <meta name="description" content="Colophon — how the Preston Gray site is made: type, color, stack, and the shape system." />
     <title>Colophon — Preston Gray</title>
     <link rel="canonical" href="https://preston-gray.com/colophon/" />
@@ -17,6 +18,7 @@
       /* --pink: Windbreaker Magenta (#D90368) — governed token value, AA 5.0:1 on
          white (the old #f72585 was 3.77:1, failing the section headings). */
       :root { --ink:#171717; --paper:#fff; --soft:#404040; --pink:#D90368; --mono:'IBM Plex Mono','IBM Plex Mono Fallback',ui-monospace,monospace; --sans:'Inter','Inter Fallback',system-ui,sans-serif; --disp:'Archivo','Archivo Fallback',var(--sans); }
+      :root[data-night] { --ink:#f5f5fa; --paper:#10111b; --soft:#c1c1ca; --pink:#ff79b4; }
       *{box-sizing:border-box} html,body{margin:0}
       body{background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.55}
       .wrap{max-width:720px;margin:0 auto;padding:clamp(28px,6vw,72px) 24px 96px}
@@ -49,7 +51,7 @@
       <section>
         <h2>Color</h2>
         <p>A 90s geometric color system: eight themes on one skeleton, 64 colors in all,
-          driven by role tokens on a constant white ground. The client work keeps each
+          with a light background by day and a dark one at night. The client work keeps each
           brand&rsquo;s real, pinned colors; everything else is a costume the structure wears.</p>
       </section>
 

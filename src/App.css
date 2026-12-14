@@ -1,8 +1,7 @@
 /* ==================================================================
    Navbar — solid paper bar, ink rule
 ================================================================== */
-/* Nav is global chrome: anchor + white only, never themed (§3.11) — so
-   the bar is --paper, not the themeable --bg-off tint. */
+/* The navigation follows the page appearance across all poster themes. */
 .navbar {
   position: sticky;
   top: 0;
@@ -304,6 +303,9 @@
   pointer-events: none;
 }
 
+/* A daylight intro already in flight at dusk must not leave a white rectangle. */
+[data-night] .poster-intro { visibility: hidden; }
+
 .poster-intro__clip {
   position: absolute;
   top: 0;
@@ -421,7 +423,7 @@
 
 /* ------------------------------------------------------------------
    Phase 2 — the visible headline (three placements, ?pos= in dev)
-   Exact sentence, ink on the constant white ground (chrome tokens: the
+   Exact sentence, ink on the page ground (chrome tokens: the
    poster's data-theme never reaches the bands, but chrome keeps it safe).
 ------------------------------------------------------------------- */
 .poster__headline {
@@ -924,14 +926,8 @@
   pointer-events: none;
 }
 
-/* F1 — ornaments: composition elements that are not project doors.
-   Ink fill by default; the paper variant carries the ink outline. Opaque
-   always; clipped like shapes (overflow for the hatch child).
-   CHROME tokens, not --ink/--bg: the poster ground stays constant white
-   under every data-theme, but the dark registers (techlab/arcade/splash)
-   flip --ink to white inside the .comp scope — an ink ornament went
-   white-on-white and vanished (the "missing column" in columns state).
-   Same fix as the B1 label plate. */
+/* Ornaments follow the page's ink and paper. A cycling illustration can
+   override its own palette without hiding them against the page. */
 .comp-ornament {
   position: absolute;
   top: 0;
@@ -1052,8 +1048,7 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-  /* Chrome ink (constant): --ink flips to white in dark themes and the
-     crop marks vanished on the constant white ground. */
+  /* Keep crop marks legible through every illustration change. */
   stroke: var(--chrome-ink);
   stroke-width: 2;
 }
@@ -1381,6 +1376,11 @@
 .proof-row:hover .proof-row__name,
 .proof-row:focus-visible .proof-row__name {
   color: var(--row-color);
+}
+
+[data-night] .proof-row:focus-visible { outline-color: var(--edge); }
+[data-night] .proof-row:is(:hover, :focus-visible) .proof-row__name {
+  color: color-mix(in srgb, var(--row-color) 32%, var(--ink));
 }
 
 .proof-row__tag {
@@ -3509,7 +3509,7 @@ a.link-pill:hover {
   font-family: var(--font-display);
   font-style: italic;
   font-size: 24px;
-  color: var(--wildcard); /* text-grade Grape (7.1:1); Lead was 3.0:1 = shapes-only */
+  color: var(--accent-deep); /* text-grade Grape (7.1:1); Lead was 3.0:1 = shapes-only */
   margin: 4px 0 10px;
 }
 
@@ -4121,6 +4121,10 @@ a.link-pill:hover {
   transform: translate(-1px, -1px);
   box-shadow: var(--press-sm);
 }
+[data-night] .ticket-input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
 .ticket-input.is-invalid { border-color: var(--signal-text); }
 .ticket-textarea { resize: vertical; min-height: 120px; }
 
@@ -4165,7 +4169,7 @@ a.link-pill:hover {
 }
 .ticket-btn:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--anchor); }
 .ticket-btn:disabled { opacity: 0.6; cursor: progress; }
-.ticket-btn--mail { color: var(--ink); background: var(--flash); }
+.ticket-btn--mail { color: var(--art-ink); background: var(--flash); }
 .ticket-fineprint { font-size: 13px; color: var(--ink-soft); margin: 2px 0 0; }
 
 /* honeypot — off-screen but reachable by bots */

@@ -31,12 +31,12 @@ export default function SphereSlice({ turn, stage, index, source, target, veloci
             Paired stops cut a crisp crescent out of the lower edge. */}
         <motion.radialGradient id={id} gradientUnits="userSpaceOnUse"
           cx="-0.36" cy="-0.44" r="1.55" gradientTransform={light}>
-          <stop offset="0" stopColor="var(--chrome-paper)" stopOpacity="0.42" />
-          <stop offset="0.17" stopColor="var(--chrome-paper)" stopOpacity="0.14" />
-          <stop offset="0.4" stopColor="var(--chrome-paper)" stopOpacity="0" />
-          <stop offset="0.72" stopColor="var(--chrome-ink)" stopOpacity="0.04" />
-          <stop offset="0.72" stopColor="var(--chrome-ink)" stopOpacity="0.22" />
-          <stop offset="1" stopColor="var(--chrome-ink)" stopOpacity="0.32" />
+          <stop offset="0" stopColor="var(--art-paper)" stopOpacity="0.42" />
+          <stop offset="0.17" stopColor="var(--art-paper)" stopOpacity="0.14" />
+          <stop offset="0.4" stopColor="var(--art-paper)" stopOpacity="0" />
+          <stop offset="0.72" stopColor="var(--art-ink)" stopOpacity="0.04" />
+          <stop offset="0.72" stopColor="var(--art-ink)" stopOpacity="0.22" />
+          <stop offset="1" stopColor="var(--art-ink)" stopOpacity="0.32" />
         </motion.radialGradient>
       </defs>
       <motion.g data-theme={turn.nextTheme} style={{ fill: ink }}>

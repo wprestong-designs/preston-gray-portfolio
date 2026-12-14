@@ -310,6 +310,11 @@
 .wk-proof--fieldintel { --card-accent: var(--fieldintel-accent-ink); }
 .wk-proof--stellar { --card-accent: var(--stellar-accent-ink); }
 
+/* Keep the project stripe intact. Lift small labels against night paper. */
+[data-night] .wk-proof :is(.wk-proof__index, .wk-proof__cta:not(.wk-proof__cta--muted)) {
+  color: color-mix(in srgb, var(--card-accent, var(--accent)) 36%, var(--ink));
+}
+
 .wk-proof__index {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -352,7 +357,7 @@ a.wk-proof__cta {
 }
 
 a.wk-proof__cta:hover {
-  border-bottom-color: var(--card-accent, var(--accent));
+  border-bottom-color: currentColor;
 }
 
 .wk-proof__cta--muted {

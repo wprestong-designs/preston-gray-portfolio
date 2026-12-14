@@ -151,6 +151,9 @@ const ECHO = {
   fieldintel: 'tri-tr',
   stellar: 'tri-br',
 }
+// Resolve the same paint inside the resting links and the moving SVG.
+const posterPaint = (role) => `var(--paint${role.slice(1)}, var(${role}))`
+
 /* R2: the poster's palette is the data-theme (set on .comp). Shapes read ROLE
    tokens DIRECTLY — not the `:root`-declared `--display-*` tier, whose
    `var(--lead)` resolves once at :root (memphis) and inherits down as a fixed
@@ -272,7 +275,7 @@ function ComposerStage({ stateName, cast, orientation, typeMode, scrim, colorway
               className="comp-shape comp-shape--static"
               style={{
                 zIndex: Z[shape.id],
-                background: colorway === 'canonical' ? `var(${POSTER_ROLE[shape.id]})` : resolveFill(colorway, shape.id),
+                background: colorway === 'canonical' ? posterPaint(POSTER_ROLE[shape.id]) : resolveFill(colorway, shape.id),
                 border: shape.outline ?? undefined,
                 transform: `translate(${l.x}px, ${l.y}px) rotate(${l.rot}deg)`,
                 width: l.w,
@@ -616,21 +619,21 @@ export default function CompositionHero({
       if (fails.length) {
         console.warn('[composition] cycle min-motion FAIL:', fails)
       }
-      // R2: permanent paper-on-paper guard. Resolve each shape's ROLE fill
-      // under every theme via a probe, and compare to the poster's actual
-      // ground — the constant WHITE (memphis --paper), since the poster keeps a
-      // white ground regardless of theme. Flags any fill within the floor.
+      // Resolve relative colors into sRGB before measuring against the page.
+      const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+      if (!context) return
       const probe = document.createElement('div')
       probe.className = 'comp'
       probe.style.cssText = 'transition-property:none;position:fixed;left:-9999px;top:-9999px;width:1px;height:1px'
       document.body.appendChild(probe)
       const read = (theme, cssVar) => {
         probe.dataset.theme = theme
-        probe.style.background = `var(${cssVar})`
-        const m = getComputedStyle(probe).backgroundColor.match(/[\d.]+/g)
-        return [Number(m[0]), Number(m[1]), Number(m[2])]
+        probe.style.background = posterPaint(cssVar)
+        context.fillStyle = getComputedStyle(probe).backgroundColor
+        context.fillRect(0, 0, 1, 1)
+        return context.getImageData(0, 0, 1, 1).data.slice(0, 3)
       }
-      const ground = read('memphis', '--paper')
+      const ground = read('memphis', '--chrome-paper')
       validateContrastVsGround(read, THEMES, Object.entries(POSTER_ROLE), ground)
       probe.remove()
     }
@@ -893,7 +896,7 @@ export default function CompositionHero({
           // R2: the at-rest fill is this shape's ROLE token, re-hued by the
           // poster's active data-theme; ink-in still lands on the DEEP FLOOD
           // (identity anchor — never theme-driven).
-          const fill = `var(${POSTER_ROLE[shape.id] ?? '--lead'})`
+          const fill = posterPaint(POSTER_ROLE[shape.id] ?? '--lead')
           const isHovered = hoveredShape?.id === shape.id
           const isArmed = armedId === shape.id
           // isActive unions the two preview owners (mouse hover / touch
