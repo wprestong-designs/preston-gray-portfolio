@@ -495,54 +495,45 @@ export default function ProjectOverlay() {
     }
   })
 
-  // Vertical stack: active panel via IntersectionObserver. Keyed on the
-  // mounted stack element (state ref) for the same hop reason as trackEl.
+  // A sliver of the next panel can intersect while the current clip is
+  // still centered. Use the viewport midpoint for playback and the close
+  // button's position for the chrome, sharing the same panel measurements.
   const [stackEl, setStackEl] = useState(null)
   useEffect(() => {
-    if (horizontal) return undefined
-    const scroller = scrollerRef.current
-    if (!scroller || !stackEl) return undefined
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setActivePanel(Number(entry.target.dataset.panel))
-          }
-        })
-      },
-      { root: scroller, threshold: 0.45 },
-    )
-    Array.from(stackEl.children).forEach((el) => observer.observe(el))
-    return () => observer.disconnect()
-  }, [horizontal, stackEl])
-
-  // Vertical stack: hit-test the chrome's midline against the panel rects
-  // on scroll (rAF-throttled; a handful of rects per frame). Panels are
-  // full-width, so label and close always share one surface here.
-  useEffect(() => {
-    if (horizontal) return undefined
+    if (horizontal || !stackEl) return undefined
     const scroller = scrollerRef.current
     if (!scroller) return undefined
     let raf = 0
     const update = () => {
       raf = 0
       const line = getChromePts()?.close.y ?? 40
+      const bounds = scroller.getBoundingClientRect()
+      const center = bounds.top + bounds.height / 2
       let idx = 0
+      let active = 0
       stackRefs.current.forEach((el, i) => {
-        if (el && el.getBoundingClientRect().top <= line) idx = i
+        if (!el) return
+        const top = el.getBoundingClientRect().top
+        if (top <= line) idx = i
+        if (top <= center) active = i
       })
       setChrome(idx, idx)
+      setActivePanel(active)
     }
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update)
     }
+    const observer = new ResizeObserver(onScroll)
+    observer.observe(scroller)
+    observer.observe(stackEl)
     update()
     scroller.addEventListener('scroll', onScroll, { passive: true })
     return () => {
+      observer.disconnect()
       scroller.removeEventListener('scroll', onScroll)
       if (raf) cancelAnimationFrame(raf)
     }
-  }, [horizontal, displayId, panelCount])
+  }, [horizontal, stackEl, panelCount])
 
   // Lock page scroll, inert the page, focus the dialog, listen for ESC
   useEffect(() => {
