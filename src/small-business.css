@@ -34,8 +34,6 @@
 }
 
 /* One sample campaign, shown in three formats. */
-.services .brief { margin-top: 18px; max-width: 70ch; }
-.brief strong { color: var(--ink); }
 .sample {
   container-type: inline-size;
   position: relative;
@@ -120,3 +118,100 @@
   .sample { margin-bottom: 16px; }
   .columns { gap: 34px; }
 }
+
+/* In-page links keep each pitch shareable from a phone. */
+.services .intro { margin: 12px 0 24px; }
+.examples-heading { scroll-margin-top: 24px; }
+.examples { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.examples a {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  border: 2px solid;
+  font: 700 clamp(16px, 1.6vw, 20px)/1.1 var(--font-display);
+}
+.examples a[aria-current] {
+  color: var(--paper);
+  background: var(--ink);
+  border-color: var(--ink);
+  box-shadow: 3px 3px var(--lead);
+}
+.concept { scroll-margin-top: 250px; }
+.concept + .concept { margin-top: 32px; }
+.concept .case-link { margin-top: 22px; }
+.services .brief { max-width: 73ch; margin-top: 28px; font-size: clamp(17px, 1.45vw, 20px); color: var(--ink); }
+@media (max-width: 620px) {
+  .examples { grid-template-columns: repeat(2,1fr); }
+  .concept { scroll-margin-top: 300px; }
+  .concept .columns { margin-top: 22px; }
+}
+
+/* Pizzeria */
+#restaurant { --sauce: var(--food-cherry); --dough: var(--flash); }
+.pizza-web { background: var(--sauce); }
+.lunch-page { width: 86%; aspect-ratio: 1.74; padding: 3cqw 5cqw; }
+.lunch-page::before, .lunch-menu::before, .lunch-sign::after {
+  content: ''; height: 4cqw; display: block;
+  background: conic-gradient(var(--sauce) 25%, transparent 0 50%, var(--sauce) 0 75%, transparent 0) 0 0 / 4cqw 4cqw;
+}
+.lunch-page::before { position: absolute; right: 4cqw; top: 2.5cqw; width: 28cqw; }
+.lunch-page strong, .lunch-menu strong, .lunch-sign strong { font-family: Georgia, serif; font-weight: 900; font-style: italic; }
+.lunch-page strong { color: var(--sauce); font-size: 7.8cqw; margin: 3cqw 0 1.8cqw; line-height: .92; }
+.lunch-page svg { width: 41%; transform: rotate(12deg); position: absolute; right: 4.5%; bottom: 1%; }
+.lunch-page .order { margin-top: 2cqw; padding: 1.4cqw 2cqw; background: var(--anchor); width: max-content; color: var(--anchor-fg); }
+.pizza-print { background: var(--dough); }
+.sample .lunch-menu { width: 46%; padding: 3cqw; transform: rotate(-6deg); text-align: center; }
+.lunch-menu strong { margin: 2cqw 0 1cqw; color: var(--sauce); }
+.lunch-menu span { margin: 1.5cqw 0; padding: 1cqw; background: var(--sauce); color: var(--anchor-fg); }
+.lunch-menu div { display: flex; justify-content: space-between; font: 650 3cqw/1.32 var(--font-display); }
+.lunch-menu div:last-child { display: block; font-size: 2.65cqw; }
+.pizza-sign { background: var(--lead); }
+.sample .lunch-sign { width: 49%; text-align: center; padding: 3cqw 0 0; background: var(--dough); }
+.lunch-sign strong { font-size: 7.5cqw; }
+.lunch-sign svg { width: 60%; margin-left: 8%; transform: rotate(-14deg); }
+.lunch-sign b { position: absolute; right: 8%; bottom: 27%; background: var(--sauce); color: var(--anchor-fg); padding: 3cqw 1.5cqw; border-radius: 50%; font: 850 6cqw/1 var(--font-display); }
+.lunch-sign span { margin: 1.5cqw auto 2cqw; font-size: 2.8cqw; }
+
+/* Architectural photography portfolio */
+#portfolio { --shadow: var(--tech-navy); --sky: var(--support); --clay: var(--wind-track-orange); --sunlit: var(--flash); }
+.folio-web { background: var(--shadow); }
+.folio-page { width: 85%; padding: 2cqw; }
+.folio-page svg { margin: 1.7cqw 0; }
+.folio-page span:last-child { position: absolute; right: 2cqw; bottom: 2cqw; }
+.folio-story { background: var(--clay); }
+.folio-spread { width: 85%; display: grid; grid-template-columns: 1fr 1fr; transform: rotate(-5deg); }
+.folio-spread > svg { width: 100%; height: 100%; }
+.folio-spread > div { padding: 4cqw; }
+.folio-spread span { margin: 2cqw auto 5cqw; }
+.folio-print { background: var(--sky); }
+.sample .folio-back { width: 55%; background: var(--sunlit); transform: rotate(8deg) translate(7cqw, -11cqw); padding: 3cqw; }
+.folio-back strong { font-size: 10cqw; margin-bottom: 1cqw; }
+.folio-back span:last-child { margin-top: 7cqw; text-align: right; }
+.sample .folio-front { width: 50%; position: absolute; transform: translate(-17cqw,11cqw) rotate(-9deg); }
+
+/* Personal practice */
+#therapist {
+  --pine: var(--cartoon-midnight);
+  --sun: var(--cartoon-pop-yellow);
+  --terra: var(--wind-track-orange);
+  --mist: color-mix(in srgb, var(--wind-aqua) 22%, var(--art-paper));
+  --sage: color-mix(in srgb, var(--wind-aqua) 60%, var(--art-paper));
+  --linen: color-mix(in srgb, var(--sun) 13%, var(--art-paper));
+}
+#therapist .sample { color: var(--pine); }
+#therapist .sample > div { background: var(--linen); }
+#therapist .sample strong { font: 500 6.3cqw/1 Georgia, serif; letter-spacing: -.04em; }
+.therapy-web { background: var(--sage); }
+.therapy-page { padding: 4cqw; width: 87%; }
+.therapy-page svg { position: absolute; right: 3%; width: 48%; bottom: 4%; }
+.therapy-page strong { margin: 5cqw 0; }
+.therapy-about { background: var(--sun); }
+#therapist .sample .therapy-note { width: 55%; padding: 4cqw; background: var(--pine); color: var(--linen); border-color: var(--pine); box-shadow: 1cqw 1cqw var(--terra); transform: rotate(4deg); }
+.therapy-note span { color: var(--sun); }
+.therapy-note strong { margin: 4cqw 0; }
+.therapy-card { background: var(--pine); }
+.therapy-referral { display: flex; align-items: center; width: 80%; transform: rotate(-7deg); }
+.therapy-referral svg { width: 40%; background: var(--mist); padding: 2cqw; }
+.therapy-referral div { padding-left: 4cqw; }
+.therapy-referral strong, .therapy-referral b { display: block; margin-bottom: 1.5cqw; }
+.therapy-referral b { font: 650 3cqw/1 var(--font-display); margin-top: 4cqw; }

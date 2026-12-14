@@ -10,7 +10,7 @@
     <script src="/appearance.js"></script>
     <meta
       name="description"
-      content="Preston Gray is a Denver graphic designer and copywriter who creates websites, print materials and social media campaigns for small businesses."
+      content="Denver graphic designer and copywriter Preston Gray creates websites, portfolios, menus and campaigns for local businesses and professionals."
     />
     <!-- P7: the small-business-facing page. Static HTML on purpose (same
          covenant as /work/): everything renders before any JavaScript. -->
@@ -20,7 +20,7 @@
     <meta property="og:title" content="Graphic Design &amp; Copywriting for Small Businesses — Preston Gray" />
     <meta
       property="og:description"
-      content="Preston Gray is a Denver graphic designer and copywriter who creates websites, print materials and social media campaigns for small businesses."
+      content="Denver graphic designer and copywriter Preston Gray creates websites, portfolios, menus and campaigns for local businesses and professionals."
     />
     <meta property="og:url" content="https://preston-gray.com/small-business/" />
     <meta property="og:image" content="https://preston-gray.com/og.png" />
@@ -29,7 +29,7 @@
     <meta property="og:image:alt" content="Six-shape print-registration composition — the Preston Gray proof catalog" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Graphic Design &amp; Copywriting for Small Businesses — Preston Gray" />
-    <meta name="twitter:description" content="Preston Gray is a Denver graphic designer and copywriter who creates websites, print materials and social media campaigns for small businesses." />
+    <meta name="twitter:description" content="Denver graphic designer and copywriter Preston Gray creates websites, portfolios, menus and campaigns for local businesses and professionals." />
     <meta name="twitter:image" content="https://preston-gray.com/og.png" />
     <meta name="twitter:image:alt" content="Six-shape print-registration composition — the Preston Gray proof catalog" />
     <!-- Structured data: only facts the site itself states. -->
@@ -43,7 +43,7 @@
           "name": "Preston Gray",
           "url": "https://preston-gray.com/small-business/",
           "email": "mailto:w.preston.gray@gmail.com",
-          "description": "Preston Gray is a Denver graphic designer and copywriter who creates websites, print materials and social media campaigns for small businesses.",
+          "description": "Denver graphic designer and copywriter Preston Gray creates websites, portfolios, menus and campaigns for local businesses and professionals.",
           "founder": {
             "@id": "https://preston-gray.com/#person"
           }
@@ -78,7 +78,7 @@
         <div class="pitch">
           <p class="label">Graphic design &amp; copywriting</p>
           <h1>Show <mark>new</mark> customers what your <mark>regulars</mark> already know.</h1>
-          <p>I’m Preston Gray, a designer and writer in Denver. I listen to you and learn what brings customers back. Then I turn those details into websites, print pieces and social posts that give new customers a reason to call.</p>
+          <p>I’m Preston Gray, a Denver designer and writer. I’ll ask what you want to accomplish and what people want to know before they choose you. I’ll listen for the details that belong on your website, in a menu or in a social post.</p>
           <div class="actions"><a class="start" href="/#contact">Tell me about your project <span aria-hidden="true">↗</span></a><a href="#services">Explore services ↓</a></div>
         </div>
         <a id="summit" class="project summit" href="/#proof-summit" aria-label="View case study for Summit Pharmacy">
@@ -95,8 +95,14 @@
         </a>
       </section>
       <section id="services" class="services">
-        <h2>What I can help with</h2>
-        <p class="brief"><strong>Sample campaign for a fictional shop.</strong> A bike shop wants to book tune-ups before the spring rush. Riders want to spend the first warm Saturday on the road. That Saturday is the idea behind all three pieces.</p>
+        <h2 class="examples-heading">What I can help with</h2>
+        <p class="intro">Choose a fictional project to see how I’d approach it.</p>
+        <nav class="examples" aria-label="Sample projects">
+          <a href="#bike-shop">Bike shop</a>
+          <a href="#restaurant">Restaurant</a>
+          <a href="#portfolio">Portfolio</a>
+          <a href="#therapist">Therapist</a>
+        </nav>
         <svg class="definitions" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <g id="wheel" fill="none" stroke="currentColor">
@@ -116,44 +122,201 @@
                 <path d="M130 106L152 136H161 M130 106H121" stroke="currentColor" stroke-width="5"/>
               </g>
             </symbol>
+            <symbol id="slice" viewBox="0 0 160 178">
+              <path d="M12 34Q80-9 148 34L87 153V166a6 6 0 0 1-12 0V151L52 108V121a5 5 0 0 1-10 0V89Z" fill="var(--flash)" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
+              <path d="M17 35Q80-2 143 35" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="26"/>
+              <path d="M17 35Q80-2 143 35" fill="none" stroke="var(--pop-2)" stroke-linecap="round" stroke-width="18"/>
+              <g fill="var(--sauce)"><circle cx="52" cy="55" r="16"/><circle cx="107" cy="50" r="14"/><circle cx="80" cy="99" r="17"/></g>
+              <path d="M78 65q-12-20 9-25 5 16-9 25M57 78q0-13 15-5-3 9-15 5M93 74q3-12 18-6-6 15-18 6M77 121q12-2 8 15-12-5-8-15" fill="currentColor"/>
+            </symbol>
+            <symbol id="courtyard" viewBox="0 0 300 200">
+              <path fill="var(--sky)" d="M0 0H300V200H0Z"/>
+              <path fill="var(--shadow)" d="M0 118H300V200H0Z"/>
+              <path fill="var(--sunlit)" d="M0 145L205 136L300 152V200H0Z"/>
+              <path fill="var(--shadow)" d="M12 0L133 52V143L12 162Z"/>
+              <path fill="var(--clay)" d="M0 0H12V162H0ZM106 60L230 11L300 32V154L106 144Z"/>
+              <path fill="var(--sunlit)" d="M230 11L300 32V154L230 142Z"/>
+              <path fill="var(--shadow)" d="M137 146V94C137 36 205 24 205 85V143Z"/>
+              <path fill="var(--sunlit)" d="M164 144V91Q165 68 195 55Q205 64 205 85V144Z"/>
+              <path fill="var(--clay)" d="M166 144V115L205 108V144Z"/>
+              <path fill="var(--shadow)" d="M245 55L259 58V107L245 106ZM275 62L288 65V110L275 109ZM0 149L84 143L110 183H0ZM205 143L136 145L176 164L260 167Z"/>
+              <path fill="var(--sunlit)" d="M164 144L205 143L239 158L198 156Z"/>
+              <path fill="var(--clay)" d="M136 167H300V173H136ZM102 182H300V190H102Z"/>
+            </symbol>
+            <symbol id="reading-room" viewBox="0 0 180 200">
+              <path d="M40 145V72a59 59 0 1 1 118 0V145Z" fill="var(--mist)"/>
+              <circle cx="99" cy="68" r="28" fill="var(--sun)"/>
+              <path d="M40 76Q92 80 158 122V145H40" fill="var(--sage)"/>
+              <path d="M40 141Q91 93 158 86V145H40" fill="var(--pine)"/>
+              <path d="M21 154L15 186M72 154L81 186M109 154L101 186M160 154L167 186" stroke="var(--pine)" stroke-width="7"/>
+              <g fill="var(--terra)"><path d="M4 114C-4 79 40 78 48 108L54 134H69Q86 134 86 153V163H27Q10 163 9 150Z"/><path d="M176 114C184 79 140 78 132 108L126 134H111Q94 134 94 153V163H153Q170 163 171 150Z"/></g>
+              <path d="M16 120H41Q49 120 50 135L52 163H29Q17 163 16 147ZM164 120H139Q131 120 130 135L128 163H151Q163 163 164 147Z" fill="var(--sun)"/>
+            </symbol>
           </defs>
         </svg>
-        <div class="columns">
-          <article>
-            <div class="sample sample-web" role="img" aria-label="Concept website. Be ready for the first warm Saturday. Book a tune-up.">
-              <div class="site-art">
-                <span class="site-bar">● ● ●</span>
-                <strong>Be ready for<br>the first warm<br>Saturday.</strong>
-                <span class="sample-action">Book a tune-up ↗</span>
-                <svg viewBox="0 0 300 185"><use href="#cycle"/></svg>
+        <div class="concept" id="bike-shop" tabindex="-1" aria-label="Bike shop concept" role="region">
+          <p class="brief">A bike shop wants to book tune-ups before the spring rush. Riders want to spend the first warm Saturday on the road. That Saturday is the idea behind all three pieces.</p>
+          <div class="columns">
+            <article>
+              <div class="sample sample-web" role="img" aria-label="Concept website. Be ready for the first warm Saturday. Book a tune-up.">
+                <div class="site-art">
+                  <span class="site-bar">● ● ●</span>
+                  <strong>Be ready for<br>the first warm<br>Saturday.</strong>
+                  <span class="sample-action">Book a tune-up ↗</span>
+                  <svg viewBox="0 0 300 185"><use href="#cycle"/></svg>
+                </div>
               </div>
-            </div>
-            <h3>Web design</h3>
-            <p>I design, write and build websites and landing pages. I’d show riders what a tune-up includes and what it costs, then invite them to book.</p>
-          </article>
-          <article>
-            <div class="sample sample-print" role="img" aria-label="Concept shop poster. Spend Saturday on your bike. Spring tune-ups. Book at the counter.">
-              <div class="poster-art">
-                <span>Spring tune-ups</span>
-                <strong>Spend Saturday<br>on your bike.</strong>
-                <svg viewBox="0 0 300 185"><use href="#cycle"/></svg>
-                <span>Book at the counter →</span>
+              <h3>Web design</h3>
+              <p>I design, write and build websites and landing pages. I’d show riders what a tune-up includes and what it costs, then invite them to book.</p>
+            </article>
+            <article>
+              <div class="sample sample-print" role="img" aria-label="Concept shop poster. Spend Saturday on your bike. Spring tune-ups. Book at the counter.">
+                <div class="poster-art">
+                  <span>Spring tune-ups</span>
+                  <strong>Spend Saturday<br>on your bike.</strong>
+                  <svg viewBox="0 0 300 185"><use href="#cycle"/></svg>
+                  <span>Book at the counter →</span>
+                </div>
               </div>
-            </div>
-            <h3>Print marketing</h3>
-            <p>I design posters, flyers and handouts around where people will see them. This one has to catch a passing rider’s eye through a shop window.</p>
-          </article>
-          <article>
-            <div class="sample sample-social" role="img" aria-label="Concept social post. Is that a bird or your brakes? Spring tune-ups.">
-              <div class="post-art">
-                <span>Spring tune-ups</span>
-                <strong>Is that a bird<br>or your brakes?</strong>
-                <svg viewBox="0 0 300 185"><use href="#cycle"/></svg>
+              <h3>Print marketing</h3>
+              <p>I design posters, flyers and handouts around where people will see them. This one has to catch a passing rider’s eye through a shop window.</p>
+            </article>
+            <article>
+              <div class="sample sample-social" role="img" aria-label="Concept social post. Is that a bird or your brakes? Spring tune-ups.">
+                <div class="post-art">
+                  <span>Spring tune-ups</span>
+                  <strong>Is that a bird<br>or your brakes?</strong>
+                  <svg viewBox="0 0 300 185"><use href="#cycle"/></svg>
+                </div>
               </div>
-            </div>
-            <h3>Social media</h3>
-            <p>I create campaign ideas, graphics and captions. A familiar squeak gives riders a reason to pause, and the caption points them to the booking page.</p>
-          </article>
+              <h3>Social media</h3>
+              <p>I create campaign ideas, graphics and captions. A familiar squeak gives riders a reason to pause, and the caption points them to the booking page.</p>
+            </article>
+          </div>
+          <a class="case-link" href="/#contact">Tell me about your shop <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="concept" id="restaurant" tabindex="-1" aria-label="Restaurant concept" role="region">
+          <p class="brief">A neighborhood pizzeria wants more weekday lunch traffic. People in the offices next door get half an hour for lunch. I’d put the price and pickup time where they can spot both from the sidewalk.</p>
+          <div class="columns">
+            <article>
+              <div class="sample pizza-web" role="img" aria-label="Website concept. Two slices and a soda for $9. Ready in 10 minutes. Order lunch.">
+                <div class="lunch-page">
+                  <span>Nick’s Pizza &nbsp; / &nbsp; Lunch</span>
+                  <strong>Two slices.<br>One soda.<br>Just $9.</strong>
+                  <span>Ready in 10 minutes</span>
+                  <span class="order">Order lunch ↗</span>
+                  <svg viewBox="0 0 160 178"><use href="#slice"/></svg>
+                </div>
+              </div>
+              <h3>Restaurant website</h3>
+              <p>On a phone, I’d put the lunch special, hours and pickup link together so someone can order before they leave the office.</p>
+            </article>
+            <article>
+              <div class="sample pizza-print" role="img" aria-label="Printed lunch menu with prices for slices, a salad and the weekday lunch special.">
+                <div class="lunch-menu">
+                  <strong>Nick’s Pizza</strong>
+                  <span>Weekdays &nbsp; 11–2</span>
+                  <div>Cheese slice <b>$4</b></div>
+                  <div>Pepperoni <b>$5</b></div>
+                  <div>Garden salad <b>$5</b></div>
+                  <div>Fountain soda <b>$2</b></div>
+                  <span>Lunch special &nbsp; $9</span>
+                  <div>Any two slices + soda</div>
+                </div>
+              </div>
+              <h3>Menu design</h3>
+              <p>I’d give the lunch special its own spot on the printed menu and line up prices so a customer at the counter can compare options at a glance.</p>
+            </article>
+            <article>
+              <div class="sample pizza-sign" role="img" aria-label="Window sign. Lunch in 10. $9 for two slices and a soda.">
+                <div class="lunch-sign">
+                  <strong>Lunch in 10.</strong>
+                  <svg viewBox="0 0 160 178"><use href="#slice"/></svg>
+                  <b>$9</b>
+                  <span>Two slices + soda</span>
+                </div>
+              </div>
+              <h3>Window signage</h3>
+              <p>“Lunch in 10” answers the question that keeps a hungry passerby walking. I’d make it big enough to read from across the street.</p>
+            </article>
+          </div>
+          <a class="case-link" href="/#contact">Tell me about your restaurant <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="concept" id="portfolio" tabindex="-1" aria-label="Professional portfolio concept" role="region">
+          <p class="brief">A photographer wants to work with architects. Her favorite shot is a portrait, but the architect hiring her wants to see how she handles light in a building. I’d open with a courtyard at noon.</p>
+          <div class="columns">
+            <article>
+              <div class="sample folio-web" role="img" aria-label="Portfolio homepage. Jo Bell, architectural photographer in Denver. Courtyard study of light and shadow.">
+                <div class="folio-page">
+                  <span>Jo Bell &nbsp; / &nbsp; Architectural photography</span>
+                  <svg viewBox="0 0 300 141"><use href="#courtyard" y="-28" width="300" height="200"/></svg>
+                  <span>Denver, CO</span><span>Contact Jo ↗</span>
+                </div>
+              </div>
+              <h3>Portfolio website</h3>
+              <p>We’d choose the images that show the kind of work she wants next. A short introduction tells architects where she works and how to reach her.</p>
+            </article>
+            <article>
+              <div class="sample folio-story" role="img" aria-label="Case study spread with a courtyard and a close-up of the arch. Noon at the courtyard.">
+                <div class="folio-spread">
+                  <svg viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice"><use href="#courtyard"/></svg>
+                  <div><strong>Noon at the<br>courtyard</strong><span>01 / West arch</span>
+                    <svg viewBox="100 0 160 100"><use href="#courtyard" width="300" height="200"/></svg>
+                  </div>
+                </div>
+              </div>
+              <h3>Case study writing</h3>
+              <p>I’d ask why she waited until noon. “For a few minutes, the shadow of the arch reaches the front step.” That detail tells a future client how she sees.</p>
+            </article>
+            <article>
+              <div class="sample folio-print" role="img" aria-label="Two sides of a portfolio postcard with a courtyard illustration and the photographer’s name and website.">
+                <div class="folio-back"><strong>Jo Bell</strong><span>Architectural photography</span><span>jobell.example</span></div>
+                <div class="folio-front"><svg viewBox="0 0 300 200"><use href="#courtyard"/></svg></div>
+              </div>
+              <h3>Portfolio postcards</h3>
+              <p>After a studio visit, she can leave one memorable image on an architect’s desk. The back carries her name and a short link to the full series.</p>
+            </article>
+          </div>
+          <a class="case-link" href="/#contact">Tell me about your portfolio <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="concept" id="therapist" tabindex="-1" aria-label="Therapist concept" role="region">
+          <p class="brief">A therapist at a group practice wants people who find her by name to get a feel for working with her. Someone considering a first visit might be wondering, “What if I don’t know where to start?”</p>
+          <div class="columns">
+            <article>
+              <div class="sample therapy-web" role="img" aria-label="Personal website for a therapist. We can start with what brought you here. Meet Nina.">
+                <div class="therapy-page">
+                  <span>Nina Reed &nbsp; / &nbsp; Therapist</span>
+                  <strong>We can start<br>with what<br>brought<br>you here.</strong>
+                  <span>Meet Nina →</span>
+                  <svg viewBox="0 0 180 200"><use href="#reading-room"/></svg>
+                </div>
+              </div>
+              <h3>Personal website</h3>
+              <p>I’d give her a site in her own name, with her background, who she works with and where she practices. Visitors can go straight to the group’s booking page.</p>
+            </article>
+            <article>
+              <div class="sample therapy-about" role="img" aria-label="First visit introduction. You don’t have to tell your whole story on day one.">
+                <div class="therapy-note">
+                  <span>Your first visit</span>
+                  <strong>“You don’t have to tell your whole story on day one.”</strong>
+                  <span>Nina Reed</span>
+                </div>
+              </div>
+              <h3>Bio &amp; first visit</h3>
+              <p>I’d ask her to walk me through the first few minutes of a session. I’d use her own words to write an introduction that sounds like the person you’ll meet.</p>
+            </article>
+            <article>
+              <div class="sample therapy-card" role="img" aria-label="Printed referral card. Nina Reed, therapist at Grove Counseling. Learn about my approach.">
+                <div class="therapy-referral">
+                  <svg viewBox="0 0 180 200"><use href="#reading-room"/></svg>
+                  <div><strong>Nina Reed</strong><span>Therapist</span><span>Grove Counseling</span><b>My approach ↗</b><span>ninareed.example</span></div>
+                </div>
+              </div>
+              <h3>Referral cards</h3>
+              <p>Someone recommending her can hand over a card with her name, the practice and a link. The person receiving it can read more in their own time.</p>
+            </article>
+          </div>
+          <a class="case-link" href="/#contact">Tell me about your practice <span aria-hidden="true">→</span></a>
         </div>
       </section>
       <section class="more">
@@ -188,7 +351,7 @@
       <section class="person">
         <a href="/#proof-about" aria-label="About Preston"><img loading="lazy" src="/src/assets/preston-portrait-300.jpg" alt="Preston Gray"></a>
         <div><h2>What do your customers say?</h2>
-        <p>I like to start with the last compliment a customer gave you. Say they drove across town because you always explain the repair first. Now we have a headline worth using. “You’ll know what needs fixing before we pick up a wrench.”</p>
+        <p>One of my favorite questions is “What’s the last compliment a customer gave you?” Say they drove across town because you always explain the repair first. There’s your headline. “You’ll know what needs fixing before we pick up a wrench.”</p>
         <p>You can hire me for the design, the writing or both. We’ll agree on who we’re trying to reach, what we want them to do next and a price for the work.</p>
         <a href="/#proof-about">More about me →</a></div>
       </section>
