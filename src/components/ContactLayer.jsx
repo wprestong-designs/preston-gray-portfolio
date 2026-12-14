@@ -34,7 +34,7 @@ import { canFocus, focusWhenReady } from '../context/focus.js'
 const REVIEW = import.meta.env.VITE_REVIEW_MODE === '1'
 const ACCESS_KEY = import.meta.env.VITE_WEB3FORMS_KEY
 const EMAIL = 'w.preston.gray@gmail.com'
-const NEEDS = ['Graphic design', 'Copywriting', 'Web design', 'Print marketing', 'Social media', 'Not sure yet']
+const NEEDS = ['Graphic design', 'Copywriting', 'Web design', 'Print marketing', 'Social media', 'Video editing', 'Not sure yet']
 const TIMELINE = ['ASAP', 'This quarter', 'Just exploring']
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 

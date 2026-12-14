@@ -1225,7 +1225,7 @@ export const aboutOverlay = {
       type: 'statement',
       beats: [
         'I’m Preston Gray, a graphic designer and copywriter in Denver. I also work in field sales. Walking into businesses and talking with owners has taught me to listen for the details they take for granted. Those are often the things customers care about most.',
-        'I like figuring out which words to keep, which image tells the story and what can go. I design and write everything from websites to the flyer someone takes home. Off the clock, my wife and I get outside whenever we can. That’s us at Machu Picchu.',
+        'I like figuring out which words to keep, which image tells the story and what can go. I bring that same eye to video editing, from a quick social clip to a long interview. Off the clock, my wife and I get outside whenever we can. That’s us at Machu Picchu.',
       ],
     },
   ],
