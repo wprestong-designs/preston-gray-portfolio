@@ -2,12 +2,21 @@
 import { POSTER_IDS } from './poster-scenes.js'
 import { BURST_SECONDS, contour, paintPath, sprayPath } from './paint-geometry.js'
 
-const EXTRA_PULL = 0.75
-export const GATHER = 1.68 + EXTRA_PULL
-export const RELEASE = GATHER + 0.88
+// The last two shudders overlap the melt. One revolution of the falling
+// paint feeds straight into the spin, with no ease-out at the handoff.
+const SHAKE = 0.72
+const MELT_START = 0.44
+const WIND_START = 0.60
+const WIND_POWER = 1.8
+export const GATHER = 1.57
+export const RELEASE = GATHER + 0.74
 export const IMPACT = RELEASE + BURST_SECONDS
 export const REFLOW = IMPACT + 0.30
 export const TURN_SECONDS = REFLOW + 1.88
+// Carry the winding speed into the sphere, then add a full revolution
+// while still reaching the original launch angle at release.
+const ENTRY_ARC = 360 * WIND_POWER * (RELEASE - GATHER) / (GATHER - WIND_START)
+const SPIN_ARC = 360 + 301
 const PI = Math.PI
 const COUNT = POSTER_IDS.length
 const SECTOR = 2 * PI / COUNT
@@ -59,9 +68,9 @@ export function prepareSource(box, stage, index) {
     roomX = Math.min(roomX, stage.w / 2 - Math.abs(dx + p.x))
     roomY = Math.min(roomY, stage.h / 2 - Math.abs(dy + p.y))
   }
-  const shakeX = Math.cos(heading) * ramp(roomX, 5, 22)
-  const shakeY = Math.sin(heading) * ramp(roomY, 5, 22)
-  const rock = ramp(Math.min(roomX, roomY), 2, 12)
+  const shakeX = Math.cos(heading) * ramp(roomX, 4, 29)
+  const shakeY = Math.sin(heading) * ramp(roomY, 4, 29)
+  const rock = ramp(Math.min(roomX, roomY), 4, 24)
   return { dx, dy, distance, shakeX, shakeY, rock, radius, points }
 }
 
@@ -75,12 +84,13 @@ const xy = (x, y) => Math.round(10 * x) / 10 + ' ' + Math.round(10 * y) / 10
 // The near edge falls ahead of the rim. As the radius collapses the lag
 // vanishes, so each stream winds onto the same surface without a cut.
 function gravity(stage, x, y, angle, now, direction, crush) {
-  if (now >= GATHER) return xy
+  if (now <= MELT_START || now >= GATHER) return xy
   const c = Math.cos(angle * PI / 180), s = Math.sin(angle * PI / 180)
-  const wind = ramp(now, 0.35, GATHER - 0.08)
-  const lag = 2.27 * ramp(now, 0.38, 1.39) * (1 - ramp(now, 1.52, GATHER - 0.22))
+  const fall = clamp((now - WIND_START) / (GATHER - WIND_START))
+  const wind = 2 * PI * fall ** WIND_POWER
+  const lag = 0.86 * wind * (1 - ramp(fall, 0.49, 0.89))
   const bank = 1 - 0.08 * crush
-  const tuck = ramp(now, 0.28, 0.78)
+  const tuck = ramp(now, MELT_START, WIND_START + 0.15)
   // Keep the outside arc in frame along the short side of the stage.
   const room = Math.min(stage.w, stage.h) / 2 - 208 - 5
   const edge = v => Math.abs(v) < 208 ? v :
@@ -88,7 +98,7 @@ function gravity(stage, x, y, angle, now, direction, crush) {
   return (u, v) => {
     const a = x + c * u - s * v
     const b = y + s * u + c * v
-    const turn = direction * (2 * PI * wind - lag * ramp(Math.hypot(a, b), 40, 415))
+    const turn = direction * (wind - lag * ramp(Math.hypot(a, b), 40, 415))
     const cos = Math.cos(turn), sin = Math.sin(turn)
     let px = (a * cos - b * sin) * bank
     let py = (b * cos + a * sin) / bank
@@ -197,18 +207,20 @@ export function sliceFrame(time, stage, index, source, direction, paint, pattern
   const slot = index / (COUNT - 1)
   // Distant shapes lag the first tug while the nearest colours start to turn.
   const start = 0.08 * slot + 0.09 * source.distance / 600
-  const gather = clamp((now - start) / (GATHER - start - 0.09 * (1 - slot)))
+  const onset = MELT_START + start * 0.55
+  const gather = clamp((now - onset) / (GATHER - onset - 0.04 * (1 - slot)))
   const melt = ramp(gather, 0, 0.42)
   const elapsed = now - RELEASE - (1 - slot) * 0.022
   const open = ramp(elapsed, 0, 0.052)
   const fold = ramp(gather, 0.65, 0.905) * (1 - open)
-  const roll = ramp(now, 0.40 + EXTRA_PULL, RELEASE)
-  const squeeze = clamp((now - GATHER) / (RELEASE - GATHER)) ** 1.68
-  const spin = direction * (-54 + 173 * roll + 182 * squeeze)
+  const roll = ramp(now, MELT_START + 0.46, RELEASE)
+  const run = clamp((now - GATHER) / (RELEASE - GATHER))
+  const squeeze = run ** 2.6
+  const spin = direction * (-360 + ENTRY_ARC * run + (SPIN_ARC - ENTRY_ARC) * squeeze)
   const phase = roll * 2 * PI + 1.3 * squeeze
-  // One last compression and rebound, fully released before the original spin.
-  const crush = now < GATHER ? Math.sin(PI * ramp(now, GATHER - 0.46, GATHER)) : 0
-  const radius = 204 - 163 * squeeze + 90 * open - 27 * crush
+  // A quick compression as the last edges snap into the sphere.
+  const crush = now < GATHER ? Math.sin(PI * ramp(now, GATHER - 0.22, GATHER)) : 0
+  const radius = 204 - 163 * squeeze + 90 * open - 14 * crush
   const progress = clamp((now - REFLOW - slot * 0.20) /
     (TURN_SECONDS - REFLOW - slot * 0.25))
   let x, y, angle, path
@@ -220,18 +232,18 @@ export function sliceFrame(time, stage, index, source, direction, paint, pattern
     const drift = (106 - 92 * ramp(source.distance, 55, 310)) * melt * (1 - fold)
     x = dx * (1 - fall) + drift * Math.cos(orbit)
     y = dy * (1 - fall) + drift * Math.sin(orbit)
-    angle = spin * fold
+    angle = now < GATHER ? 0 : spin
 
-    // Three tightening tugs along each piece’s own line of pull. Use the
+    // Five tightening tugs along each piece’s own line of pull. Use the
     // same clock as the melt so the details and clickable face move together.
-    const t = (now - start * 0.28) / 0.44
+    const t = (now - start * 0.32) / SHAKE
     if (t > 0 && t < 1) {
-      const force = ramp(t, 0, 0.54) * (1 - ramp(t, 0.72, 1))
-      const beat = 2 * PI * (2.25 * t + 0.75 * t * t)
-      const tug = force * (3 + 10 * Math.sin(beat))
+      const force = ramp(t, 0, 0.46) * (1 - ramp(t, 0.78, 1))
+      const beat = 2 * PI * (3.8 * t + 1.2 * t * t)
+      const tug = force * (6 + 22 * Math.sin(beat))
       x += tug * source.shakeX
       y += tug * source.shakeY
-      angle += direction * 0.64 * source.rock * force * Math.cos(beat)
+      angle += direction * 1.75 * source.rock * force * Math.cos(beat)
     }
   } else {
     // Launch along the throws. Clamp on contact with the canvas.
