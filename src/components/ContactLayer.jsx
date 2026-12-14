@@ -34,7 +34,7 @@ import { canFocus, focusWhenReady } from '../context/focus.js'
 const REVIEW = import.meta.env.VITE_REVIEW_MODE === '1'
 const ACCESS_KEY = import.meta.env.VITE_WEB3FORMS_KEY
 const EMAIL = 'w.preston.gray@gmail.com'
-const NEEDS = ['Website', 'Brand/Design', 'Print materials', 'Tools/CRM', 'Not sure yet']
+const NEEDS = ['Graphic design', 'Copywriting', 'Web design', 'Print marketing', 'Social media', 'Not sure yet']
 const TIMELINE = ['ASAP', 'This quarter', 'Just exploring']
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -337,7 +337,7 @@ export default function ContactLayer({ open, onClose, returnFocusId }) {
                   name="message"
                   rows={4}
                   className={`ticket-input ticket-textarea${errors.message ? ' is-invalid' : ''}`}
-                  placeholder="What would you like to make easier?"
+                  placeholder="Who do you want to reach, and what would you like them to do?"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   required
