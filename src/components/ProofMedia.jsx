@@ -28,8 +28,8 @@ import { useReducedMotion } from 'motion/react'
 import { useLightbox } from './lightbox-context.js'
 
 /* Intrinsic size of a proof still, read from the capture naming convention
-   in src/assets/shots (verified against the files: every desktop shot is
-   1920×1200, every phone shot 780×1688 and its -480w derivative 480×1038).
+   in src/assets/shots (verified against the files: desktop shots are 1920×1200
+   except for the 1920×960 Ourco gallery, every phone shot 780×1688 and its -480w derivative 480×1038).
    Works on the dev path and the hashed build name alike. Giving the <img>
    width/height means the lazy image (and the "Expand" button wrapping it)
    holds its real aspect ratio before it loads — no 0-height focus target,
@@ -38,6 +38,7 @@ function intrinsicSize(src) {
   const name = String(src ?? '').split('/').pop()
   if (/-480w[-.]/.test(name)) return { width: 480, height: 1038 }
   if (/-mobile[-.]/.test(name)) return { width: 780, height: 1688 }
+  if (/^ourco-gallery-desktop[-.]/.test(name)) return { width: 1920, height: 960 }
   if (/-desktop[-.]/.test(name)) return { width: 1920, height: 1200 }
   return {}
 }
