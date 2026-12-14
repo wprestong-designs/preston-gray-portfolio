@@ -218,7 +218,7 @@ export const projects = [
     id: 'summit',
     index: '01',
     name: 'Summit Pharmacy',
-    tag: 'Website & marketing system',
+    tag: 'Web design · Copy · Print',
     color: 'var(--summit-flood)', // PINNED brand (proof surfaces); composition uses colorDisplay
     colorFg: 'var(--summit-flood-fg)',
     colorInk: 'var(--accent-deep)',
@@ -245,12 +245,11 @@ export const projects = [
     monument: ['Summit', 'Pharmacy'],
     slug: 'pg-01',
     preview: summitHomePoster,
-    cover: summitRefill,
-    coverAlt: 'Summit’s prescription refill request form',
+    coverAlt: 'Summit Pharmacy’s sunrise illustration and homepage headline',
     panels: [
       {
         type: 'statement',
-        statement: 'Patients used to call the pharmacy for refills. Now a short mobile form sends their request straight to the team.',
+        statement: 'How do you put the feeling of a neighborhood pharmacy on a screen? I started with a Colorado sunrise and a line about a breath of fresh air.',
       },
       {
         type: 'media',
@@ -258,7 +257,7 @@ export const projects = [
         body: 'Summit is a full-service independent pharmacy in Centennial, Colorado. The site rebuild gave it a front door to match the counter: calm type, honest copy, and navigation that gets a patient or a provider where they’re going in one move.',
         // C7: provider-materials line — a standalone note rendered under the body.
         bodyAdd:
-          'Price sheets go out to every office that prescribes to Summit; Provider Access Reports go to the practices where the data earns a conversation.',
+          'The work continues in print. I designed price sheets for the offices that prescribe through Summit.',
         bodyDraft: true,
         verify: ['Centennial, Colorado — public description'],
         items: [
@@ -276,7 +275,7 @@ export const projects = [
       {
         type: 'media',
         wipe: 'half-circle',
-        body: 'Refills and status checks used to mean a phone call. Now they’re a short form that routes straight to the pharmacy team — built to be filled out one-handed, on a phone, in under a minute.',
+        body: 'A returning patient shouldn’t have to read the whole homepage again. I put refill requests and status checks where people can get to them quickly on a phone.',
         bodyDraft: true,
         items: [
           {
@@ -371,9 +370,9 @@ export const projects = [
         // Draft-file details (bodyDraft register); third line carries a
         // [VERIFY] on the routing claim.
         points: [
-          'Design, build, and copy — one hand',
-          'Built on the pharmacy’s real workflows',
-          'Refill form routes straight to the pharmacy team',
+          'Website design and copywriting',
+          'Printed price sheets for referring offices',
+          'Refill requests from a phone',
         ],
       },
       { type: 'end' },
@@ -383,7 +382,7 @@ export const projects = [
     id: 'ourco',
     index: '02',
     name: 'Ourco',
-    tag: 'Houston industrial',
+    tag: 'Brand & web design · Houston',
     color: 'var(--ourco-flood)', // PINNED brand
     colorFg: 'var(--ourco-flood-fg)',
     colorInk: 'var(--orange-deep)',
@@ -412,7 +411,7 @@ export const projects = [
         // Preston's standing framing (bold on purpose, client-led) outranks
         // the draft file's lede here — decision logged in oneshot-report.
         type: 'statement',
-        statement: 'Ourco supplies industrial gas across Houston. I built a way for customers to select gases and request a quote from the job site.',
+        statement: '“Built to weld.” I wanted a Houston welder to recognize their city and their trade before reading another word.',
       },
       {
         type: 'media',
@@ -437,7 +436,7 @@ export const projects = [
       },
       {
         type: 'media',
-        body: 'The build runs brand-first: identity system, then pages. Every page that ships already knows how it should look and sound.',
+        body: 'A buyer on a job site may know exactly which gases they need. I gave them a way to select those gases and request a quote from their phone.',
         bodyDraft: true,
         items: [
           {
@@ -578,7 +577,7 @@ export const projects = [
     panels: [
       {
         type: 'statement',
-        statement: 'Bristol’s patients can meet the local team, check insurance information and request a refill before they come in.',
+        statement: 'What would you want to know before switching pharmacies? I wrote Bristol’s site around practical questions about insurance, refills and the people behind the counter.',
       },
       {
         type: 'media',
@@ -662,7 +661,7 @@ export const projects = [
       },
       {
         type: 'points',
-        points: ['Part of a three-pharmacy build system', 'Shared bones, its own personality'],
+        points: ['A patient FAQ written in everyday language', 'A personal introduction to the Oklahoma City team'],
       },
       { type: 'end' },
     ],
@@ -672,7 +671,7 @@ export const projects = [
     index: '04',
     name: 'Pinnacle Rx',
     // "Little Rock" is Preston-era copy; blended with the draft file's tag.
-    tag: 'Team-first · Little Rock',
+    tag: 'Copywriting · Little Rock',
     /* P7: pinnacle moves to its REAL brand palette — Razorback Red
        with Apple Blossom white and Neutral Black, restrained. Under the
        90s Geometric system its role is Support (Pool Blue); the actual
@@ -788,7 +787,7 @@ export const projects = [
       },
       {
         type: 'points',
-        points: ['Copy and messaging overhaul', '“Locally owned” → “locally operated” — and meant'],
+        points: ['Copy and messaging overhaul', 'Clear language about local staffing and pickup'],
       },
       { type: 'end' },
     ],
@@ -827,11 +826,11 @@ export const projects = [
     panels: [
       {
         type: 'statement',
-        statement: 'I designed a mobile refill form for the Las Vegas team. The site is built and waiting for the owners to launch.',
+        statement: 'The Las Vegas team already had a signature red. I used it to tie the site to the Nevada landscape. The design is complete and awaiting launch.',
       },
       {
         type: 'media',
-        body: 'ProSource red comes from their existing brand — the job was making it read against the Las Vegas landscape instead of fighting it. The site is built and ready; launch is on the owners’ timeline.',
+        body: 'Patients and prescribers visit for different reasons. I gave each group its own starting point and kept the most common actions near the top.',
         bodyDraft: true,
         verify: ['red-brand / Vegas-pace characterization'],
         items: [
@@ -856,7 +855,7 @@ export const projects = [
       },
       {
         type: 'media',
-        body: 'Behind the form: Google Apps Script routes each request straight into the pharmacy’s queue, and reCAPTCHA v3 keeps the bots out without ever asking a patient to click a crosswalk.',
+        body: 'Picture someone with a prescription bottle in one hand and a phone in the other. I kept the refill instructions short so it’s easy to see what to do next.',
         bodyDraft: true,
         items: [
           {
@@ -867,7 +866,7 @@ export const projects = [
             srcWebm: prosourceRefillWebm,
             poster: prosourceRefillPoster,
             frame: 'browser',
-            caption: 'The refill form doing the heavy lifting',
+            caption: 'Requesting a refill',
             alt: 'Scrolling ProSource’s Rx refill request form on desktop',
           },
           {
@@ -919,7 +918,7 @@ export const projects = [
         type: 'points',
         // Draft's "Zero phone-tag refills" withheld pending Preston's
         // claim-comfort call (no-invented-metrics adjacency).
-        points: ['12+ page build', 'Refill form: Google Apps Script + reCAPTCHA v3'],
+        points: ['12+ page build', 'Separate paths for patients and prescribers'],
       },
       { type: 'end' },
     ],
@@ -1225,8 +1224,8 @@ export const aboutOverlay = {
       // case's isAbout branch. Verbatim-approved copy.
       type: 'statement',
       beats: [
-        'I’m Preston Gray, a designer and developer in Denver. I also work in field sales. When I couldn’t find a tool that fit my rounds, I built my own CRM. I still use it every day.',
-        'I bring those same questions to your website. What do people ask you at the counter? What happens after they call? I do the writing, design and development myself. Outside work, my wife and I spend as much time outdoors as we can. That’s us at Machu Picchu.',
+        'I’m Preston Gray, a graphic designer and copywriter in Denver. I also work in field sales. Walking into businesses and talking with owners has taught me to listen for the details they take for granted. Those are often the things customers care about most.',
+        'I like figuring out which words to keep, which image tells the story and what can go. I design and write everything from websites to the flyer someone takes home. Off the clock, my wife and I get outside whenever we can. That’s us at Machu Picchu.',
       ],
     },
   ],

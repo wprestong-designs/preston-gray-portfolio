@@ -82,7 +82,7 @@ function shouldPlayIntro() {
 function Headline({ pos }) {
   return (
     <h1 className={`poster__headline poster__headline--${pos}`}>
-      I help small businesses look as good as the work they do.
+      I help small businesses look and sound as good as the work they do.
     </h1>
   )
 }
