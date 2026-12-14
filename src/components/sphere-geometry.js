@@ -9,14 +9,17 @@ const VIBRATION_HZ = 13
 const MELT_START = 0.44
 const WIND_START = 0.60
 const WIND_POWER = 1.8
-export const GATHER = 1.57
+// Play the middle of the pull faster, keeping its entry and exit velocities.
+const CONTACT = 1.57
+const ADVANCE = 0.22
+export const GATHER = CONTACT - ADVANCE
 export const RELEASE = GATHER + 0.74
 export const IMPACT = RELEASE + BURST_SECONDS
 export const REFLOW = IMPACT + 0.30
 export const TURN_SECONDS = REFLOW + 1.88
 // Carry the winding speed into the sphere, then add a full revolution
 // while still reaching the original launch angle at release.
-const ENTRY_ARC = 360 * WIND_POWER * (RELEASE - GATHER) / (GATHER - WIND_START)
+const ENTRY_ARC = 360 * WIND_POWER * (RELEASE - GATHER) / (CONTACT - WIND_START)
 const SPIN_ARC = 360 + 301
 const PI = Math.PI
 const COUNT = POSTER_IDS.length
@@ -84,9 +87,9 @@ const xy = (x, y) => Math.round(10 * x) / 10 + ' ' + Math.round(10 * y) / 10
 // The near edge falls ahead of the rim. As the radius collapses the lag
 // vanishes, so each stream winds onto the same surface without a cut.
 function gravity(stage, x, y, angle, now, direction, crush) {
-  if (now <= MELT_START || now >= GATHER) return xy
+  if (now <= MELT_START || now >= CONTACT) return xy
   const c = Math.cos(angle * PI / 180), s = Math.sin(angle * PI / 180)
-  const fall = clamp((now - WIND_START) / (GATHER - WIND_START))
+  const fall = clamp((now - WIND_START) / (CONTACT - WIND_START))
   const wind = 2 * PI * fall ** WIND_POWER
   const lag = 0.86 * wind * (1 - ramp(fall, 0.49, 0.89))
   const bank = 1 - 0.08 * crush
@@ -204,22 +207,25 @@ function wrap(index, pattern, direction, phase, radius, bead, fold, field, proje
 
 export function sliceFrame(time, stage, index, source, direction, paint, pattern) {
   const now = time * TURN_SECONDS
+  // Smoothly advance the existing poses after the last vibration. The
+  // spin and paint still use elapsed seconds relative to their own cues.
+  const pullTime = now + ADVANCE * ramp(now, VIBRATION_SECONDS + 0.06, GATHER)
   const slot = index / (COUNT - 1)
   // Distant shapes lag the first tug while the nearest colours start to turn.
   const start = 0.08 * slot + 0.09 * source.distance / 600
   const onset = MELT_START + start * 0.55
-  const gather = clamp((now - onset) / (GATHER - onset - 0.04 * (1 - slot)))
+  const gather = clamp((pullTime - onset) / (CONTACT - onset - 0.04 * (1 - slot)))
   const melt = ramp(gather, 0, 0.42)
   const elapsed = now - RELEASE - (1 - slot) * 0.022
   const open = ramp(elapsed, 0, 0.052)
   const fold = ramp(gather, 0.65, 0.905) * (1 - open)
-  const roll = ramp(now, MELT_START + 0.46, RELEASE)
+  const roll = ramp(pullTime, MELT_START + 0.46, RELEASE + ADVANCE)
   const run = clamp((now - GATHER) / (RELEASE - GATHER))
   const squeeze = run ** 2.6
   const spin = direction * (-360 + ENTRY_ARC * run + (SPIN_ARC - ENTRY_ARC) * squeeze)
   const phase = roll * 2 * PI + 1.3 * squeeze
   // A quick compression as the last edges snap into the sphere.
-  const crush = now < GATHER ? Math.sin(PI * ramp(now, GATHER - 0.22, GATHER)) : 0
+  const crush = now < GATHER ? Math.sin(PI * ramp(pullTime, CONTACT - 0.22, CONTACT)) : 0
   const radius = 204 - 163 * squeeze + 90 * open - 14 * crush
   const progress = clamp((now - REFLOW - slot * 0.20) /
     (TURN_SECONDS - REFLOW - slot * 0.25))
@@ -264,7 +270,7 @@ export function sliceFrame(time, stage, index, source, direction, paint, pattern
     angle = spin
   }
   if (open < 1) {
-    const project = gravity(stage, x, y, angle, now, direction, crush)
+    const project = gravity(stage, x, y, angle, pullTime, direction, crush)
     const field = tidalField(x, y, angle, gather)
     const bead = elapsed <= 0 ? source.radius : paint.radius
     path = melt < 1 ? liquefy(source, melt, field, project) :
