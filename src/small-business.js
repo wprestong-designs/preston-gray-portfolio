@@ -10,7 +10,8 @@ function showExample() {
   if (location.hash === '#ai') document.getElementById('ai').open = true
 
   // Following a link to a service should preserve the project being viewed.
-  const selected = links.find(link => link.hash === location.hash)
+  const hash = location.hash === '#restaurant' ? '#ice-cream' : location.hash
+  const selected = links.find(link => link.hash === hash)
     || examples.querySelector('[aria-current]')
     || links[0]
   links.forEach((link, index) => {
@@ -18,7 +19,7 @@ function showExample() {
     if (link === selected) link.setAttribute('aria-current', 'location')
     else link.removeAttribute('aria-current')
   })
-  if (location.hash === selected.hash) {
+  if (hash === selected.hash) {
     document.querySelector('.examples-heading').scrollIntoView({ block: 'start', behavior: 'instant' })
   }
 }
