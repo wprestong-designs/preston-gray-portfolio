@@ -99,7 +99,7 @@
         <p class="intro">Pick a fictional business to see how its goals shape the work.</p>
         <nav class="examples" aria-label="Sample projects">
           <a href="#bike-shop">Bike shop</a>
-          <a href="#restaurant">Restaurant</a>
+          <a href="#ice-cream">Ice cream shop</a>
           <a href="#portfolio">Portfolio</a>
           <a href="#therapist">Therapist</a>
         </nav>
@@ -122,12 +122,20 @@
                 <path d="M130 106L152 136H161 M130 106H121" stroke="currentColor" stroke-width="5"/>
               </g>
             </symbol>
-            <symbol id="slice" viewBox="0 0 160 178">
-              <path d="M12 34Q80-9 148 34L87 153V166a6 6 0 0 1-12 0V151L52 108V121a5 5 0 0 1-10 0V89Z" fill="var(--flash)" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
-              <path d="M17 35Q80-2 143 35" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="26"/>
-              <path d="M17 35Q80-2 143 35" fill="none" stroke="var(--pop-2)" stroke-linecap="round" stroke-width="18"/>
-              <g fill="var(--sauce)"><circle cx="52" cy="55" r="16"/><circle cx="107" cy="50" r="14"/><circle cx="80" cy="99" r="17"/></g>
-              <path d="M78 65q-12-20 9-25 5 16-9 25M57 78q0-13 15-5-3 9-15 5M93 74q3-12 18-6-6 15-18 6M77 121q12-2 8 15-12-5-8-15" fill="currentColor"/>
+            <symbol id="peach" viewBox="0 0 140 142">
+              <path d="M70 39Q20 15 9 65Q1 108 69 137Q131 115 132 70Q132 23 70 39" fill="var(--fruit)"/>
+              <path d="M70 39Q125 17 132 66Q138 108 69 137Q106 95 70 39" fill="var(--blush)"/>
+              <path d="M70 39Q93 56 83 91Q85 62 70 39" fill="var(--jam)"/>
+              <path d="M70 39Q32 44 20 4Q54-1 70 39M69 39Q76 7 116 12Q101 36 69 39" fill="var(--leaf)"/>
+              <path d="M24 77Q24 47 50 48Q31 56 24 77" fill="var(--cream)"/>
+            </symbol>
+            <symbol id="peach-cone" viewBox="0 0 150 218">
+              <path d="M25 98H125L78 209Q75 216 72 209Z" fill="var(--flash)" stroke="var(--jam)" stroke-width="5" stroke-linejoin="round"/>
+              <path d="M32 114L96 164M43 142L87 185M62 112L104 144M118 114L54 164M107 142L63 185M88 112L46 144" fill="none" stroke="var(--jam)" stroke-width="4"/>
+              <path d="M22 86Q16 31 72 26Q132 23 129 85C151 94 130 124 110 107Q96 123 75 110Q54 125 41 109C17 122 3 95 22 86Z" fill="var(--fruit)" stroke="var(--jam)" stroke-width="5"/>
+              <path d="M22 93Q37 103 54 92T91 88T128 81Q128 85 127 87C145 98 128 117 110 104Q95 120 75 107Q55 122 41 106Q18 116 22 93" fill="var(--blush)"/>
+              <path d="M34 72Q36 45 65 41Q43 54 34 72" fill="var(--cream)"/>
+              <path d="M73 30Q80 1 119 5Q110 33 73 30M71 30Q46 34 36 10Q58 5 71 30" fill="var(--leaf)"/>
             </symbol>
             <symbol id="courtyard" viewBox="0 0 300 200">
               <path fill="var(--sky)" d="M0 0H300V200H0Z"/>
@@ -195,52 +203,51 @@
           </div>
           <a class="case-link" href="/#contact">Tell me about your shop <span aria-hidden="true">→</span></a>
         </div>
-        <div class="concept" id="restaurant" tabindex="-1" aria-label="Restaurant concept" role="region">
-          <p class="brief">Nick’s is packed at dinner and quiet at noon. People in the offices next door get half an hour for lunch. I’d start by asking the kitchen, “What can you reliably serve in ten minutes?”</p>
+        <div class="concept" id="ice-cream" tabindex="-1" aria-label="Ice cream shop concept" role="region">
+          <p class="brief">Park Loop Ice Cream has a line out the door on weekends, but Thursdays are quiet. I’d ask the owner, “Which flavor do people call about all summer?” Let’s say it’s Palisade Peach.</p>
           <div class="columns">
             <article>
-              <div class="sample pizza-web" role="img" aria-label="Website concept. Two slices and a soda for $9. Ready in 10 minutes. Order lunch.">
-                <div class="lunch-page">
-                  <span>Nick’s Pizza &nbsp; / &nbsp; Lunch</span>
-                  <strong>Two slices.<br>One soda.<br>Just $9.</strong>
-                  <span>Ready in 10 minutes</span>
-                  <span class="order">Order lunch ↗</span>
-                  <svg viewBox="0 0 160 178"><use href="#slice"/></svg>
+              <div class="sample scoop-web" role="img" aria-label="Park Loop Ice Cream website. Palisade Peach is back Thursday at 3. Get directions.">
+                <div class="scoop-page">
+                  <span>Park Loop Ice Cream</span>
+                  <strong>Palisade<br>Peach<br>is back.</strong>
+                  <span>Thursday at 3</span>
+                  <span class="directions">Get directions ↗</span>
+                  <svg viewBox="0 0 150 218"><use href="#peach-cone"/></svg>
                 </div>
               </div>
-              <h3>Restaurant website</h3>
-              <p>I’d let people order the $9 special from their desks at 11:50 and pick it up at noon. That leaves the whole lunch break for lunch.</p>
+              <h3>Shop website</h3>
+              <p>I’d announce the first batch on the homepage. Regulars planning a walk around Wash Park can time their last lap for a cone at three.</p>
             </article>
             <article>
-              <div class="sample pizza-print" role="img" aria-label="Printed lunch menu with prices for slices, a salad and the weekday lunch special.">
-                <div class="lunch-menu">
-                  <strong>Nick’s Pizza</strong>
-                  <span>Weekdays &nbsp; 11–2</span>
-                  <div>Cheese slice <b>$4</b></div>
-                  <div>Pepperoni <b>$5</b></div>
-                  <div>Garden salad <b>$5</b></div>
-                  <div>Fountain soda <b>$2</b></div>
-                  <span>Lunch special &nbsp; $9</span>
-                  <div>Any two slices + soda</div>
+              <div class="sample scoop-print" role="img" aria-label="Park Loop take-home menu. A new flavor every Thursday at 3. Palisade Peach this week, blackberry next week. Single scoop $5, double $7, pint $12.">
+                <div class="scoop-menu">
+                  <strong>Park Loop</strong>
+                  <span>Ice cream &nbsp; / &nbsp; Denver</span>
+                  <div>Single scoop <b>$5</b></div>
+                  <div>Double scoop <b>$7</b></div>
+                  <div>Pint <b>$12</b></div>
+                  <span>Thursdays at 3</span>
+                  <div>This week <b>Palisade Peach</b></div>
+                  <div>Next week <b>Blackberry</b></div>
                 </div>
               </div>
               <h3>Menu design</h3>
-              <p>I’d design a lunch menu for Nick’s to drop off in nearby break rooms. When someone asks, “Where should we eat?” the $9 special is already on the table.</p>
+              <p>I’d turn the take-home menu into a flavor calendar. Someone picking up a pint on Saturday leaves with a reason to come back on Thursday.</p>
             </article>
             <article>
-              <div class="sample pizza-sign" role="img" aria-label="Window sign. Lunch in 10. $9 for two slices and a soda.">
-                <div class="lunch-sign">
-                  <strong>Lunch in 10.</strong>
-                  <svg viewBox="0 0 160 178"><use href="#slice"/></svg>
-                  <b>$9</b>
-                  <span>Two slices + soda</span>
+              <div class="sample scoop-sign" role="img" aria-label="Window poster for Thursday afternoon. Palisade Peach. Scooping now.">
+                <div class="scoop-poster">
+                  <strong>Palisade<br>Peach</strong>
+                  <svg viewBox="0 0 140 142"><use href="#peach"/></svg>
+                  <span>Scooping now</span>
                 </div>
               </div>
               <h3>Window signage</h3>
-              <p>“Lunch in 10” speaks to the person checking their watch as they walk by. There’s time to come in, sit down and still make that one o’clock meeting.</p>
+              <p>The big peach goes in the window when the batch is ready and comes down when it sells out. Neighbors can spot it from across the street.</p>
             </article>
           </div>
-          <a class="case-link" href="/#contact">Tell me about your restaurant <span aria-hidden="true">→</span></a>
+          <a class="case-link" href="/#contact">Tell me about your shop <span aria-hidden="true">→</span></a>
         </div>
         <div class="concept" id="portfolio" tabindex="-1" aria-label="Professional portfolio concept" role="region">
           <p class="brief">Jo wants more calls from architecture firms. I’d ask her to show me a building she wishes she’d been hired to photograph. Then we’d choose the work that could win her that kind of job.</p>
@@ -414,7 +421,7 @@
       </section>
       <section class="closing">
         <h2>What would you like more of?</h2>
-        <p>A busier lunch shift? More of the projects you love? Start there. If we’ve already met, remind me where we left off. I’ll reply within 1&#8288;–&#8288;2 business days.</p>
+        <p>More weekday customers? More of the projects you love? Start there. If we’ve already met, remind me where we left off. I’ll reply within 1&#8288;–&#8288;2 business days.</p>
         <div class="actions"><a class="start" href="/#contact">Tell me about your project <span aria-hidden="true">↗</span></a><a href="mailto:w.preston.gray@gmail.com">w.preston.gray@gmail.com</a></div>
       </section>
     </main>

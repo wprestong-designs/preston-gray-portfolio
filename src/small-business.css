@@ -146,31 +146,32 @@
   .concept .columns { margin-top: 22px; }
 }
 
-/* Pizzeria */
-#restaurant { --sauce: var(--food-cherry); --dough: var(--flash); }
-.pizza-web { background: var(--sauce); }
-.lunch-page { width: 86%; aspect-ratio: 1.74; padding: 3cqw 5cqw; }
-.lunch-page::before, .lunch-menu::before, .lunch-sign::after {
-  content: ''; height: 4cqw; display: block;
-  background: conic-gradient(var(--sauce) 25%, transparent 0 50%, var(--sauce) 0 75%, transparent 0) 0 0 / 4cqw 4cqw;
+/* Park Loop Ice Cream */
+#ice-cream {
+  --jam: color-mix(in srgb, var(--wind-magenta) 54%, var(--art-ink));
+  --cream: color-mix(in srgb, var(--flash) 17%, var(--art-paper));
+  --fruit: color-mix(in srgb, var(--pop-2) 74%, var(--art-paper));
+  --blush: var(--wind-track-orange);
+  --leaf: var(--cartoon-midnight);
 }
-.lunch-page::before { position: absolute; right: 4cqw; top: 2.5cqw; width: 28cqw; }
-.lunch-page strong, .lunch-menu strong, .lunch-sign strong { font-family: Georgia, serif; font-weight: 900; font-style: italic; }
-.lunch-page strong { color: var(--sauce); font-size: 7.8cqw; margin: 3cqw 0 1.8cqw; line-height: .92; }
-.lunch-page svg { width: 41%; transform: rotate(12deg); position: absolute; right: 4.5%; bottom: 1%; }
-.lunch-page .order { margin-top: 2cqw; padding: 1.4cqw 2cqw; background: var(--anchor); width: max-content; color: var(--anchor-fg); }
-.pizza-print { background: var(--dough); }
-.sample .lunch-menu { width: 46%; padding: 3cqw; transform: rotate(-6deg); text-align: center; }
-.lunch-menu strong { margin: 2cqw 0 1cqw; color: var(--sauce); }
-.lunch-menu span { margin: 1.5cqw 0; padding: 1cqw; background: var(--sauce); color: var(--anchor-fg); }
-.lunch-menu div { display: flex; justify-content: space-between; font: 650 3cqw/1.32 var(--font-display); }
-.lunch-menu div:last-child { display: block; font-size: 2.65cqw; }
-.pizza-sign { background: var(--lead); }
-.sample .lunch-sign { width: 49%; text-align: center; padding: 3cqw 0 0; background: var(--dough); }
-.lunch-sign strong { font-size: 7.5cqw; }
-.lunch-sign svg { width: 60%; margin-left: 8%; transform: rotate(-14deg); }
-.lunch-sign b { position: absolute; right: 8%; bottom: 27%; background: var(--sauce); color: var(--anchor-fg); padding: 3cqw 1.5cqw; border-radius: 50%; font: 850 6cqw/1 var(--font-display); }
-.lunch-sign span { margin: 1.5cqw auto 2cqw; font-size: 2.8cqw; }
+#ice-cream .sample { color: var(--jam); }
+#ice-cream .sample > div { background: var(--cream); }
+#ice-cream .sample strong { font: 900 italic 8cqw/.85 Georgia, serif; letter-spacing: -.06em; }
+.scoop-web { background: var(--fruit); }
+.scoop-page { width: 86%; padding: 3.5cqw 5cqw; }
+.scoop-page strong { margin: 3cqw 0; }
+.scoop-page svg { width: 31%; position: absolute; right: 8%; top: 8%; transform: rotate(10deg); }
+.scoop-page .directions { width: max-content; padding: 1.6cqw 2.8cqw; margin-top: 2cqw; background: var(--jam); color: var(--cream); border-radius: 5cqw; }
+.scoop-print { background: var(--lead); }
+.sample .scoop-menu { width: 52%; padding: 3cqw; transform: rotate(-6deg); text-align: center; }
+.scoop-menu span { margin: 1.7cqw 0; padding: 1cqw; background: var(--jam); color: var(--cream); }
+.scoop-menu span:last-of-type { background: var(--fruit); color: var(--jam); }
+.scoop-menu div { display: flex; justify-content: space-between; font: 600 3cqw/1.4 var(--font-display); }
+.scoop-menu div:nth-last-child(-n+2) { font-size: 2.95cqw; }
+.scoop-sign { background: var(--leaf); }
+.sample .scoop-poster { width: 46%; text-align: center; padding-top: 3cqw; border-color: var(--art-ink); box-shadow: 1cqw 1cqw var(--art-ink); }
+.scoop-poster svg { width: 65%; margin: 1.5cqw auto 2cqw; }
+.scoop-poster span { padding: 2cqw 0; background: var(--fruit); font-size: 3.3cqw; }
 
 /* Architectural photography portfolio */
 #portfolio { --shadow: var(--tech-navy); --sky: var(--support); --clay: var(--wind-track-orange); --sunlit: var(--flash); }
