@@ -1,8 +1,9 @@
 // Both renderers use the same drawing and stage coordinates.
 export function InkPaths({ piece, fill }) {
-  const { dark, light } = piece.ink
+  const { dark, light, underlay } = piece.ink
   return (
     <>
+      {underlay && <path d={underlay} fill="var(--art-paper)" />}
       {/* Leave a narrow paper edge where a dark detail would disappear
           into a dark paint, e.g. the cat's whiskers on the Signal palette. */}
       {dark && (

@@ -9,8 +9,8 @@ export function disc(cx, cy, diameter) {
 }
 
 // Detail is painted in stage coordinates, under the same mask as the link.
-export function ink(piece, dark = '', light = '') {
-  return { ...piece, ink: { dark, light } }
+export function ink(piece, dark = '', light = '', underlay = '') {
+  return { ...piece, ink: { dark, light, underlay } }
 }
 
 // One closed contour for hit testing, the SVG in flight and the CSS at rest.

@@ -79,7 +79,7 @@ export const POSTER_STATES = Object.keys(SCENES)
 // Adding an illustration to the catalogue never puts it on the homepage.
 export const POSTER_ROTATIONS = {
   portrait: [
-    'camper', 'toucan', 'rocket', 'citrus', 'panda', 'sail', 'orbit', 'headphones',
+    'camper', 'toucan', 'rocket', 'citrus', 'panda', 'sail', 'gamepad', 'orbit', 'headphones',
   ],
   landscape: [
     'sunflower', 'hawk', 'sneaker', 'fish', 'toucan', 'gamepad',

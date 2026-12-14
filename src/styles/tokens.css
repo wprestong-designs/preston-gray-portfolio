@@ -332,7 +332,7 @@
   --pop-2: #BA0049;
   --signal: #050505;
   --wildcard: #FF5800;
-  --spark: #12B97D;
+  --spark: #5141B9;
 }
 
 /* Volt — Acid lime, violet, coral and bright cyan against ink and green. */
@@ -956,7 +956,7 @@
 [data-night] .comp {
   --art-ink: #3E3C64;
 }
-[data-night] :is(.comp, .comp [data-theme])[data-theme='saffron'] { --paint-signal: #4947C7; }
+[data-night] :is(.comp, .comp [data-theme])[data-theme='saffron'] { --paint-signal: #4947C7; --paint-spark: #9266F5; }
 [data-night] :is(.comp, .comp [data-theme])[data-theme='arcade'] { --paint-lead: #333878; }
 [data-night] :is(.comp, .comp [data-theme])[data-theme='riso'] { --paint-wildcard: #48429B; }
 
