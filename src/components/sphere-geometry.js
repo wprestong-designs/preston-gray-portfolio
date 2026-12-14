@@ -52,7 +52,17 @@ export function prepareSource(box, stage, index) {
     x, y, u: Math.cos(a), v: Math.sin(a),
     lead: Math.cos(a - heading), wave: Math.sin(3 * a + index),
   }))
-  return { dx, dy, distance, radius, points }
+  // Limit the shake at the frame edge. Use the silhouette’s actual bounds
+  // so rotated rings and full-bleed illustrations stay in frame.
+  let roomX = stage.w / 2, roomY = stage.h / 2
+  for (const p of points) {
+    roomX = Math.min(roomX, stage.w / 2 - Math.abs(dx + p.x))
+    roomY = Math.min(roomY, stage.h / 2 - Math.abs(dy + p.y))
+  }
+  const shakeX = Math.cos(heading) * ramp(roomX, 5, 22)
+  const shakeY = Math.sin(heading) * ramp(roomY, 5, 22)
+  const rock = ramp(Math.min(roomX, roomY), 2, 12)
+  return { dx, dy, distance, shakeX, shakeY, rock, radius, points }
 }
 
 function join(points) {
@@ -211,6 +221,18 @@ export function sliceFrame(time, stage, index, source, direction, paint, pattern
     x = dx * (1 - fall) + drift * Math.cos(orbit)
     y = dy * (1 - fall) + drift * Math.sin(orbit)
     angle = spin * fold
+
+    // Three tightening tugs along each piece’s own line of pull. Use the
+    // same clock as the melt so the details and clickable face move together.
+    const t = (now - start * 0.28) / 0.44
+    if (t > 0 && t < 1) {
+      const force = ramp(t, 0, 0.54) * (1 - ramp(t, 0.72, 1))
+      const beat = 2 * PI * (2.25 * t + 0.75 * t * t)
+      const tug = force * (3 + 10 * Math.sin(beat))
+      x += tug * source.shakeX
+      y += tug * source.shakeY
+      angle += direction * 0.64 * source.rock * force * Math.cos(beat)
+    }
   } else {
     // Launch along the throws. Clamp on contact with the canvas.
     const { x: dx, y: dy } = paint.destination
@@ -246,7 +268,7 @@ export function sliceFrame(time, stage, index, source, direction, paint, pattern
     offset,
     transform: `${offset} rotate(${angle}deg)`,
     path,
-    fromInk: 1 - ramp(gather, 0.01, 0.18),
+    fromInk: 1 - ramp(gather, 0.055, 0.18),
     toInk: ramp(progress, 0.82, 0.99),
     seal: 1.45 * ramp(fold, 0.9, 1),
     spray: elapsed > 0 ? sprayPath(paint, elapsed, x, y, progress) : '',
