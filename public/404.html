@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex" />
     <meta name="theme-color" content="#ffffff" />
     <script src="/appearance.js"></script>
-    <title>Proof not found — Preston Gray</title>
+    <title>Page not found — Preston Gray</title>
     <style>
       /* Self-contained (Netlify serves this for any unmatched path; no SPA/JS
          needed). Print-shop vocabulary: ink on paper, mono label, hard shadow. */
@@ -63,20 +63,21 @@
         box-shadow: 4px 4px 0 var(--ink);
         transition: transform 0.15s ease, box-shadow 0.15s ease;
       }
+      .np__home { margin: 0 14px 14px 0; }
       .np__home:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
       @media (prefers-reduced-motion: reduce) { .np__home { transition: none; } }
     </style>
   </head>
   <body>
     <main class="np">
-      <p class="np__stamp">Proof not found</p>
+      <p class="np__stamp">Page not found</p>
       <p class="np__code">Error 404 · no such page</p>
-      <h1 class="np__title">This one didn&rsquo;t make the catalog.</h1>
+      <h1 class="np__title">Looks like a wrong turn.</h1>
       <p class="np__sub">
-        The page you were after isn&rsquo;t here — moved, mistyped, or never
-        printed. Head back to the index and pick up the trail.
+        Looking for something I showed you? Browse my projects or send me a note.
       </p>
-      <a class="np__home" href="/">Back to the index</a>
+      <a class="np__home" href="/work/">View work</a>
+      <a class="np__home" href="/#contact">Contact me</a>
     </main>
   </body>
 </html>

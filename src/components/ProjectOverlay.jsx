@@ -68,9 +68,9 @@ const WIPE_BLEED_VW = 40
 /* B — the end-of-proof controls. The only new words the merged end panel
    needs; everything else on it is existing proof copy. */
 // DRAFT COPY — Preston to approve (rendered "Next proof — Ourco")
-const NEXT_PROOF_LABEL = 'Next proof'
+const NEXT_PROOF_LABEL = 'Next project'
 // DRAFT COPY — Preston to approve (reuses the Contact layer's own title)
-const CONTACT_PROMPT_LABEL = 'Start a job ticket'
+const CONTACT_PROMPT_LABEL = 'Discuss a similar project'
 
 /* B — one end panel per proof. The data keeps its two closing panels
    ('points' then 'end'; proof copy is frozen), but they RENDER as one:
@@ -81,7 +81,11 @@ function storyPanels(proof) {
   if (!proof.panels.some((p) => p.type === 'end')) return proof.panels
   const pts = proof.panels.find((p) => p.type === 'points')
   return proof.panels
-    .filter((p) => p.type !== 'points')
+    // A review-only clip has no public placeholder. Omit empty slides too.
+    .map((p) => p.type === 'media'
+      ? { ...p, items: p.items.filter((item) => item.crmVerified !== false) }
+      : p)
+    .filter((p) => p.type !== 'points' && (p.type !== 'media' || p.items.length))
     .map((p) =>
       p.type === 'end' ? { ...p, points: pts?.points ?? [], label: pts?.label } : p,
     )
@@ -229,20 +233,20 @@ function AboutPhoto({ variant, wide, ...img }) {
   )
 }
 
-/* About v4: render a beat, turning a trailing "email me" into a live mailto. */
-function beatWithMail(text) {
-  const marker = 'email me'
-  const i = text.lastIndexOf(marker)
-  if (i === -1) return text
-  return (
-    <>
-      {text.slice(0, i)}
-      <a className="about-hello__mail" href="mailto:w.preston.gray@gmail.com">
-        {marker}
-      </a>
-      {text.slice(i + marker.length)}
-    </>
-  )
+function CopyLink({ id }) {
+  const [result, setResult] = useState('')
+  const url = new URL('/#proof-' + id, location.origin).href
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url)
+      setResult('Link copied')
+    } catch {
+      setResult('manual')
+    }
+  }
+  return result === 'manual'
+    ? <input className="ov-address" aria-label="Project address" readOnly value={url} onFocus={e => e.target.select()} />
+    : <button type="button" className="ov-copy" aria-live="polite" onClick={copy}>{result || 'Copy link'}</button>
 }
 
 export default function ProjectOverlay() {
@@ -265,14 +269,15 @@ export default function ProjectOverlay() {
     () => window.matchMedia('(pointer: fine)').matches,
     [],
   )
-  // P7 fix: pointer type alone chose the layout — a NARROW desktop
-  // window got the horizontal track with meta text clipping off-screen.
-  // Width gates it now; the overlay remounts per open, so a one-shot
-  // read is enough.
-  const wideViewport = useMemo(
-    () => window.matchMedia('(min-width: 900px)').matches,
-    [],
-  )
+  // Narrow and short windows use the scrollable stack, including on resize.
+  const [wideViewport, setWideViewport] = useState(() =>
+    window.matchMedia('(min-width: 960px) and (min-height: 660px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 960px) and (min-height: 660px)')
+    const onChange = () => setWideViewport(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
   // About v3 scrolls vertically (interleaved beats), so it never takes the
   // horizontal runway — even on a wide fine-pointer desktop. Proofs are unchanged.
   const horizontal = finePointer && !reducedMotion && wideViewport && !isAbout
@@ -589,6 +594,13 @@ export default function ProjectOverlay() {
 
   // The FLIP applies only to the origin proof's monument; hopped-to
   // monuments (About via PG-04) enter with the plain fade.
+  function discuss(event) {
+    event.preventDefault()
+    if (!isAbout) history.replaceState({ ...history.state, project: proof.name }, '')
+    setContactOpen(true)
+    close()
+  }
+
   const monumentFlip = displayId === initialOpenId ? flipFrom : null
 
   const renderPanel = (panel, i) => {
@@ -596,7 +608,7 @@ export default function ProjectOverlay() {
     switch (panel.type) {
       case 'statement':
         return (
-          <section className="ov-panel ov-panel--statement" key={`s-${i}`}>
+          <section className={`ov-panel ov-panel--statement${isAbout ? '' : ' ov-cover'}`} key={`s-${i}`}>
             {/* X1/P7: monument title — poster-scale letterforms FITTED to
                 the frame (--mon-chars fit math in App.css). Transform
                 rides motion values (jumped to the fragment's delta
@@ -640,7 +652,13 @@ export default function ProjectOverlay() {
                 <span aria-hidden="true">{proof.monument ?? proof.name}</span>
               )}
             </motion.h2>
-            {MONUMENT_DECO === 'triangle' && (
+            {!isAbout && (
+              <figure className="ov-sample">
+                <img src={proof.cover ?? proof.preview} alt={proof.coverAlt ?? `${proof.name} preview`} />
+                {proof.id === 'fieldintel' && <figcaption>Demo · Sample data</figcaption>}
+              </figure>
+            )}
+            {isAbout && MONUMENT_DECO === 'triangle' && (
               <span className="ov-tri" aria-hidden="true" />
             )}
             {/* The whisper meta — now in flow BELOW the monument (P7);
@@ -675,7 +693,7 @@ export default function ProjectOverlay() {
                     />
                   </div>
                   <div className="about-hello__col">
-                    <p className="ov-lede about-hello__beat about-hello__beat--b">{beatWithMail(panel.beats[1])}</p>
+                    <p className="ov-lede about-hello__beat about-hello__beat--b">{panel.beats[1]}</p>
                     <AboutPhoto
                       variant="machu"
                       wide
@@ -688,6 +706,8 @@ export default function ProjectOverlay() {
                     />
                   </div>
                   <p className="about-bio__links">
+                    <a className="ov-mono about-bio__link" href="/work/">Work</a>
+                    <a className="ov-mono about-bio__link" href="/#contact" onClick={discuss}>Contact</a>
                     <a className="ov-mono about-bio__link" href="mailto:w.preston.gray@gmail.com">
                       Email
                     </a>
@@ -703,21 +723,22 @@ export default function ProjectOverlay() {
                 </div>
               ) : (
                 <>
-                  <p className="ov-mono">{`Proof ${proof.index} · ${proof.tag}`}</p>
+                  <p className="ov-mono">{`Project ${proof.index} · ${proof.tag}`}</p>
                   <p className="ov-lede">{panel.statement}</p>
                   <Quote {...proof.quote} />
                 </>
               )}
-              {/* P7: the live-site door, right where the story starts */}
-              {proof.liveUrl && (
-                <a
-                  className="ov-live"
-                  href={proof.liveUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  View live site <span aria-hidden="true">&#8599;</span>
-                </a>
+              {!isAbout && (
+                <>
+                  <div className="ov-actions">
+                    <a href="/#contact" className="ov-live" onClick={discuss}>{CONTACT_PROMPT_LABEL}</a>
+                    {proof.liveUrl && <a className="ov-external" href={proof.liveUrl} target="_blank" rel="noopener noreferrer">Live site ↗</a>}
+                  </div>
+                  <div className="ov-tools">
+                    <span className="ov-mono">Scroll to explore ↓</span>
+                    <CopyLink key={proof.id} id={proof.id} />
+                  </div>
+                </>
               )}
             </motion.div>
           </section>
@@ -732,7 +753,9 @@ export default function ProjectOverlay() {
             {panel.items.map((item, j) => (
               <ProofMedia
                 key={item.src ?? item.poster ?? j}
-                item={item}
+                item={proof.id === 'fieldintel'
+                  ? { ...item, caption: 'Demo · Sample data / ' + item.caption }
+                  : item}
                 active={i === activePanel}
                 near={near}
               />
@@ -748,7 +771,7 @@ export default function ProjectOverlay() {
       case 'points':
         return (
           <section className="ov-panel ov-panel--points" key={`p-${i}`}>
-            <p className="ov-mono">{panel.label ?? 'What carried the proof'}</p>
+            <p className="ov-mono">{panel.label ?? 'Project highlights'}</p>
             <ul className="ov-points">
               {panel.points.map((point) => (
                 <li key={point}>{point}</li>
@@ -788,13 +811,13 @@ export default function ProjectOverlay() {
             )}
             {/* X2: same quiet return as the end panel */}
             <button type="button" className="ov-return" onClick={close}>
-              <span aria-hidden="true">&larr;&nbsp;</span>Return to the catalog
+              <span aria-hidden="true">&larr;&nbsp;</span>Back to browsing
             </button>
           </section>
         )
       case 'end': {
         // B: ONE end panel — the job ticket that closes every proof. Left:
-        // the proof's sign-off (kicker, name, "What carried the proof"
+        // the proof's sign-off (kicker, name, "Project highlights"
         // points as numbered line items, the live-site door when there is
         // one). Right: the ticket — next proof (flooded in ITS pinned
         // brand, so the next object is already in view), the contact
@@ -810,7 +833,7 @@ export default function ProjectOverlay() {
           >
             <div className="ov-fin__sheet">
               <div className="ov-fin__head">
-                <p className="ov-mono">{`Proof ${proof.index} · ${proof.tag}`}</p>
+                <p className="ov-mono">{`Project ${proof.index} · ${proof.tag}`}</p>
                 {/* the cover's monument again, at sign-off scale — the
                     back cover of the same object (same fit math) */}
                 <p className="ov-fin__name">
@@ -826,7 +849,7 @@ export default function ProjectOverlay() {
                 {panel.points.length > 0 && (
                   <>
                     <h3 className="ov-mono ov-fin__label">
-                      {panel.label ?? 'What carried the proof'}
+                      {panel.label ?? 'Project highlights'}
                     </h3>
                     <ol className="ov-fin__points">
                       {panel.points.map((point) => (
@@ -848,6 +871,9 @@ export default function ProjectOverlay() {
               </div>
             </div>
             <div className="ov-fin__ticket">
+              <a className="ov-fin__row ov-fin__row--contact" href="/#contact" onClick={discuss}>
+                {CONTACT_PROMPT_LABEL}
+              </a>
               {next && (
                 <a
                   className="ov-fin__next"
@@ -875,22 +901,8 @@ export default function ProjectOverlay() {
                   </span>
                 </a>
               )}
-              {/* Contact: the overlay closes (its exit plays above the
-                  layer) and the job ticket opens; OverlayProvider hands
-                  focus to the ticket once the overlay has gone. */}
-              <a
-                className="ov-fin__row ov-fin__row--contact"
-                href="/#contact"
-                onClick={(e) => {
-                  e.preventDefault()
-                  setContactOpen(true)
-                  close()
-                }}
-              >
-                {CONTACT_PROMPT_LABEL}&nbsp;<span aria-hidden="true">&rarr;</span>
-              </a>
               <button type="button" className="ov-fin__row ov-fin__row--return" onClick={close}>
-                <span aria-hidden="true">&larr;&nbsp;</span>Return to the catalog
+                <span aria-hidden="true">&larr;&nbsp;</span>Back to browsing
               </button>
               {next === projects[0] && (
                 <button
@@ -921,7 +933,7 @@ export default function ProjectOverlay() {
       className="overlay"
       role="dialog"
       aria-modal="true"
-      aria-label={isAbout ? proof.name : `Proof ${proof.index} — ${proof.name}`}
+      aria-label={isAbout ? proof.name : `Project ${proof.index} — ${proof.name}`}
       style={{
         '--ov': proof.color,
         '--ov-fg': proof.colorFg,
@@ -990,7 +1002,7 @@ export default function ProjectOverlay() {
             className="ov-mono"
             style={{ '--ov-fg': surfaces[chromeIdx.label]?.fg ?? proof.colorFg }}
           >
-            {isAbout ? 'About' : `Proof ${proof.index}`}
+            {isAbout ? 'About' : `Project ${proof.index}`}
           </span>
           <button
             ref={closeBtnRef}

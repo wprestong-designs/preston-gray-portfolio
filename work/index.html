@@ -13,10 +13,10 @@
       content="Practical websites, customer materials, and simple systems for small businesses in Colorado and beyond. See the work."
     />
     <!-- draft: title/description from site-copy-draft-v1.md (P5) -->
-    <title>Preston Gray — Websites &amp; materials for small businesses</title>
+    <title>Selected work — Preston Gray</title>
     <link rel="canonical" href="https://preston-gray.com/work/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Preston Gray — Websites &amp; materials for small businesses" />
+    <meta property="og:title" content="Selected work — Preston Gray" />
     <meta
       property="og:description"
       content="Practical websites, customer materials, and simple systems for small businesses in Colorado and beyond."
@@ -27,7 +27,7 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Six-shape print-registration composition — the Preston Gray proof catalog" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Preston Gray — Websites &amp; materials for small businesses" />
+    <meta name="twitter:title" content="Selected work — Preston Gray" />
     <meta name="twitter:description" content="Practical websites, customer materials, and simple systems for small businesses in Colorado and beyond." />
     <meta name="twitter:image" content="https://preston-gray.com/og.png" />
     <meta name="twitter:image:alt" content="Six-shape print-registration composition — the Preston Gray proof catalog" />
@@ -39,173 +39,107 @@
     <script type="module" src="/src/work.js"></script>
   </head>
   <body>
-    <!-- P5 final-draft copy, reconciled from site-copy-draft-v1.md (draft
-         priority; the h1 keeps the Preston-approved masthead verbatim).
-         draft: everything below except the h1 awaits the red pen.
-         Static HTML on purpose: it renders before any JavaScript. -->
-    <header class="wk-header">
-      <a class="wk-brand" href="/work/">
-        Preston<span class="wk-brand__dot" aria-hidden="true"></span>Gray
-      </a>
-      <nav aria-label="Site" class="wk-nav">
-        <a class="wk-nav-link" href="/small-business/">For business owners</a>
-        <a class="wk-nav-link" href="/">The full portfolio &rarr;</a>
-      </nav>
+    <header class="mast">
+      <a class="brand" href="/" aria-label="Preston Gray home">Preston<i></i>Gray</a>
+      <nav aria-label="Main"><a href="/small-business/">For business owners</a><a href="/#proof-about">About</a><a href="/#contact">Contact</a></nav>
     </header>
-
-    <!-- Static Registration placeholder: the reduced-motion final state AND
-         the pre-hydration frame — the art module replaces it after paint
-         with an identical first frame, so nothing shifts. -->
-    <div class="wk-art" id="work-art" aria-hidden="true">
-      <div class="wk-art__shape wk-art__shape--summit"></div>
-      <div class="wk-art__shape wk-art__shape--ourco"></div>
-      <div class="wk-art__shape wk-art__shape--bristol"></div>
-      <div class="wk-art__shape wk-art__shape--pinnacle"></div>
-      <div class="wk-art__shape wk-art__shape--prosource"></div>
-      <div class="wk-art__shape wk-art__shape--fieldintel"></div>
-    </div>
-
-    <main class="wk-main">
-      <section class="wk-intro">
-        <p class="wk-eyebrow">Denver, Colorado</p>
-        <h1>I help small businesses look as good as the work they do.</h1>
-        <p class="wk-lede">
-          Websites, customer handouts, social posts, brand basics, and simple
-          follow-up systems &mdash; practical pieces, built well, that make
-          your business easier to find, easier to trust, and easier to choose.
-        </p>
-      </section>
-
-      <section class="wk-section" aria-labelledby="wk-services-h">
-        <h2 id="wk-services-h">What I can help with</h2>
-        <ul class="wk-services">
-          <li>
-            <h3>Websites &amp; landing pages</h3>
-            <p>A site that answers the phone for you: services, hours, and a clear next step.</p>
-          </li>
-          <li>
-            <h3>Customer materials</h3>
-            <p>Flyers, handouts, and service sheets people actually keep.</p>
-          </li>
-          <li>
-            <h3>Getting found locally</h3>
-            <p>The unglamorous setup that puts you on the map when neighbors search.</p>
-          </li>
-          <li>
-            <h3>Simple follow-up systems</h3>
-            <p>Forms and follow-ups that catch the customers you already earned.</p>
-          </li>
-        </ul>
-      </section>
-
-      <section class="wk-section" aria-labelledby="wk-proof-h">
-        <h2 id="wk-proof-h">A few things I&rsquo;ve built</h2>
-        <!-- P7: cards carry each project's REAL brand accent (tokens in
-             index.css) and now link OUT to the live sites. Live hrefs
-             mirror LIVE_URLS in src/data/projects.js — update both places
-             when a URL changes. Summit/Ourco/Bristol/Pinnacle are live; ProSource
-             (coming soon) has no live link. -->
-        <ul class="wk-proofs">
-          <li>
-            <div class="wk-proof wk-proof--summit">
-              <span class="wk-proof__index">01</span>
-              <h3>Summit Pharmacy</h3>
-              <p>A full website and marketing system for a Colorado pharmacy &mdash; brand, site, print pieces, and provider tools.</p>
-              <div class="wk-proof__links">
-                <a class="wk-proof__cta" href="/#proof-summit">See the proof &rarr;</a>
-                <a class="wk-proof__cta wk-proof__cta--live" href="https://summitpharmacycolorado.com" target="_blank" rel="noopener noreferrer">View live site &#8599;</a>
-              </div>
-            </div>
-          </li>
-          <li>
-            <div class="wk-proof wk-proof--ourco">
-              <span class="wk-proof__index">02</span>
-              <h3>Ourco &mdash; Houston Welding &amp; Industrial</h3>
-              <p>Industrial brand and build for a Houston gas &amp; welding supplier &mdash; identity first, then the site.</p>
-              <div class="wk-proof__links">
-                <a class="wk-proof__cta" href="/#proof-ourco">See the proof &rarr;</a>
-                <a class="wk-proof__cta wk-proof__cta--live" href="https://ourco.net" target="_blank" rel="noopener noreferrer">View live site &#8599;</a>
-              </div>
-            </div>
-          </li>
-          <li>
-            <div class="wk-proof wk-proof--bristol">
-              <span class="wk-proof__index">03</span>
-              <h3>Bristol Pharmacy</h3>
-              <p>The pharmacy framework&rsquo;s first expansion &mdash; a full site for an Oklahoma City pharmacy with its own local personality.</p>
-              <div class="wk-proof__links">
-                <a class="wk-proof__cta" href="/#proof-bristol">See the proof &rarr;</a>
-                <a class="wk-proof__cta wk-proof__cta--live" href="https://rxbristolokc.com" target="_blank" rel="noopener noreferrer">View live site &#8599;</a>
-              </div>
-            </div>
-          </li>
-          <li>
-            <div class="wk-proof wk-proof--pinnacle">
-              <span class="wk-proof__index">04</span>
-              <h3>Pinnacle Rx</h3>
-              <p>A copy and messaging overhaul for a Little Rock pharmacy &mdash; the story rebuilt around the team patients actually know.</p>
-              <div class="wk-proof__links">
-                <a class="wk-proof__cta" href="/#proof-pinnacle">See the proof &rarr;</a>
-                <a class="wk-proof__cta wk-proof__cta--live" href="https://pinnacle-rx.com" target="_blank" rel="noopener noreferrer">View live site &#8599;</a>
-              </div>
-            </div>
-          </li>
-          <li>
-            <!-- Standing constraint: Prosource is in progress — never a live link -->
-            <div class="wk-proof wk-proof--prosource wk-proof--pending">
-              <span class="wk-proof__index">05</span>
-              <h3>Prosource Pharmacy</h3>
-              <p>Las Vegas &mdash; the third brand on the framework, on the press now.</p>
-              <div class="wk-proof__links">
-                <a class="wk-proof__cta" href="/#proof-prosource">See the proof &rarr;</a>
-                <span class="wk-proof__cta wk-proof__cta--muted">Live site coming soon</span>
-              </div>
-            </div>
-          </li>
-          <li>
-            <div class="wk-proof wk-proof--fieldintel">
-              <span class="wk-proof__index">06</span>
-              <h3>Custom CRM</h3>
-              <p>A custom CRM I designed, built, and use every day for pharmacy field sales &mdash; planning, notes, and follow-up.</p>
-              <div class="wk-proof__links">
-                <a class="wk-proof__cta" href="/#proof-fieldintel">See the proof &rarr;</a>
-                <span class="wk-proof__cta wk-proof__cta--muted">Internal tool</span>
-              </div>
-            </div>
-          </li>
-          <li>
-            <!-- Design preview only. No external link. -->
-            <div class="wk-proof wk-proof--stellar wk-proof--pending">
-              <span class="wk-proof__index">07</span>
-              <h3>Stellar Leadership</h3>
-              <p>A first look at John and Natalie Saiz&rsquo;s site, with a city above the clouds, day and night views, and a playable arcade game.</p>
-              <div class="wk-proof__links">
-                <a class="wk-proof__cta" href="/#proof-stellar">See the design &rarr;</a>
-                <span class="wk-proof__cta wk-proof__cta--muted">In progress</span>
-              </div>
-            </div>
-          </li>
-        </ul>
-      </section>
-
-      <section class="wk-section wk-contact" aria-labelledby="wk-contact-h">
-        <h2 id="wk-contact-h">Know it could be better &mdash; but not sure where to start?</h2>
-        <p>
-          If your business needs pieces you can actually use &mdash; a site, a
-          handout, a way to get found &mdash; I&rsquo;d like to hear about it.
-          If you want the plain-English version of what I do and who I help
-          first, start with
-          <a class="wk-inline-link" href="/small-business/">the page for business owners</a>.
-        </p>
-        <a class="btn btn--primary btn--lg" href="/#contact">
-          Tell Me What You Need
+    <main>
+      <div class="gallery-head">
+        <h1>Selected work</h1>
+        <p>Websites, writing and tools for small businesses.</p>
+      </div>
+      <div class="grid">
+        <a id="summit" class="project summit" href="/#proof-summit" aria-label="View case study for Summit Pharmacy">
+          <div class="art">
+            <img class="wide" src="/src/assets/media/summit-homepage-scroll-desktop-poster.jpg" alt="Pharmacy homepage and mobile prescription refill form">
+            <img class="narrow" src="/src/assets/media/summit-rxrefillrequest-scroll-mobile-poster.jpg" alt="">
+          </div>
+          <div class="details">
+            <div class="label">01 &nbsp; / &nbsp; Centennial, CO</div>
+            <h2>Summit Pharmacy</h2>
+            <p>Patients used to call for refills. Now they can send a request from their phone straight to the pharmacy team.</p>
+            <span class="case-link">View case study <span aria-hidden="true">→</span></span>
+          </div>
         </a>
+        <a id="ourco" class="project ourco" href="/#proof-ourco" aria-label="View case study for Ourco">
+          <div class="art">
+            <img class="wide" src="/src/assets/shots/ourco-home-desktop.webp" alt="Ourco’s Houston skyline and welder on desktop and mobile">
+            <img class="narrow" src="/src/assets/shots/ourco-home-mobile.webp" alt="">
+          </div>
+          <div class="details">
+            <div class="label">02 &nbsp; / &nbsp; Houston, TX</div>
+            <h2>Ourco</h2>
+            <p>Welders can choose the gases they need and build a quote request from the job site.</p>
+            <span class="case-link">View case study <span aria-hidden="true">→</span></span>
+          </div>
+        </a>
+        <a id="bristol" class="project bristol" href="/#proof-bristol" aria-label="View case study for Bristol Pharmacy">
+          <div class="art">
+            <img loading="lazy" class="wide" src="/src/assets/shots/bristol-faq-desktop.webp" alt="Bristol’s FAQ and mobile homepage">
+            <img loading="lazy" class="narrow" src="/src/assets/shots/bristol-home-mobile.webp" alt="">
+          </div>
+          <div class="details">
+            <div class="label">03 &nbsp; / &nbsp; Oklahoma City, OK</div>
+            <h2>Bristol Pharmacy</h2>
+            <p>Patients can meet the people behind the counter, check insurance information and request a refill in one place.</p>
+            <span class="case-link">View case study <span aria-hidden="true">→</span></span>
+          </div>
+        </a>
+        <a id="pinnacle" class="project pinnacle" href="/#proof-pinnacle" aria-label="View case study for Pinnacle Rx">
+          <div class="art">
+            <img loading="lazy" class="wide" src="/src/assets/shots/pinnacle-home-desktop.webp" alt="Pinnacle team and refill request">
+            <img loading="lazy" class="narrow" src="/src/assets/shots/pinnacle-refill-mobile.webp" alt="">
+          </div>
+          <div class="details">
+            <div class="label">04 &nbsp; / &nbsp; Little Rock, AR</div>
+            <h2>Pinnacle Rx</h2>
+            <p>A rewrite puts the Little Rock team up front and makes in-person pickup easier to find.</p>
+            <span class="case-link">View case study <span aria-hidden="true">→</span></span>
+          </div>
+        </a>
+        <a id="prosource" class="project prosource" href="/#proof-prosource" aria-label="View case study for ProSource Pharmacy">
+          <div class="art">
+            <img loading="lazy" class="wide" src="/src/assets/shots/prosource-dermatology-desktop.webp" alt="ProSource website and mobile refill design">
+            <img loading="lazy" class="narrow" src="/src/assets/shots/prosource-refill-mobile.webp" alt="">
+          </div>
+          <div class="details">
+            <div class="label">05 &nbsp; / &nbsp; Las Vegas, NV · Awaiting launch</div>
+            <h2>ProSource Pharmacy</h2>
+            <p>A new site built around a short mobile refill form, with separate pages for patients and prescribers.</p>
+            <span class="case-link">View case study <span aria-hidden="true">→</span></span>
+          </div>
+        </a>
+        <a id="fieldintel" class="project fieldintel" href="/#proof-fieldintel" aria-label="View case study for Custom CRM">
+          <div class="art">
+            <img loading="lazy" class="wide" src="/src/assets/shots/crm-today-desktop.webp" alt="Sample data in the daily planner and visit log">
+            <img loading="lazy" class="narrow" src="/src/assets/shots/crm-logvisit-mobile-480w.webp" alt=""><b class="demo">Demo · Sample data</b>
+          </div>
+          <div class="details">
+            <div class="label">06 &nbsp; / &nbsp; Internal tool · Demo data</div>
+            <h2>Custom CRM</h2>
+            <p>I built this for my own sales rounds. I can check the last conversation, plan a visit and log the next step from my car.</p>
+            <span class="case-link">View case study <span aria-hidden="true">→</span></span>
+          </div>
+        </a>
+        <a id="stellar" class="project stellar" href="/#proof-stellar" aria-label="View case study for Stellar Leadership">
+          <div class="art">
+            <img loading="lazy" class="wide" src="/src/assets/shots/stellar-home-desktop.webp" alt="Stellar Leadership skyline in daylight and after dark">
+            <img loading="lazy" class="narrow" src="/src/assets/shots/stellar-night-desktop.webp" alt="">
+          </div>
+          <div class="details">
+            <div class="label">07 &nbsp; / &nbsp; Design preview</div>
+            <h2>Stellar Leadership</h2>
+            <p>A first look at a leadership site inspired by vintage science fiction covers. The illustrated city changes as day turns to night.</p>
+            <span class="case-link">View case study <span aria-hidden="true">→</span></span>
+          </div>
+        </a>
+      </div>
+      <section class="closing">
+        <h2>Let’s talk about your business.</h2>
+        <p>If we’ve already met, just remind me where we left off. I’ll reply within 1–2 business days.</p>
+        <div class="actions"><a class="start" href="/#contact">Tell me about your project <span aria-hidden="true">↗</span></a><a href="mailto:w.preston.gray@gmail.com">w.preston.gray@gmail.com</a></div>
       </section>
     </main>
-
-    <footer class="wk-footer">
-      <p>Preston Gray &mdash; set in Colorado</p>
-      <a href="/">preston-gray.com</a>
-    </footer>
+    <footer><a href="/">Preston Gray · Denver, CO</a><a href="/colophon/">How this site works</a></footer>
   </body>
 </html>

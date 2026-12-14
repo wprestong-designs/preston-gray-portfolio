@@ -1,251 +1,38 @@
-/* ==================================================================
-   /small-business/ — the owner-facing page (P7). Same tokens, same
-   hairlines and press shadows as the rest of the shop; the register
-   is plainspoken and the type is the new all-sans system. Reuses
-   wk-header/wk-footer/wk-section/wk-proofs from work.css.
-================================================================== */
-
-.sb-main {
-  width: min(880px, 100% - 48px);
-  margin-inline: auto;
-}
-
-/* ------------------------------------------------------------------
-   Hero
-------------------------------------------------------------------- */
-.sb-hero {
-  padding-block: clamp(48px, 7vw, 88px) clamp(32px, 5vw, 56px);
-}
-
-.sb-hero h1 {
-  font-size: clamp(36px, 5.6vw, 60px);
-  max-width: 18ch;
-}
-
-/* The three promises get the project-color highlighter — the site's
-   playful color moments doing argumentative work */
-.sb-hero__word {
-  display: inline-block;
-  padding: 0 0.12em;
-  border-radius: 0;
-}
-
-/* Decorative brand-line highlights follow the THEME (Q3), not pinned brand —
-   these are site marketing, not proof surfaces. The client dots below stay
-   pinned. */
-.sb-hero__word--find {
-  background: var(--orange-tint);
-}
-
-.sb-hero__word--trust {
-  background: var(--sky-tint);
-}
-
-.sb-hero__word--choose {
-  background: var(--ramp-purple-tint);
-}
-
-.sb-lede {
-  margin-top: 20px;
-  font-size: clamp(17px, 2vw, 19.5px);
-  color: var(--ink-soft);
-  max-width: 58ch;
-}
-
-.sb-hero__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin-top: 32px;
-}
-
-/* ------------------------------------------------------------------
-   Section ledes + who-this-is-for
-------------------------------------------------------------------- */
-.sb-section-lede {
-  font-size: 16.5px;
-  color: var(--ink-soft);
-  max-width: 62ch;
-  margin-bottom: clamp(18px, 3vw, 28px);
-}
-
-.sb-who {
+.opening {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px 28px;
+  grid-template-columns: 1fr 1fr;
+  gap: 5%;
+  align-items: center;
+  padding: clamp(42px, 6vw, 88px) 0;
 }
-
-.sb-who li {
-  position: relative;
-  padding: 12px 0 12px 26px;
-  border-bottom: 1px solid var(--line-ink-faint);
-  font-size: 15.5px;
-  font-weight: 550;
+.pitch .label::before { content: ''; display: inline-block; width: 23px; border-bottom: 3px solid var(--lead); vertical-align: middle; margin-right: 12px; }
+.opening .pitch h1 { font-size: clamp(42px, 4.5vw, 61px); margin: 21px 0; text-wrap: balance; }
+.pitch mark { background: var(--orange-tint); color: inherit; }
+.pitch mark:nth-of-type(2) { background: var(--sky-tint); }
+.pitch mark:last-of-type { background: var(--purple-tint); }
+.pitch p:not(.label), .person p { font-size: clamp(17px, 1.35vw, 20px); max-width: 52ch; }
+.more, .services, .person { border-top: 2px solid; padding: clamp(36px, 4.2vw, 62px) 0; }
+.section-top { margin-bottom: 30px; gap: 4px 14px; }
+.columns { display: grid; grid-template-columns: repeat(3,1fr); gap: 32px; margin-top: 30px; }
+.columns h3 { font-size: 24px; margin-bottom: 12px; }
+.columns h3::before { content:''; display: block; width: 30px; height: 7px; margin-bottom: 18px; background: var(--pop-2); }
+.columns div:nth-child(2) h3::before { background: var(--support); }
+.columns div:nth-child(3) h3::before { background: var(--lead); }
+.person { display: flex; align-items: center; gap: 6%; padding-bottom: 0; }
+.person img { width: clamp(160px, 20vw, 245px); height: auto; display: block; box-shadow: 6px 6px var(--lead); }
+.person p { margin-top: 16px; }
+.person div a { margin-top: 6px; }
+@media (max-width: 900px) {
+  .opening { grid-template-columns: 1fr; gap: 30px; padding: 36px 0 28px; }
+  .opening .pitch h1 { font-size: clamp(36px, 8.5vw, 54px); margin: 15px 0; }
+  .pitch p:not(.label) { font-size: 16px; line-height: 1.5; }
+  .pitch .actions { margin-top: 20px; }
+  .columns { grid-template-columns: 1fr; gap: 24px; }
 }
-
-.sb-who li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 19px;
-  width: 12px;
-  height: 12px;
-  border-radius: 0;
-  background: var(--summit-flood); /* dot 1 = Summit (pinned brand) */
-}
-
-/* Client dots pin each client's real brand (Q3), in order */
-.sb-who li:nth-child(2)::before { background: var(--bristol-flood); }
-.sb-who li:nth-child(3)::before { background: var(--ourco-flood); }
-.sb-who li:nth-child(4)::before { background: var(--pinnacle-flood); }
-.sb-who li:nth-child(5)::before { background: var(--fieldintel-flood); }
-.sb-who li:nth-child(6)::before { background: var(--prosource-flood); }
-
-/* ------------------------------------------------------------------
-   Services — numbered editorial rows
-------------------------------------------------------------------- */
-.sb-services {
-  border-top: 2px solid var(--ink);
-}
-
-.sb-service {
-  display: grid;
-  grid-template-columns: 64px 1fr;
-  gap: 8px 24px;
-  padding: 26px 0;
-  border-bottom: 2px solid var(--line-ink-soft);
-}
-
-.sb-service__index {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  /* soft ink, not faint — 7.63 AA on the paper base (P7 review) */
-  color: var(--ink-soft);
-  padding-top: 6px;
-}
-
-.sb-service h3 {
-  font-size: clamp(20px, 2.4vw, 25px);
-}
-
-.sb-service p {
-  grid-column: 2;
-  font-size: 15.5px;
-  line-height: 1.65;
-  color: var(--ink-soft);
-  max-width: 64ch;
-}
-
-/* ------------------------------------------------------------------
-   Why different — two-up cards on the paper base
-------------------------------------------------------------------- */
-.sb-why {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 18px;
-}
-
-.sb-why li {
-  padding: 20px 22px;
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-md);
-  background: var(--bg-off);
-  box-shadow: var(--press-xs);
-}
-
-.sb-why h3 {
-  font-size: 18.5px;
-  margin-bottom: 8px;
-}
-
-.sb-why p {
-  font-size: 14.5px;
-  line-height: 1.6;
-  color: var(--ink-soft);
-}
-
-.sb-more-link {
-  margin-top: 20px;
-  font-size: 15.5px;
-}
-
-/* ------------------------------------------------------------------
-   How it starts — three numbered steps
-------------------------------------------------------------------- */
-.sb-steps {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 18px;
-  counter-reset: sb-step;
-}
-
-.sb-steps li {
-  counter-increment: sb-step;
-  padding: 18px 18px 20px;
-  border: 2px solid var(--line-ink-soft);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-}
-
-.sb-steps li::before {
-  content: counter(sb-step, decimal-leading-zero);
-  display: inline-block;
-  margin-bottom: 12px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: var(--accent-deep); /* numeral is text → text-grade Grape (7.1:1); Lead border stays decorative */
-  border: 2px solid var(--accent);
-  border-radius: 0;
-  padding: 3px 8px;
-}
-
-.sb-steps h3 {
-  font-size: 17px;
-  margin-bottom: 8px;
-}
-
-.sb-steps p {
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--ink-soft);
-}
-
-/* ------------------------------------------------------------------
-   CTA
-------------------------------------------------------------------- */
-.sb-cta {
-  border-top: 2px solid var(--ink);
-}
-
-.sb-cta h2 {
-  font-size: clamp(28px, 4vw, 42px);
-  max-width: 22ch;
-}
-
-/* ------------------------------------------------------------------
-   Responsive
-------------------------------------------------------------------- */
-@media (max-width: 680px) {
-  .sb-who,
-  .sb-why,
-  .sb-steps {
-    grid-template-columns: 1fr;
-  }
-
-  .sb-service {
-    grid-template-columns: 1fr;
-    gap: 4px;
-  }
-
-  .sb-service p {
-    grid-column: 1;
-  }
-
-  .sb-hero__actions .btn {
-    flex: 1 1 auto;
-  }
+@media (max-width: 600px) {
+  .person { flex-direction: column; align-items: start; gap: 28px; }
+  .pitch .label::before { width: 14px; margin-right: 7px; }
+  .pitch .actions { flex-direction: column; gap: 3px; }
+  .pitch .start { width: 100%; justify-content: center; }
+  .opening { gap: 20px; }
 }

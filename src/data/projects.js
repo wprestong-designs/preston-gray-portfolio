@@ -45,7 +45,7 @@ import prosourceHome from '../assets/shots/prosource-home-desktop.webp'
 import prosourceHomeMobileSm from '../assets/shots/prosource-home-mobile-480w.webp'
 import prosourceHomeMobileLg from '../assets/shots/prosource-home-mobile.webp'
 // Compass (Custom CRM) — captured ONLY from the fictional pilot demo, with the
-// DEMO · SAMPLE DATA badge in-frame. Videos stay crmVerified:false (poster-only).
+// DEMO · SAMPLE DATA badge in-frame. Unapproved clips are omitted.
 import crmToday from '../assets/shots/crm-today-desktop.webp'
 import crmReports from '../assets/shots/crm-reports-desktop.webp'
 import crmTeam from '../assets/shots/crm-team-desktop.webp'
@@ -75,12 +75,6 @@ import summitDermPoster from '../assets/media/summit-dermatology-scroll-desktop-
 import ourcoHomeMp4 from '../assets/media/ourco-homepage-desktop.mp4'
 import ourcoHomeWebm from '../assets/media/ourco-homepage-desktop.webm'
 import ourcoHomePoster from '../assets/media/ourco-homepage-desktop-poster.jpg'
-import crmWeekMp4 from '../assets/media/crm-week-mobile.mp4'
-import crmWeekWebm from '../assets/media/crm-week-mobile.webm'
-import crmWeekPoster from '../assets/media/crm-week-mobile-poster.jpg'
-import crmAnalyticsMp4 from '../assets/media/crm-analytics-scroll-desktop.mp4'
-import crmAnalyticsWebm from '../assets/media/crm-analytics-scroll-desktop.webm'
-import crmAnalyticsPoster from '../assets/media/crm-analytics-scroll-desktop-poster.jpg'
 import bristolHomeMp4 from '../assets/media/bristol-homepage-scroll-desktop.mp4'
 import bristolHomeWebm from '../assets/media/bristol-homepage-scroll-desktop.webm'
 import bristolHomePoster from '../assets/media/bristol-homepage-scroll-desktop-poster.jpg'
@@ -115,9 +109,6 @@ import pinnacleRxSubPoster from '../assets/media/pinnacle-rxsubmission-scroll-de
 import prosourceHomeMobMp4 from '../assets/media/prosource-homepage-scroll-mobile.mp4'
 import prosourceHomeMobWebm from '../assets/media/prosource-homepage-scroll-mobile.webm'
 import prosourceHomeMobPoster from '../assets/media/prosource-homepage-scroll-mobile-poster.jpg'
-import crmAccountsMp4 from '../assets/media/crm-accounts-scroll-desktop.mp4'
-import crmAccountsWebm from '../assets/media/crm-accounts-scroll-desktop.webm'
-import crmAccountsPoster from '../assets/media/crm-accounts-scroll-desktop-poster.jpg'
 
 /* PANEL RULE (re-shoot 2026-11-14): at most ONE browser frame per media
    panel (a phone frame may ride beside it), so desktop stills render
@@ -129,9 +120,7 @@ import crmAccountsPoster from '../assets/media/crm-accounts-scroll-desktop-poste
  * ============================================================
  * VIDEO SPEC (per clip — enforced by scripts/process-media.mjs):
  *   ≤12s · ≤3MB encoded · 1080p max · MP4 (H.264) + WebM + poster JPEG
- * P2 HARD BLOCK: the four CRM clips carry `crmVerified: false` and render
- * POSTER-ONLY until Preston verifies the synthetic-demo build and flips
- * the flags (checkboxes live in media-manifest.md).
+ * Unapproved CRM clips have no public sources and are filtered from the story.
  * ============================================================
  */
 
@@ -139,9 +128,7 @@ import crmAccountsPoster from '../assets/media/crm-accounts-scroll-desktop-poste
  * ============================================================
  * LIVE SITE LINKS (P7) — the ONE place to add or update real URLs.
  * Everything React-rendered (overlay statement meta, overlay end
- * panels) reads from here via each proof's `liveUrl`. The two static
- * pages (/work/ and /small-business/) mirror these hrefs by hand —
- * update them together when a URL changes.
+ * panels) reads from here via each proof's `liveUrl`. The static cards lead to these case studies.
  *
  * Live client domains. `null` = no link renders ANYWHERE (ProSource stays
  * null until launch per the standing never-a-live-link constraint; Custom CRM is an internal tool with no public URL).
@@ -208,7 +195,7 @@ export const LIVE_URLS = {
  * @property {boolean} [fit]      preserve the complete captured viewport
  * @property {string} [alt]        REQUIRED in practice — every wired item
  *                                 carries alt; CRM items end "(demo data)"
- * @property {boolean} [crmVerified] false = poster-only hard block (P2)
+ * @property {boolean} [crmVerified] false = omit from the public story
  * @property {string} [pendingNote] wording for a source-less video slot
  */
 
@@ -258,11 +245,12 @@ export const projects = [
     monument: ['Summit', 'Pharmacy'],
     slug: 'pg-01',
     preview: summitHomePoster,
+    cover: summitRefill,
+    coverAlt: 'Summit’s prescription refill request form',
     panels: [
       {
         type: 'statement',
-        statement:
-          'A pharmacy site that finally shows how much the pharmacists care.',
+        statement: 'Patients used to call the pharmacy for refills. Now a short mobile form sends their request straight to the team.',
       },
       {
         type: 'media',
@@ -424,8 +412,7 @@ export const projects = [
         // Preston's standing framing (bold on purpose, client-led) outranks
         // the draft file's lede here — decision logged in oneshot-report.
         type: 'statement',
-        statement:
-          'Bold on purpose — built around how this company wins work.',
+        statement: 'Ourco supplies industrial gas across Houston. I built a way for customers to select gases and request a quote from the job site.',
       },
       {
         type: 'media',
@@ -591,8 +578,7 @@ export const projects = [
     panels: [
       {
         type: 'statement',
-        statement:
-          'A neighborhood pharmacy’s site, rebuilt to feel like the counter.',
+        statement: 'Bristol’s patients can meet the local team, check insurance information and request a refill before they come in.',
       },
       {
         type: 'media',
@@ -720,12 +706,11 @@ export const projects = [
     panels: [
       {
         type: 'statement',
-        statement:
-          'Same pharmacy, told through its people.',
+        statement: '“Locally owned” became “locally operated.” The new copy introduces the Little Rock team and spells out how to pick up a prescription in person.',
       },
       {
         type: 'media',
-        body: 'Pinnacle’s site said “locally owned.” The accurate claim is “locally operated” — the owners live in Colorado, but the pharmacy is staffed and run in Arkansas, and you can walk in and pick up in person. The Razorback red is the owner’s call, leaning into the culture. Under the shared framework, the language, FAQ, and logistics were rebuilt for Arkansas.',
+        body: 'The pharmacists work in Arkansas and the owners live in Colorado. I rewrote the site around the people patients actually see at the counter and made the pickup options clear.',
         bodyDraft: true,
         verify: ['Arkansas / copy-pass framing'],
         items: [
@@ -811,7 +796,7 @@ export const projects = [
   {
     id: 'prosource',
     index: '05',
-    name: 'Prosource Pharmacy',
+    name: 'ProSource Pharmacy',
     // Standing constraint outranks the draft tag: Prosource is not live —
     // 'in progress', NEVER a live link anywhere on the site.
     tag: 'Las Vegas · in progress',
@@ -836,13 +821,13 @@ export const projects = [
         { bg: 'var(--prosource-surface-2)', fg: 'var(--prosource-surface-2-fg)' },
       ],
     },
-    monument: 'Prosource',
+    monument: 'ProSource',
     slug: 'pg-05',
     preview: prosourceHome,
     panels: [
       {
         type: 'statement',
-        statement: 'The refill phone call is now a one-minute form.',
+        statement: 'I designed a mobile refill form for the Las Vegas team. The site is built and waiting for the owners to launch.',
       },
       {
         type: 'media',
@@ -970,13 +955,13 @@ export const projects = [
     panels: [
       {
         type: 'statement',
-        statement:
-          'Before this, territory prep meant Portatour that worked half the time, then Salesforce, then a Google sheet. Now I search an office or a provider and get the whole picture — volume, history, what to talk about — before I walk in. I built it for my own work at Summit, and I use it every day.',
+        statement: 'I built this tool for my own sales territory. Before I walk into an office I can see our last conversation, the visit history and what to follow up on.',
       },
       /* Re-shoot 2026-11-14: every Compass asset below comes from the
          FICTIONAL pilot demo (fictional offices/prescribers/reps, synthetic
-         notes) with the DEMO · SAMPLE DATA badge in-frame. Videos stay
-         crmVerified:false until Preston signs them off. */
+         notes) with the DEMO · SAMPLE DATA badge in-frame. Keep the week, analytics and accounts clips
+         unimported and crmVerified:false until Preston approves them.
+         When approved, restore each clip and its poster together. */
       {
         type: 'media',
         body: 'Nothing off the shelf understood a day spent between dermatology offices. The Today dashboard shows the whole day in one view: visits, follow-ups, and what’s moving.',
@@ -984,10 +969,10 @@ export const projects = [
         items: [
           {
             kind: 'video',
-            srcMp4: crmWeekMp4,
+            srcMp4: null,
             mp4First: true, // mp4 < webm (measured)
-            srcWebm: crmWeekWebm,
-            poster: crmWeekPoster,
+            srcWebm: null,
+            poster: null,
             frame: 'phone',
             caption: 'Today dashboard — the day at a glance',
             alt: 'Custom CRM Home on a phone, stepping through each day’s route (demo data)',
@@ -1009,9 +994,9 @@ export const projects = [
         items: [
           {
             kind: 'video',
-            srcMp4: crmAnalyticsMp4,
-            srcWebm: crmAnalyticsWebm,
-            poster: crmAnalyticsPoster,
+            srcMp4: null,
+            srcWebm: null,
+            poster: null,
             frame: 'browser',
             caption: 'Analytics — a season, measured',
             alt: 'Scrolling the Custom CRM analytics page: fills vs last month, what changed, this week’s focus (demo data)',
@@ -1032,9 +1017,9 @@ export const projects = [
         items: [
           {
             kind: 'video',
-            srcMp4: crmAccountsMp4,
-            srcWebm: crmAccountsWebm,
-            poster: crmAccountsPoster,
+            srcMp4: null,
+            srcWebm: null,
+            poster: null,
             frame: 'browser',
             caption: 'Accounts — every office, one search',
             alt: 'Scrolling the Custom CRM accounts list: offices with visit status, fills and next actions (demo data)',
@@ -1151,7 +1136,7 @@ export const projects = [
     panels: [
       {
         type: 'statement',
-        statement: 'A city above the clouds for John and Natalie Saiz. A first look at the site I’m building for Stellar Leadership.',
+        statement: 'For John and Natalie Saiz, I’m designing a leadership site with a city above the clouds. See how the same skyline changes from day to night.',
         statementDraft: true,
       },
       {
@@ -1240,8 +1225,8 @@ export const aboutOverlay = {
       // case's isAbout branch. Verbatim-approved copy.
       type: 'statement',
       beats: [
-        'I’m Preston Gray, a designer and developer in Denver. I build websites, brands, and practical tools for small businesses — pharmacies in Oklahoma City, Little Rock, and Las Vegas, and an industrial supplier in Houston.',
-        'I also work a sales territory, and when I couldn’t find a CRM that fit the way I do it, I built my own — I’ve used it every day since. Off hours, my wife and I are outside as much as we can be; that’s us at Machu Picchu. If your business needs a better website, email me.',
+        'I’m Preston Gray, a designer and developer in Denver. I also work in field sales. When I couldn’t find a tool that fit my rounds, I built my own CRM. I still use it every day.',
+        'I bring those same questions to your website. What do people ask you at the counter? What happens after they call? I do the writing, design and development myself. Outside work, my wife and I spend as much time outdoors as we can. That’s us at Machu Picchu.',
       ],
     },
   ],

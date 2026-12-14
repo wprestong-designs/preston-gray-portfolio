@@ -90,9 +90,9 @@ export default function ProofIndex({ active = true }) {
   }
 
   return (
-    <section className="proof-index" aria-label="Index of proofs">
+    <section className="proof-index" aria-label="Project index">
       <div className="container proof-index__inner">
-        <p className="proof-index__label">Index of Proofs</p>
+        <p className="proof-index__label">Project index</p>
         <ol
           className="proof-index__list"
           onMouseMove={handleMouseMove}
@@ -107,7 +107,7 @@ export default function ProofIndex({ active = true }) {
                 // the cursor-card + thumb below keep proof.color (pinned) —
                 // they frame the client's real preview art.
                 style={{ '--row-color': proof.colorDisplay }}
-                aria-label={`Proof ${proof.index} — ${proof.name}, ${proof.tag}`}
+                aria-label={`Project ${proof.index} — ${proof.name}, ${proof.tag}`}
                 // R3 parity with the composition: iOS tap synthesizes
                 // mouseenter — only true mouse pointers drive hover.
                 onPointerEnter={(e) => {
@@ -145,7 +145,7 @@ export default function ProofIndex({ active = true }) {
                 />
                 <span className="proof-row__index">{proof.index}</span>
                 <span className="proof-row__name">{proof.name}</span>
-                <span className="proof-row__tag">{proof.tag}</span>
+                <span className="proof-row__tag">{proof.id === 'fieldintel' ? 'Demo · Sample data' : proof.tag}</span>
                 {!finePointer && (
                   <ProofLift className="proof-row__thumb" color={proof.color} radius="4px">
                     {thumbsLive && <img src={proof.preview} alt="" loading="lazy" />}
@@ -174,7 +174,7 @@ export default function ProofIndex({ active = true }) {
                 aria-hidden="true"
               >
                 <img src={hovered.preview} alt="" />
-                <p className="proof-card__caption">Proof {hovered.index}</p>
+                <p className="proof-card__caption">{hovered.id === 'fieldintel' ? 'Demo · Sample data' : 'Project ' + hovered.index}</p>
               </motion.div>
             )}
           </AnimatePresence>

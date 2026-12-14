@@ -78,7 +78,7 @@ export default function IndexLayer({ open, onClose, returnFocusId }) {
       className="index-layer"
       role="dialog"
       aria-modal="true"
-      aria-label="Index of proofs"
+      aria-label="Project index"
       inert={!open}
       initial={false}
       animate={open ? 'open' : 'closed'}
@@ -139,7 +139,7 @@ export default function IndexLayer({ open, onClose, returnFocusId }) {
           >
             <span className="index-extra__index">C</span>
             Contact
-            <span className="index-extra__tag">Start a job ticket</span>
+            <span className="index-extra__tag">Tell me about your project</span>
           </a>
         </div>
       </div>

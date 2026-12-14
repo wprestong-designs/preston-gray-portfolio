@@ -1,417 +1,96 @@
-/* ==================================================================
-   /work/ — the plainspoken business subpage (S1). Calm register:
-   same tokens, fonts, hairlines, and press shadows — no display-tier
-   saturation flood, no interactivity beyond link hovers.
-================================================================== */
-
-.wk-header {
+/* Shared type, navigation and project plates for the two static pages. */
+.mast, .mast nav, footer, .actions, .section-top {
   display: flex;
-  flex-wrap: wrap; /* only below ~340px: nav drops under the brand */
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  padding: 16px clamp(20px, 4vw, 48px);
-  border-bottom: 2px solid var(--ink);
+  flex-wrap: wrap;
+  gap: 12px 28px;
+}
+.mast {
+  padding: 10px 4%;
   background: var(--bg-off);
+  border-bottom: 2px solid;
 }
-
-.wk-brand {
-  position: relative; /* anchors the 44px hit area below */
-  display: inline-flex;
-  align-items: baseline;
-  font-family: var(--font-display);
-  font-size: 21px;
-  font-weight: 620;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-}
-
-.wk-brand__dot {
-  width: 8px;
-  height: 8px;
-  margin-inline: 4px;
-  border-radius: 0;
-  background: var(--accent);
-  align-self: center;
-}
-
-.wk-nav {
-  /* Basis 0 + min-content floor: the nav keeps the brand's row while its
-     widest label fits, then wraps BETWEEN links (never inside a label).
-     Row gap 28px keeps the wrapped links' 44px hit areas from touching. */
-  flex: 1 1 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 28px clamp(14px, 3vw, 28px);
-}
-
-.wk-nav-link {
-  position: relative;
-  white-space: nowrap;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-}
-
-.wk-nav-link:hover {
-  color: var(--ink);
-}
-
-/* ~44px tap targets without changing the visual size: an invisible hit
-   area, vertically centred on the link, at least 44px tall. */
-.wk-brand::after,
-.wk-nav-link::after,
-.wk-proof__cta::after,
-.wk-footer a::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: max(44px, 100%);
-  transform: translateY(-50%);
-}
-
-/* ------------------------------------------------------------------
-   Header art — banner-scale ambient composition.
-   The static shapes below are the pre-hydration Registration frame
-   (percent geometry ≈ the design-px layout); the art module re-renders
-   the same state inside the same box, so nothing shifts.
-------------------------------------------------------------------- */
-.wk-art {
-  position: relative;
-  width: min(1080px, 100% - 48px);
-  margin: clamp(24px, 4vw, 40px) auto 0;
-  aspect-ratio: 2 / 1;
-  max-height: 420px;
-  overflow: hidden;
-  border-radius: var(--radius-md);
-}
-
-/* When the JS art mounts it brings .comp__stage; give it the box */
-.wk-art .comp__stage {
-  position: absolute;
-  top: 0;
-  left: 0;
-  transform-origin: top left;
-}
-
-/* P7 fix (pre-existing): the ambient module's wrapper had NO box — its
-   only child is absolutely positioned, so useStageFit measured height 0
-   and the whole banner rendered at scale(0), i.e. invisible. Pin the
-   wrapper to the wk-art frame so the fit math gets the real 2:1 box. */
-.wk-art .ambient {
-  position: absolute;
-  inset: 0;
-}
-
-.wk-art .comp-marks {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  stroke: var(--ink);
-  stroke-width: 2;
-}
-
-.wk-art__shape {
-  position: absolute;
-}
-
-/* Y1 six-proof cast — mirrors the new Registration landscape geometry */
-.wk-art__shape--summit {
-  left: -1.67%;
-  top: -3.33%;
-  width: 27.5%;
-  height: 56.67%;
-  border-radius: 0 0 45% 45%;
-  background: var(--display-green);
-  z-index: 3;
-}
-
-.wk-art__shape--ourco {
-  left: 26.67%;
-  top: -3.33%;
-  width: 26.67%;
-  height: 56.67%;
-  border-radius: 50%;
-  background: var(--display-orange);
-  z-index: 4;
-}
-
-.wk-art__shape--bristol {
-  left: -1.67%;
-  top: 55%;
-  width: 36.67%;
-  height: 48.33%;
-  border-radius: 0 24% 24% 0;
-  background: var(--display-sage);
-  z-index: 2;
-}
-
-.wk-art__shape--pinnacle {
-  left: 35.83%;
-  top: 55%;
-  width: 17.5%;
-  height: 48.33%;
-  border-radius: 36% 36% 0 0;
-  background: var(--display-sky);
-  z-index: 5;
-}
-
-.wk-art__shape--prosource {
-  left: 46.67%;
-  top: 71.67%;
-  width: 14.17%;
-  height: 28.33%;
-  border-radius: 50%;
-  background: var(--display-red);
-  z-index: 6;
-}
-
-.wk-art__shape--fieldintel {
-  left: 54.17%;
-  top: -3.33%;
-  width: 47.5%;
-  height: 106.67%;
-  border-radius: 0 0 0 45%;
-  background: var(--display-purple);
-  z-index: 1;
-}
-
-/* The ambient module's shapes reuse .comp-shape */
-.wk-art .comp-shape {
-  position: absolute;
-  top: 0;
-  left: 0;
-}
-
-/* ------------------------------------------------------------------
-   Content
-------------------------------------------------------------------- */
-.wk-main {
-  width: min(880px, 100% - 48px);
-  margin-inline: auto;
-}
-
-.wk-intro {
-  padding-block: clamp(40px, 6vw, 72px) clamp(24px, 4vw, 40px);
-}
-
-.wk-eyebrow {
+.mast a, .actions a, footer a, .section-top a, .case-link, .person div a {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  min-height: 44px;
+  font: 650 16px/1.25 var(--font-display);
+}
+.mast nav a, .label, footer a, .demo {
+  font: 700 12px/1.45 var(--font-mono);
+  letter-spacing: .075em;
   text-transform: uppercase;
-  color: var(--ink-soft);
-  margin-bottom: 14px;
 }
-
-.wk-eyebrow::before {
-  content: '';
-  width: 22px;
-  height: 3px;
-  background: var(--accent);
+.mast .brand { font-size: 23px; letter-spacing: -.035em; }
+.brand i { width: .36em; height: .36em; margin: 0 .19em; background: var(--lead); }
+a:hover:not(.project,.start), .project:hover .case-link { text-decoration: underline; text-underline-offset: 4px; }
+a:focus-visible { outline: 3px solid var(--ink); outline-offset: 5px; }
+main, footer { width: min(1160px, 90%); margin: auto; }
+main h1, main h2, main h3 { font: 700 clamp(32px, 4vw, 52px)/1.05 var(--font-display); letter-spacing: -.038em; }
+main h1 { font-size: clamp(48px, 7vw, 94px); }
+.gallery-head { margin: clamp(32px, 5vw, 74px) 0 clamp(26px, 3vw, 42px); }
+.gallery-head p, .closing p { font-size: clamp(17px, 1.5vw, 21px); margin-top: 12px; }
+main p, .label { color: var(--ink-soft); }
+.grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 46px 3.6%; }
+.project { display: block; min-width: 0; scroll-margin-top: 20px; }
+.art { position: relative; aspect-ratio: 1.65; background: var(--plate); border: 2px solid var(--ink); }
+.summit { --plate: var(--summit-surface-2); }
+.ourco { --plate: var(--ourco-surface-1); }
+.bristol { --plate: var(--bristol-surface-1); }
+.pinnacle { --plate: var(--pinnacle-surface-2); }
+.prosource { --plate: var(--prosource-flood); }
+.fieldintel { --plate: var(--fieldintel-surface-1); }
+.stellar { --plate: var(--stellar-surface-1); }
+.art img {
+  position: absolute;
+  border: 2px solid var(--anchor);
+  box-shadow: 4px 4px var(--anchor);
+  object-fit: cover;
+  object-position: top;
 }
-
-.wk-intro h1 {
-  font-size: clamp(34px, 5vw, 54px);
+.wide { width: 77%; height: 79%; left: 5%; top: 9%; }
+.narrow { width: 21%; height: 74%; right: 5%; bottom: 7%; }
+.demo { background: var(--ink); color: var(--paper); position: absolute; top: 3%; left: 3%; padding: 4px 8px; font-size: 10px; }
+.details { padding-top: 20px; }
+.details h2 { font-size: clamp(28px, 3vw, 40px); margin: 7px 0 10px; }
+.details p { max-width: 50ch; }
+.case-link { gap: 10px; margin-top: 4px; }
+.case-link span { font-size: 22px; }
+.stellar { grid-column: 1/-1; }
+.stellar .art { aspect-ratio: 3.1; }
+.stellar img { width: 43%; height: 83%; top: 8%; }
+.stellar .details p { max-width: 74ch; }
+.closing { margin-top: 56px; border-top: 2px solid; padding: clamp(36px, 5vw, 68px) 0; }
+.closing p { max-width: 55ch; }
+.actions { justify-content: flex-start; margin-top: 26px; }
+.actions .start {
+  padding: 14px 20px;
+  gap: 14px;
+  color: var(--paper);
+  background: var(--ink);
+  box-shadow: 4px 4px var(--lead);
 }
-
-.wk-lede {
-  margin-top: 18px;
-  font-size: clamp(17px, 2vw, 19px);
-  color: var(--ink-soft);
-  max-width: 58ch;
+.start:hover { transform: translate(-1px,-1px); box-shadow: 6px 6px var(--lead); }
+footer { border-top: 2px solid; padding: 16px 0 32px; }
+@media (max-width: 760px) {
+  .mast { padding: 6px 5%; gap: 0; }
+  .mast .brand { font-size: 20px; }
+  .mast nav { gap: 14px; }
+  .mast nav a, .label, footer a { font-size: 11px; letter-spacing: .045em; }
+  .grid { grid-template-columns: 1fr; gap: 26px; }
+  .stellar .art { aspect-ratio: 1.65; }
+  .stellar img { width: 67%; height: 67%; }
+  .stellar .narrow { top: auto; }
+  .details { padding-top: 16px; }
+  .actions { gap: 10px 18px; }
+  .actions a { font-size: 15px; }
+  .closing { margin-top: 30px; }
+  footer { gap: 0 12px; }
 }
-
-.wk-section {
-  padding-block: clamp(32px, 5vw, 56px);
-  border-top: 2px solid var(--line-ink-soft);
+@media (max-width: 470px) {
+  .mast:has(a[href="/small-business/"]) nav { width: 100%; }
 }
-
-.wk-section h2 {
-  font-size: clamp(26px, 3.4vw, 36px);
-  margin-bottom: clamp(20px, 3vw, 32px);
-}
-
-.wk-services {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 20px 32px;
-}
-
-.wk-services li {
-  padding: 18px 0 6px;
-  border-top: 1px solid var(--line-ink-faint);
-}
-
-.wk-services h3 {
-  font-size: 19px;
-  margin-bottom: 6px;
-}
-
-.wk-services p {
-  font-size: 15px;
-  color: var(--ink-soft);
-}
-
-/* Proof cards — quiet ink frames wearing each project's REAL brand
-   accent (P7): a colored top rule + accent-colored index and links.
-   Accents resolve through --card-accent, set per project below from
-   the palette tokens in index.css. */
-.wk-proofs {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 20px;
-}
-
-/* An odd count would strand the last card beside an empty column:
-   let it span the row instead (single column on phones, so no effect there). */
-.wk-proofs > li:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
-}
-
-.wk-proof {
-  display: block;
-  padding: 20px 22px 18px;
-  border: 2px solid var(--ink);
-  border-top: 4px solid var(--card-accent, var(--ink)); /* 4px = sticker weight (§5.1); 5px was off-grammar */
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-  box-shadow: var(--press-sm);
-  transition:
-    translate 0.15s ease-out,
-    box-shadow 0.15s ease-out;
-}
-
-.wk-proof:hover,
-.wk-proof:focus-within {
-  translate: -2px -2px;
-  box-shadow: var(--press-md);
-}
-
-/* P7 — the brand accents (AA-verified accent-ink tokens, index.css) */
-.wk-proof--summit { --card-accent: var(--summit-accent-ink); }
-.wk-proof--ourco { --card-accent: var(--ourco-accent-ink); }
-.wk-proof--bristol { --card-accent: var(--bristol-accent-ink); }
-.wk-proof--pinnacle { --card-accent: var(--pinnacle-accent-ink); }
-.wk-proof--prosource { --card-accent: var(--prosource-accent-ink); }
-.wk-proof--fieldintel { --card-accent: var(--fieldintel-accent-ink); }
-.wk-proof--stellar { --card-accent: var(--stellar-accent-ink); }
-
-/* Keep the project stripe intact. Lift small labels against night paper. */
-[data-night] .wk-proof :is(.wk-proof__index, .wk-proof__cta:not(.wk-proof__cta--muted)) {
-  color: color-mix(in srgb, var(--card-accent, var(--accent)) 36%, var(--ink));
-}
-
-.wk-proof__index {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--card-accent, var(--ink-soft));
-}
-
-.wk-proof h3 {
-  font-size: 20px;
-  margin: 6px 0;
-}
-
-.wk-proof p {
-  font-size: 14.5px;
-  color: var(--ink-soft);
-}
-
-.wk-proof__links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 26px 18px; /* row gap: wrapped CTAs' 44px hit areas never touch */
-  margin-top: 14px;
-}
-
-.wk-proof__cta {
-  position: relative;
-  display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--card-accent, var(--accent));
-}
-
-a.wk-proof__cta {
-  border-bottom: 2px solid transparent;
-  padding-bottom: 2px;
-}
-
-a.wk-proof__cta:hover {
-  border-bottom-color: currentColor;
-}
-
-.wk-proof__cta--muted {
-  /* P7 review: ink-faint measured 2.89 on the white card — the muted
-     register comes from soft ink (7.63 AA) at normal weight instead */
-  color: var(--ink-soft);
-  font-weight: 600;
-}
-
-.wk-contact p {
-  max-width: 56ch;
-  color: var(--ink-soft);
-  margin-bottom: 24px;
-}
-
-/* Text-grade link accent: --accent-deep (== --wildcard/Grape, 7.1:1). It
-   was --accent (Lead/Bubblegum, 3.0:1) — a shapes-only bright failing the
-   body floor (Rule 4/Rule 10). */
-.wk-inline-link {
-  color: var(--accent-deep);
-  font-weight: 600;
-  border-bottom: 2px solid var(--accent-deep);
-}
-
-.wk-inline-link:hover {
-  border-bottom-color: var(--ink);
-}
-
-.wk-footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  width: min(880px, 100% - 48px);
-  margin: clamp(32px, 5vw, 56px) auto 0;
-  padding: 20px 0 32px;
-  border-top: 2px solid var(--line-ink-soft);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-soft); /* P6 a11y: was ink-faint 2.83 */
-}
-
-/* The domain never breaks at its hyphen; the tagline wraps instead. */
-.wk-footer a {
-  position: relative;
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-
-@media (max-width: 680px) {
-  .wk-services,
-  .wk-proofs {
-    grid-template-columns: 1fr;
-  }
+@media (max-width: 365px) {
+  .mast nav { width: 100%; }
 }

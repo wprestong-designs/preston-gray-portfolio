@@ -31,6 +31,7 @@ import { canFocus, focusWhenReady } from '../context/focus.js'
 // VITE_WEB3FORMS_KEY is set in .env locally and in the Cloudflare Pages env
 // vars (before the build that ships it — Vite inlines it). Web3Forms keys are
 // public by design (client-side), so shipping it in the bundle is safe.
+const REVIEW = import.meta.env.VITE_REVIEW_MODE === '1'
 const ACCESS_KEY = import.meta.env.VITE_WEB3FORMS_KEY
 const EMAIL = 'w.preston.gray@gmail.com'
 const NEEDS = ['Website', 'Brand/Design', 'Print materials', 'Tools/CRM', 'Not sure yet']
@@ -125,7 +126,7 @@ export default function ContactLayer({ open, onClose, returnFocusId }) {
     if (!name.trim()) e.name = 'Your name, please.'
     if (!email.trim()) e.email = 'An email so I can reply.'
     else if (!EMAIL_RE.test(email.trim())) e.email = "That email doesn't look right."
-    if (!message.trim()) e.message = 'Tell me what needs doing.'
+    if (!message.trim()) e.message = 'Please add a short message.'
     return e
   }
 
@@ -134,13 +135,14 @@ export default function ContactLayer({ open, onClose, returnFocusId }) {
   // Also shown copyable in the UI.
   const mailtoHref = () => {
     const head = [
+      history.state?.project && `Project viewed: ${history.state.project}`,
       email.trim() && `Email: ${email.trim()}`,
       business && `Business: ${business}`,
       needs.length > 0 && `Needs: ${needs.join(', ')}`,
       timeline && `Timeline: ${timeline}`,
     ].filter(Boolean)
     const lines = [...head, '', message].join('\n')
-    const subject = `Job ticket — ${name || 'new enquiry'}`
+    const subject = `Project inquiry — ${name || 'new enquiry'}`
     return `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines)}`
   }
 
@@ -157,6 +159,10 @@ export default function ContactLayer({ open, onClose, returnFocusId }) {
     setErrors({})
     // Honeypot: a bot that fills the hidden field is dropped silently.
     if (botField) {
+      setStatus('success')
+      return
+    }
+    if (REVIEW) {
       setStatus('success')
       return
     }
@@ -177,9 +183,10 @@ export default function ContactLayer({ open, onClose, returnFocusId }) {
       // request" with no preflight and goes straight through.
       const fields = {
         access_key: ACCESS_KEY,
-        subject: `Job ticket — ${name || 'new enquiry'}`,
+        subject: `Project inquiry — ${name || 'new enquiry'}`,
         from_name: name,
         replyto: email,
+        ...(history.state?.project ? { project_viewed: history.state.project } : {}),
         name,
         email,
         business,
@@ -217,7 +224,7 @@ export default function ContactLayer({ open, onClose, returnFocusId }) {
       className="contact-layer"
       role="dialog"
       aria-modal="true"
-      aria-label="Contact — start a job ticket"
+      aria-label="Contact Preston"
       inert={!open}
       initial={false}
       animate={open ? 'open' : 'closed'}
@@ -225,7 +232,7 @@ export default function ContactLayer({ open, onClose, returnFocusId }) {
       transition={reducedMotion ? { duration: 0.2 } : { type: 'spring', stiffness: 220, damping: 28 }}
     >
       <div className="contact-layer__chrome">
-        <span className="contact-layer__mark">Job Ticket</span>
+        <span className="contact-layer__mark">Contact</span>
         <button ref={closeRef} type="button" className="contact-layer__close" aria-label="Close contact" onClick={onClose}>
           &times;
         </button>
@@ -234,24 +241,25 @@ export default function ContactLayer({ open, onClose, returnFocusId }) {
       <div className="contact-layer__body">
         {status === 'success' ? (
           <section className="ticket-done" aria-live="polite">
-            <p className="ticket-done__stamp">Ticket Received</p>
+            <p className="ticket-done__stamp">{REVIEW ? 'Preview only' : 'Message sent'}</p>
             <h2 ref={successRef} tabIndex={-1} className="ticket-done__title">
-              Thanks, {name || 'friend'} — I&rsquo;ll reply within 1&ndash;2 business days.
+              {REVIEW ? 'No message was sent.' : <>Thanks, {name}. I’ll reply within 1–2 business days.</>}
             </h2>
             <p className="ticket-done__sub">
-              Your ticket is in the queue. Prefer to talk sooner? Email{' '}
+              You can also reach me at{' '}
               <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.
             </p>
             <button type="button" className="ticket-btn" onClick={onClose}>
-              Back to the work
+              Close
             </button>
           </section>
         ) : (
           <>
             <header className="ticket-head">
-              <h2 className="ticket-head__title">Start a job ticket</h2>
+              <h2 className="ticket-head__title">Tell me about your project</h2>
+              {history.state?.project && <p className="ticket-reference">Project example · {history.state.project}</p>}
               <p className="ticket-head__sub">
-                Tell me what needs doing. Prefer email?{' '}
+                I’ll reply within 1–2 business days. Prefer email?{' '}
                 <a href={`mailto:${EMAIL}`} className="ticket-head__mail">{EMAIL}</a>
               </p>
             </header>
@@ -321,61 +329,15 @@ export default function ContactLayer({ open, onClose, returnFocusId }) {
                 </label>
               </div>
 
-              <label className="ticket-field" htmlFor={`${uid}-business`}>
-                <span className="ticket-label">Business name <em>(optional)</em></span>
-                <input
-                  id={`${uid}-business`}
-                  name="business"
-                  className="ticket-input"
-                  value={business}
-                  onChange={(e) => setBusiness(e.target.value)}
-                  autoComplete="organization"
-                />
-              </label>
-
-              <fieldset className="ticket-field ticket-chips">
-                <legend className="ticket-label">What needs doing <em>(pick any)</em></legend>
-                <div className="ticket-chiprow">
-                  {NEEDS.map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      className={`ticket-chip${needs.includes(n) ? ' is-on' : ''}`}
-                      aria-pressed={needs.includes(n)}
-                      onClick={() => toggleNeed(n)}
-                    >
-                      {n}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-
-              <fieldset className="ticket-field ticket-chips">
-                <legend className="ticket-label">Timeline <em>(optional)</em></legend>
-                <div className="ticket-chiprow">
-                  {TIMELINE.map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      className={`ticket-chip${timeline === t ? ' is-on' : ''}`}
-                      aria-pressed={timeline === t}
-                      onClick={() => setTimeline((prev) => (prev === t ? '' : t))}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-
               <label className="ticket-field" htmlFor={`${uid}-message`}>
                 <span className="ticket-label">Message <b aria-hidden="true">*</b></span>
                 <textarea
                   ref={messageRef}
                   id={`${uid}-message`}
                   name="message"
-                  rows={5}
+                  rows={4}
                   className={`ticket-input ticket-textarea${errors.message ? ' is-invalid' : ''}`}
-                  placeholder="What's going on with your business?"
+                  placeholder="What would you like to make easier?"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   required
@@ -386,10 +348,61 @@ export default function ContactLayer({ open, onClose, returnFocusId }) {
                 {errors.message && <span id={errId('message')} className="ticket-err">{errors.message}</span>}
               </label>
 
+              <details className="ticket-more">
+                <summary>Add project details (optional)</summary>
+                <div className="ticket-options">
+                  <label className="ticket-field" htmlFor={`${uid}-business`}>
+                    <span className="ticket-label">Business name <em>(optional)</em></span>
+                    <input
+                      id={`${uid}-business`}
+                      name="business"
+                      className="ticket-input"
+                      value={business}
+                      onChange={(e) => setBusiness(e.target.value)}
+                      autoComplete="organization"
+                    />
+                  </label>
+
+                  <fieldset className="ticket-field ticket-chips">
+                    <legend className="ticket-label">What can I help with? <em>(pick any)</em></legend>
+                    <div className="ticket-chiprow">
+                      {NEEDS.map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          className={`ticket-chip${needs.includes(n) ? ' is-on' : ''}`}
+                          aria-pressed={needs.includes(n)}
+                          onClick={() => toggleNeed(n)}
+                        >
+                          {n}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+
+                  <fieldset className="ticket-field ticket-chips">
+                    <legend className="ticket-label">Timeline <em>(optional)</em></legend>
+                    <div className="ticket-chiprow">
+                      {TIMELINE.map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          className={`ticket-chip${timeline === t ? ' is-on' : ''}`}
+                          aria-pressed={timeline === t}
+                          onClick={() => setTimeline((prev) => (prev === t ? '' : t))}
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                </div>
+              </details>
+
               <button type="submit" className="ticket-btn ticket-btn--submit" disabled={status === 'submitting'}>
-                {status === 'submitting' ? 'Sending…' : 'Send ticket'}
+                {status === 'submitting' ? 'Sending…' : 'Send my message'}
               </button>
-              <p className="ticket-fineprint">No spam, no lists — this goes straight to me.</p>
+              <p className="ticket-fineprint">{REVIEW ? 'Preview only. This form won’t send email.' : 'This comes straight to me.'}</p>
             </form>
           </>
         )}

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, LayoutGroup } from 'motion/react'
 import { getProof } from './data/projects.js'
@@ -35,32 +35,52 @@ function OverlayRoot() {
 }
 
 function PageChrome() {
-  const { layerOpen, setLayerOpen, contactOpen, setContactOpen, open } = useProofOverlay()
+  const { layerOpen, setLayerOpen, contactOpen, setContactOpen, openId, open, close } = useProofOverlay()
+  const previous = useRef('')
 
-  // S1 deep links: /#proof-<id> from the /work/ subpage auto-opens the
-  // overlay via the no-origin fade branch, then strips the hash so the
-  // back button returns to /work/ cleanly. Y1: legacy ids map forward —
-  // 'network' split into three proofs; old links land on bristol.
-  // Workstream C: /#contact auto-opens the job-ticket layer (the cross-page
-  // contact affordances from /work/ and /small-business/ point here).
+  // A shared URL should open the same project on a fresh visit or a reload.
+  // One history entry covers the whole tour, including Next and Contact.
   useEffect(() => {
-    if (window.location.hash === '#contact') {
-      setContactOpen(true)
-      window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    function readLocation() {
+      const hash = window.location.hash
+      const match = hash.match(/^#proof-([a-z]+)$/)
+      const id = match?.[1] === 'network' ? 'bristol' : match?.[1]
+      setContactOpen(hash === '#contact')
+      if (id === 'about' || getProof(id)) open(id, null, null)
+      else close()
+    }
+    readLocation()
+    window.addEventListener('hashchange', readLocation)
+    return () => window.removeEventListener('hashchange', readLocation)
+  }, [open, close, setContactOpen])
+
+  useEffect(() => {
+    const hash = contactOpen ? '#contact' : openId ? `#proof-${openId}` : ''
+    const last = previous.current
+    previous.current = hash
+    if (hash === location.hash) return
+    if (hash) {
+      if (last || location.hash.startsWith('#proof-') || location.hash === '#contact') {
+        history.replaceState(history.state, '', hash)
+      } else {
+        history.pushState({ poster: true }, '', hash)
+      }
       return
     }
-    const LEGACY = { network: 'bristol' }
-    const match = window.location.hash.match(/^#proof-([a-z]+)$/)
-    if (!match) return
-    const id = LEGACY[match[1]] ?? match[1]
-    if (LEGACY[match[1]]) {
-      console.warn(`[proof-catalog] legacy deep link #proof-${match[1]} → #proof-${id}`)
+    if (!last || last !== location.hash) return
+
+    // A real back navigation restores the referring card and scroll offset.
+    const ref = document.referrer && new URL(document.referrer)
+    const fromList = ref && ref.origin === location.origin &&
+      ['/work/', '/small-business/', '/colophon/'].includes(ref.pathname)
+    if (history.length > 1 && (history.state?.poster || fromList)) {
+      history.back()
+    } else if (last.startsWith('#proof-') || history.state?.project) {
+      location.replace('/work/')
+    } else {
+      history.replaceState(null, '', location.pathname + location.search)
     }
-    if (id === 'about' || getProof(id)) {
-      open(id, null, null)
-      window.history.replaceState(null, '', window.location.pathname + window.location.search)
-    }
-  }, [open, setContactOpen])
+  }, [contactOpen, openId])
 
   return (
     <>
