@@ -53,9 +53,6 @@ const cloud = (wide, tall) => pair(wide, tall, [
   [110, 2, 99, 42, 71, 42],
 ], '', 'M-83,24Q-91,-8 -54,-4C-48,-52 -8,-57 7,-27Q-36,-57 -46,5Q-76,-4 -83,24Z M-47,28L79,19Q81,26 71,28Z')
 
-// Reverse the inner oval so the dark head shows through each white eye.
-const ladybirdEye = (x, y) => oval(x, y, 7.5) + oval(x + 1.6, y, 4, -4)
-
 // One clickable Stellar illustration per scene, in showcase order.
 export const STELLAR = {
   // Ladybird beside the flower.
@@ -64,7 +61,7 @@ export const STELLAR = {
     [75,46,-14,91,-52,47],
   ], 'M8,-62Q55,-42 65,0L97,-42L49,-90Z M-61,51L-53,59L49,-38L41,-46Z' +
     spots([-33,-18,12], [-8,-34,8], [17,33,12], [38,10,8]),
-    ladybirdEye(40, -53) + ladybirdEye(59, -33) + 'M-56,10Q-62,-29 -25,-39Q-49,-25 -56,10Z'),
+    spots([40,-53,6], [59,-33,6]) + 'M-56,10Q-62,-29 -25,-39Q-49,-25 -56,10Z'),
 
   // Sea star with rounded tips.
   octopus: pair([360,86,.85], [300,88,.81], [
