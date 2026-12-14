@@ -337,7 +337,7 @@ export default function ContactLayer({ open, onClose, returnFocusId }) {
                   name="message"
                   rows={4}
                   className={`ticket-input ticket-textarea${errors.message ? ' is-invalid' : ''}`}
-                  placeholder="Who do you want to reach, and what would you like them to do?"
+                  placeholder="What’s happening now, and what would you like to change?"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   required
