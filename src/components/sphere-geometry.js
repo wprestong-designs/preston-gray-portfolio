@@ -2,7 +2,8 @@
 import { POSTER_IDS } from './poster-scenes.js'
 import { BURST_SECONDS, contour, paintPath, sprayPath } from './paint-geometry.js'
 
-export const GATHER = 1.68
+const EXTRA_PULL = 0.75
+export const GATHER = 1.68 + EXTRA_PULL
 export const RELEASE = GATHER + 0.88
 export const IMPACT = RELEASE + BURST_SECONDS
 export const REFLOW = IMPACT + 0.30
@@ -60,33 +61,57 @@ function join(points) {
 
 const xy = (x, y) => Math.round(10 * x) / 10 + ' ' + Math.round(10 * y) / 10
 
-// Tide across a single piece. The near rim reaches in first, pulling
-// out a tongue of paint while the far edge is still under tension.
+// Curl the paint around the shared centre in stage coordinates.
+// The near edge falls ahead of the rim. As the radius collapses the lag
+// vanishes, so each stream winds onto the same surface without a cut.
+function gravity(stage, x, y, angle, now, direction, crush) {
+  if (now >= GATHER) return xy
+  const c = Math.cos(angle * PI / 180), s = Math.sin(angle * PI / 180)
+  const wind = ramp(now, 0.35, GATHER - 0.08)
+  const lag = 2.27 * ramp(now, 0.38, 1.39) * (1 - ramp(now, 1.52, GATHER - 0.22))
+  const bank = 1 - 0.08 * crush
+  const tuck = ramp(now, 0.28, 0.78)
+  // Keep the outside arc in frame along the short side of the stage.
+  const room = Math.min(stage.w, stage.h) / 2 - 208 - 5
+  const edge = v => Math.abs(v) < 208 ? v :
+    mix(v, Math.sign(v) * (208 + room * Math.tanh((Math.abs(v) - 208) / room)), tuck)
+  return (u, v) => {
+    const a = x + c * u - s * v
+    const b = y + s * u + c * v
+    const turn = direction * (2 * PI * wind - lag * ramp(Math.hypot(a, b), 40, 415))
+    const cos = Math.cos(turn), sin = Math.sin(turn)
+    let px = (a * cos - b * sin) * bank
+    let py = (b * cos + a * sin) / bank
+    if (stage.w < stage.h) px = edge(px)
+    else py = edge(py)
+    // Convert back to the anchor’s coordinates for both drawing and hit testing.
+    return xy((px - x) * c + (py - y) * s, (py - y) * c - (px - x) * s)
+  }
+}
+
+// The leading edge stretches toward the centre while the back resists.
 function tidalField(x, y, angle, gather) {
-  // Resolve gravity in the moving piece's coordinates. Soften the
-  // centre so a stream can pass through it without flipping direction.
   const turn = angle * PI / 180
   const c = Math.cos(turn), s = Math.sin(turn)
   const distance = Math.hypot(x, y, 64)
   const nx = -(x * c + y * s) / distance
   const ny = (x * s - y * c) / distance
-  const force = ramp(gather, 0.08, 0.46) * (1 - ramp(gather, 0.59, 0.86))
-  const reach = (48 + 0.44 * distance) * force
+  const force = ramp(gather, 0.04, 0.38) * (1 - ramp(gather, 0.62, 0.88))
   return (u, v, r) => {
     const lead = u * nx + v * ny
-    const stretch = reach * (0.82 * Math.max(0, lead) ** 4 + 0.18 * lead)
-    const width = r * (1 - 0.14 * force)
+    const stretch = Math.max(0, distance - r) * force * (0.76 * Math.max(0, lead) ** 2 + 0.06 * lead)
+    const width = r * (1 - 0.09 * force)
     return [u * width + nx * stretch, v * width + ny * stretch]
   }
 }
 
-function liquefy(source, t, field) {
+function liquefy(source, t, field, project) {
   const { radius, points } = source
   const strain = Math.sin(PI * t)
   return join(points.map(p => {
     const melt = smooth(clamp(t + 0.15 * p.lead * strain))
     const [x, y] = field(p.u, p.v, radius * (1 + 0.11 * strain * p.wave))
-    return xy(mix(p.x, x, melt), mix(p.y, y, melt))
+    return project(mix(p.x, x, melt), mix(p.y, y, melt))
   }))
 }
 
@@ -133,7 +158,7 @@ function wedge(index, phase) {
   }
 }
 
-function wrap(index, pattern, direction, phase, radius, bead, fold, field) {
+function wrap(index, pattern, direction, phase, radius, bead, fold, field, project) {
   const spiral = pattern % 2 === 1
   const pitch = 0.21 + 0.22 * Math.sin(phase)
   const seam = spiral ? wedge(index, phase) : belt(index, pitch)
@@ -149,7 +174,7 @@ function wrap(index, pattern, direction, phase, radius, bead, fold, field) {
     const depth = Math.max(0, 1 - u * u - v * v)
     const turn = depth * (twist + 0.46 * Math.sin(phase + u * 3 + v * 2)) * fold
     const c = Math.cos(turn), s = Math.sin(turn)
-    points.push(xy(
+    points.push(project(
       mix(x, radius * (u * c - v * s), fold),
       mix(y, radius * (v * c + u * s), fold),
     ))
@@ -160,34 +185,32 @@ function wrap(index, pattern, direction, phase, radius, bead, fold, field) {
 export function sliceFrame(time, stage, index, source, direction, paint, pattern) {
   const now = time * TURN_SECONDS
   const slot = index / (COUNT - 1)
-  // Large, distant shapes resist the pull for longer. The last rim must
-  // arrive before compression, regardless of the source arrangement.
+  // Distant shapes lag the first tug while the nearest colours start to turn.
   const start = 0.08 * slot + 0.09 * source.distance / 600
   const gather = clamp((now - start) / (GATHER - start - 0.09 * (1 - slot)))
-  const melt = ramp(gather, 0, 0.54)
+  const melt = ramp(gather, 0, 0.42)
   const elapsed = now - RELEASE - (1 - slot) * 0.022
   const open = ramp(elapsed, 0, 0.052)
-  const fold = ramp(gather, 0.54, 1) * (1 - open)
-  const roll = ramp(now, 0.40, RELEASE)
+  const fold = ramp(gather, 0.65, 0.905) * (1 - open)
+  const roll = ramp(now, 0.40 + EXTRA_PULL, RELEASE)
   const squeeze = clamp((now - GATHER) / (RELEASE - GATHER)) ** 1.68
   const spin = direction * (-54 + 173 * roll + 182 * squeeze)
   const phase = roll * 2 * PI + 1.3 * squeeze
-  const radius = 204 - 163 * squeeze + 90 * open
+  // One last compression and rebound, fully released before the original spin.
+  const crush = now < GATHER ? Math.sin(PI * ramp(now, GATHER - 0.46, GATHER)) : 0
+  const radius = 204 - 163 * squeeze + 90 * open - 27 * crush
   const progress = clamp((now - REFLOW - slot * 0.20) /
     (TURN_SECONDS - REFLOW - slot * 0.25))
   let x, y, angle, path
   if (elapsed <= 0) {
     const { dx, dy } = source
-    const fall = pull(clamp(gather / 0.97))
-    const rotation = direction * fall * 1.83
-    const c = Math.cos(rotation), s = Math.sin(rotation)
-    // Even a nested poster parts into separate streams. Deflect each
-    // stream on approach, then close the last gap around the same axis.
-    const orbit = spin * PI / 180 + index * SECTOR
-    const drift = 79 * melt * (1 - fold)
-    x = (dx * c - dy * s) * (1 - fall) + drift * Math.cos(orbit)
-    y = (dy * c + dx * s) * (1 - fall) + drift * Math.sin(orbit)
-    angle = mix(rotation * 180 / PI, spin, melt)
+    const fall = pull(clamp(gather / 0.91))
+    // Keep colours from nested shapes visible as they peel apart.
+    const orbit = index * SECTOR
+    const drift = (106 - 92 * ramp(source.distance, 55, 310)) * melt * (1 - fold)
+    x = dx * (1 - fall) + drift * Math.cos(orbit)
+    y = dy * (1 - fall) + drift * Math.sin(orbit)
+    angle = spin * fold
   } else {
     // Launch along the throws. Clamp on contact with the canvas.
     const { x: dx, y: dy } = paint.destination
@@ -209,10 +232,11 @@ export function sliceFrame(time, stage, index, source, direction, paint, pattern
     angle = spin
   }
   if (open < 1) {
+    const project = gravity(stage, x, y, angle, now, direction, crush)
     const field = tidalField(x, y, angle, gather)
     const bead = elapsed <= 0 ? source.radius : paint.radius
-    path = melt < 1 ? liquefy(source, melt, field) :
-      wrap(index, pattern, direction, phase, radius, bead, fold, field)
+    path = melt < 1 ? liquefy(source, melt, field, project) :
+      wrap(index, pattern, direction, phase, radius, bead, fold, field, project)
   } else {
     path = paintPath(paint, elapsed, x, y, progress)
     angle = 0
@@ -226,7 +250,7 @@ export function sliceFrame(time, stage, index, source, direction, paint, pattern
     toInk: ramp(progress, 0.82, 0.99),
     seal: 1.45 * ramp(fold, 0.9, 1),
     spray: elapsed > 0 ? sprayPath(paint, elapsed, x, y, progress) : '',
-    shade: ramp(gather, 0.38, 0.98) * (1 - 0.68 * open) * (1 - ramp(elapsed, 0.13, 0.34)),
+    shade: ramp(gather, 0.66, 0.96) * (1 - 0.68 * open) * (1 - ramp(elapsed, 0.13, 0.34)),
     light: `rotate(${-angle}) scale(${radius})`,
     ink: ramp(now, GATHER + slot * 0.15, GATHER + 0.29 + slot * 0.15),
   }
