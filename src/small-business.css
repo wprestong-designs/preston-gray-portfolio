@@ -215,3 +215,45 @@
 .therapy-referral div { padding-left: 4cqw; }
 .therapy-referral strong, .therapy-referral b { display: block; margin-bottom: 1.5cqw; }
 .therapy-referral b { font: 650 3cqw/1 var(--font-display); margin-top: 4cqw; }
+
+/* A proposed social cut, readable as a storyboard without playback. */
+#video {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 6%;
+  align-items: center;
+  border-top: 2px solid;
+  padding: clamp(36px, 4.2vw, 62px) 0;
+  scroll-margin-top: 12px;
+}
+.editing-copy p { margin-top: 14px; font-size: clamp(17px, 1.35vw, 20px); }
+.editing-notes h3 { font-size: 24px; margin-bottom: 8px; }
+.editing-notes h3:not(:first-child) { margin-top: 20px; }
+.editing-notes .case-link { margin-top: 12px; }
+.storyboard { grid-area: 1 / 2 / 3 / 3; margin: 0; }
+.frames {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  container-type: inline-size;
+  gap: 3px;
+  background: var(--art-ink);
+  border: 3px solid var(--art-ink);
+  outline: 1px solid var(--ink);
+  color: var(--art-ink);
+}
+.frames > div { display: grid; background: var(--flash); padding: 3cqw 0 4cqw; }
+.frames > div:nth-child(2) { background: var(--lead); --frame: var(--flash); }
+.frames > div:last-child { background: var(--support); --frame: var(--art-paper); }
+.frames svg { width: 100%; display: block; }
+.frames span { font: 700 3.05cqw/1 var(--font-mono); margin: 0 0 1cqw 3cqw; }
+.frames strong { margin: 3cqw 0 0 3cqw; font: 850 5.6cqw/.96 var(--font-display); letter-spacing: -.05em; }
+.storyboard figcaption { margin-top: 14px; }
+.pitch p a { text-underline-offset: .16em; text-decoration: underline; }
+.person details { margin-top: 6px; scroll-margin-top: 80px; }
+.person summary { cursor: pointer; width: fit-content; padding: 12px 0; font: 650 16px/1.25 var(--font-display); }
+.person summary:hover { text-decoration: underline; text-underline-offset: 4px; }
+.person details p { margin: 0 0 10px; }
+@media (max-width: 900px) {
+  #video { grid-template-columns: 1fr; }
+  .storyboard { grid-area: auto; width: min(100%, 520px); }
+}

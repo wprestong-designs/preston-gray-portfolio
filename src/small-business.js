@@ -7,7 +7,12 @@ const links = [...examples.querySelectorAll('a')]
 const concepts = links.map(link => document.getElementById(link.hash.slice(1)))
 
 function showExample() {
-  const selected = links.find(link => link.hash === location.hash) || links[0]
+  if (location.hash === '#ai') document.getElementById('ai').open = true
+
+  // Following a link to a service should preserve the project being viewed.
+  const selected = links.find(link => link.hash === location.hash)
+    || examples.querySelector('[aria-current]')
+    || links[0]
   links.forEach((link, index) => {
     concepts[index].hidden = link !== selected
     if (link === selected) link.setAttribute('aria-current', 'location')
