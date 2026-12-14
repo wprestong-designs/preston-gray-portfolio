@@ -479,7 +479,7 @@ export default function CompositionHero({
     harness && (POSTER_STATES.includes(params.get('state')) || params.get('state') === 'registration') ? params.get('state') : null
   const forcedTheme = harness && THEMES.includes(params.get('theme')) ? params.get('theme') : null
 
-  const showcase = import.meta.env.DEV && params.get('showcase')
+  const showcase = (import.meta.env.DEV || import.meta.env.VITE_REVIEW_MODE === '1') && params.get('showcase')
   const orientation = useOrientation()
   // ?showcase=1 previews this selection in order. The studio can still
   // run the catalogue with ?showcase=all or start at a named illustration.
