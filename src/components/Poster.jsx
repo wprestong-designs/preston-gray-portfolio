@@ -18,7 +18,7 @@
  * "Index" opens the permanently-mounted IndexLayer (R4); its open state
  * lives in the overlay context so the composition pauses its cycle.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import CompositionHero from './CompositionHero.jsx'
 import { useProofOverlay } from '../context/overlay-context.js'
@@ -49,32 +49,24 @@ const writeFlag = (key, on) => {
   }
 }
 
-const INTRO_KEY = 'pg:poster-intro-seen'
+const INTRO_KEY = 'pg:orbit-intro-seen'
 const prefersReducedMotion = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/* The pre-rendered intro (PosterIntro.jsx) — decided synchronously in the
-   first render, so the finished poster never flashes before it. Plays on the
-   first homepage view of a session only; never under reduced motion, a deep
-   link that opens an overlay, or the dev harness/composer. Dev only:
-   ?intro=1 forces it every load, ?intro=0 suppresses it. */
+// On the first visit, fly into the live Orbit illustration. The review
+// link can replay the entrance without clearing the visitor’s session.
 function shouldPlayIntro() {
-  // The movie has an opaque white background. At night start on the live art.
-  if (document.documentElement.hasAttribute('data-night')) return false
+  const hash = window.location.hash
+  if (hash.startsWith('#proof-') || hash === '#contact' || prefersReducedMotion() || readFlag(STOP_KEY)) return false
+  if (import.meta.env.DEV || import.meta.env.VITE_REVIEW_MODE === '1') {
+    const params = new URLSearchParams(window.location.search)
+    if (params.has('harness') || params.has('compose') || params.has('showcase')) return false
+    if (params.has('intro')) return params.get('intro') === '1'
+  }
   try {
-    if (import.meta.env.DEV) {
-      const params = new URLSearchParams(window.location.search)
-      if (params.get('harness') === '1' || params.get('compose') === '1') return false
-      const force = params.get('intro')
-      if (force === '0') return false
-      if (force === '1') return !prefersReducedMotion()
-    }
-    const hash = window.location.hash
-    if (hash.startsWith('#proof-') || hash === '#contact') return false
-    if (prefersReducedMotion()) return false
     return window.sessionStorage.getItem(INTRO_KEY) !== '1'
   } catch {
-    return false // storage blocked: skip rather than replay every load
+    return false
   }
 }
 
@@ -99,17 +91,12 @@ export default function Poster() {
 
   // Motion stop (WCAG 2.2.2): stops the cycle until resumed; session-sticky.
   const [motionStopped, setMotionStopped] = useState(() => readFlag(STOP_KEY))
-  // Pre-rendered intro (PosterIntro.jsx): decided in the first render so the
-  // finished poster never flashes first. Pause during the intro skips it and
-  // leaves the cycle stopped.
   const [introOn, setIntroOn] = useState(shouldPlayIntro)
-  const [introSkip, setIntroSkip] = useState(false)
-  // The session is marked when the intro starts, whatever happens to it next.
+  const finishIntro = useCallback(() => setIntroOn(false), [])
   useEffect(() => {
     if (introOn) writeFlag(INTRO_KEY, true)
   }, [introOn])
   const toggleMotion = () => {
-    if (introOn) setIntroSkip(true)
     const next = !motionStopped
     setMotionStopped(next)
     writeFlag(STOP_KEY, next)
@@ -198,8 +185,7 @@ export default function Poster() {
         poster
         stopped={motionStopped}
         intro={introOn}
-        introSkip={introSkip}
-        onIntroDone={() => setIntroOn(false)}
+        onIntroDone={finishIntro}
       />
 
       {/* The cue stays in the same band as the visitor explores the artwork. */}

@@ -5,7 +5,7 @@
  * canvas per orientation, walking the named states in LAYOUTS
  * (composition-geometry.js) by a seeded, constrained-random walk. The
  * links fold into one rotating sphere, re-ink and fan out on a single
- * Motion clock. The DOM poster holds each result for three seconds.
+ * Motion clock. The DOM poster holds each result for 4.5 seconds.
  * A link's projected SVG only exists during the flight. Hover, keyboard,
  * touch and the proof handoff all use the original anchor.
  *
@@ -16,14 +16,14 @@
  *   a shape (ink-in + title), a second tap opens it.
  * - ?compose=1: static composer view of every state, shape ids labeled.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { animate, AnimatePresence, motion, motionValue, useReducedMotion } from 'motion/react'
 import { disc } from './poster-pieces.js'
 import PosterInk from './PosterInk.jsx'
 import SphereSlice from './SphereSlice.jsx'
 import { throwsFor } from './paint-geometry.js'
 import { TURN_SECONDS } from './sphere-geometry.js'
-import PosterIntro from './PosterIntro.jsx'
+import { playOrbit } from './orbit-opening.js'
 import { projects } from '../data/projects.js'
 import {
   COLORWAYS,
@@ -58,8 +58,8 @@ import {
 } from './composition-geometry.js'
 
 /* --- Poster tuning knobs (art-direct by feel) ------------------------- */
-// Introduce extra inks from a pinprick as the original intro gathers.
-const introSeed = Object.fromEntries(Object.entries(STAGES).map(([key, { w, h }]) =>
+// The dev-only registration layout has no seventh piece.
+const fallbackSeed = Object.fromEntries(Object.entries(STAGES).map(([key, { w, h }]) =>
   [key, disc(w / 2, h / 2, 0.1)],
 ))
 const CYCLE_MS = 4500 // time at rest, measured from the end of the turn
@@ -197,7 +197,7 @@ function useCast() {
   )
 }
 
-function Stage({ wrapRef, fit, stage, aspect = true, children, over = null }) {
+function Stage({ wrapRef, fit, stage, aspect = true, children }) {
   return (
     <div
       className="comp__stage-wrap"
@@ -210,9 +210,6 @@ function Stage({ wrapRef, fit, stage, aspect = true, children, over = null }) {
       >
         {children}
       </div>
-      {/* Wrapper-level layer above the stage (the poster intro), inside the
-          crop and below the band chrome */}
-      {over}
     </div>
   )
 }
@@ -267,7 +264,7 @@ function ComposerStage({ stateName, cast, orientation, typeMode, scrim, colorway
         })}
         {cast.map((shape) => {
           const l = layout[shape.id]
-          if (!l) return null // The pre-rendered intro has only its original pieces.
+          if (!l) return null // Legacy composer layouts have fewer pieces.
           const lf = LETTERFORMS[shape.id]?.[orientation]
           return (
             <div
@@ -453,7 +450,6 @@ export default function CompositionHero({
   poster = false,
   stopped = false,
   intro = false,
-  introSkip = false,
   onIntroDone,
 }) {
   const cast = useCast()
@@ -498,17 +494,8 @@ export default function CompositionHero({
 
   const stage = STAGES[orientation]
   const [wrapRef, fit] = useStageFit(stage)
-  // useStageFit starts at {scale:1,x:0,y:0} until its ResizeObserver fires;
-  // the intro clip stays hidden until the fit object has been replaced.
-  const [unmeasuredFit] = useState(fit)
-  const fitMeasured = fit !== unmeasuredFit
-  // Pointer hover on a shape during the intro skips it (the label/flood
-  // would otherwise surface over the cover).
-  const [introHoverSkip, setIntroHoverSkip] = useState(false)
   const introActive = poster && intro
-  // The one-time Blender intro ends on its original six cutouts. They
-  // feed the first pull directly and never enter the illustration walk.
-  const initial = forcedState ?? (introActive ? 'registration' : opening)
+  const initial = forcedState ?? (introActive ? 'orbit' : opening)
   const [scene, setScene] = useState({
     name: initial,
     theme: forcedTheme ?? SCENES[initial]?.theme ?? 'memphis',
@@ -566,7 +553,24 @@ export default function CompositionHero({
   }, [])
   // Finish on a complete, usable poster on any interruption. Removing the
   // SVGs reveals the already-positioned anchors in the same commit.
-  const held = composer || staticLayout || stopped || paused || overlayOpen || tabHidden || introActive
+  const interrupted = composer || staticLayout || stopped || paused || overlayOpen || tabHidden
+  const held = interrupted || introActive
+  const [initialOrientation] = useState(orientation)
+  useLayoutEffect(() => {
+    if (!introActive) return
+    if (interrupted || orientation !== initialOrientation) {
+      onIntroDone()
+      return
+    }
+    const stop = playOrbit(wrapRef.current, layout, stage, onIntroDone)
+    const events = ['pointerup', 'keydown', 'wheel']
+    for (const event of events) window.addEventListener(event, onIntroDone, { passive: true })
+    return () => {
+      stop()
+      for (const event of events) window.removeEventListener(event, onIntroDone)
+    }
+  }, [introActive, interrupted, orientation, initialOrientation, layout, stage, wrapRef, onIntroDone])
+
   // Keep a shared illustration on resize. Otherwise switch both the
   // drawing and its inks before the new layout can paint, even if paused.
   if (lastOrientation !== orientation && !harness && !introActive && !rotation.includes(stateName)) {
@@ -674,7 +678,6 @@ export default function CompositionHero({
   // Entering always TAKES the hover, replacing any previous shape's claim
   // — shared by pointer-enter and keyboard focus so the two can't stack.
   const enterShape = (shape) => {
-    if (introActive) setIntroHoverSkip(true)
     clearTimeout(resumeTimer.current)
     hoveredRef.current = shape.id
     setPaused(true)
@@ -850,6 +853,7 @@ export default function CompositionHero({
       className={`comp${poster ? ' comp--poster' : ''}`}
       data-theme={displayTheme}
       data-state={displayState}
+      data-opening={introActive || undefined}
       data-turning={turn ? true : undefined}
       data-armed={labelArmed || undefined}
       aria-label="Project composition — each shape opens its proof"
@@ -867,28 +871,10 @@ export default function CompositionHero({
           fit={fit}
           stage={stage}
           aspect={!poster}
-          over={
-            introActive && (
-              <PosterIntro
-                orientation={orientation}
-                stage={stage}
-                fit={fit}
-                fitMeasured={fitMeasured}
-                skip={introSkip || introHoverSkip}
-                onDone={() => {
-                  const theme = SCENES[opening].theme
-                  const skip = introSkip || introHoverSkip || staticLayout || stopped || paused || overlayOpen || tabHidden
-                  const clock = motionValue(0)
-                  setScene(s => skip ? { name: opening, theme, turn: null } : nextScene(s, opening, theme, clock))
-                  onIntroDone()
-                }}
-              />
-            )
-          }
         >
         {cast.map((shape) => {
           const l = layout[shape.id]
-          if (!l) return null // The pre-rendered intro has only its original pieces.
+          if (!l) return null // Legacy composer layouts have fewer pieces.
           const lf = LETTERFORMS[shape.id]?.[orientation]
           // R2: the at-rest fill is this shape's ROLE token, re-hued by the
           // poster's active data-theme; ink-in still lands on the DEEP FLOOD
@@ -963,10 +949,10 @@ export default function CompositionHero({
               // Pointer-enter can be synthesized by a moving edge under
               // a stationary mouse. Only intentional movement claims hover.
               onPointerMove={(e) => {
-                if (!turn && e.pointerType === 'mouse' && hoveredRef.current !== shape.id) enterShape(shape)
+                if (!turn && !introActive && e.pointerType === 'mouse' && hoveredRef.current !== shape.id) enterShape(shape)
               }}
               onPointerDown={(e) => {
-                if (turn) e.currentTarget.setPointerCapture(e.pointerId)
+                if (turn || introActive) e.currentTarget.setPointerCapture(e.pointerId)
               }}
               onPointerLeave={(e) => {
                 if (e.pointerType === 'mouse') leaveShape(shape)
@@ -989,7 +975,7 @@ export default function CompositionHero({
                   turn={turn}
                   stage={stage}
                   index={cast.length - Z[shape.id]}
-                  source={LAYOUTS[turn.name][orientation][shape.id] ?? introSeed[orientation]}
+                  source={LAYOUTS[turn.name][orientation][shape.id] ?? fallbackSeed[orientation]}
                   target={l}
                   velocity={throws[shape.id]}
                   fill={fill}

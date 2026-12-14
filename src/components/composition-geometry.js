@@ -5,7 +5,7 @@
  *
  * Y1: single cast re-pack — the about shape retired (About now opens from
  * the wordmark and the Index), network split into bristol / pinnacle /
- * prosource. The illustration roster and the intro have separate layers.
+ * prosource.
  */
 import { ILLUSTRATIONS } from './illustrated-layouts.js'
 import { plate, disc } from './poster-pieces.js'
@@ -624,8 +624,8 @@ export const LAYOUTS = {
   },
 }
 
-// Only the illustrated scenes get extra project details. The intro and
-// decorative Work banner still match their original geometric cutouts.
+// Only the illustrated scenes get extra project details. The decorative
+// Work banner still matches its original geometric cutouts.
 const details = { stellar: STELLAR }
 for (const name of POSTER_STATES) {
   const scene = LAYOUTS[name]
@@ -893,7 +893,8 @@ export function useOrientation() {
 /* Centered contain-fit of a fixed design stage inside its wrapper */
 export function useStageFit(stage) {
   const wrapRef = useRef(null)
-  const [fit, setFit] = useState({ scale: 1, x: 0, y: 0 })
+  // Avoid painting an unscaled stage before the first measurement.
+  const [fit, setFit] = useState({ scale: 0, x: 0, y: 0 })
   useEffect(() => {
     const el = wrapRef.current
     if (!el) return undefined
