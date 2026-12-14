@@ -8,6 +8,7 @@
 # Global security headers (safe everywhere).
 /*
   X-Content-Type-Options: nosniff
+  X-Robots-Tag: noindex, nofollow, noarchive
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(), microphone=(), camera=()

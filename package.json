@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "VITE_REVIEW_MODE=1 VITE_WEB3FORMS_KEY= vite build",
     "lint": "eslint .",
     "preview": "vite preview"
   },
