@@ -2,9 +2,10 @@
 import { POSTER_IDS } from './poster-scenes.js'
 import { BURST_SECONDS, contour, paintPath, sprayPath } from './paint-geometry.js'
 
-// The last two shudders overlap the melt. One revolution of the falling
+// The vibration fades into the melt. One revolution of the falling
 // paint feeds straight into the spin, with no ease-out at the handoff.
-const SHAKE = 0.72
+const VIBRATION_SECONDS = 0.72
+const VIBRATION_HZ = 13
 const MELT_START = 0.44
 const WIND_START = 0.60
 const WIND_POWER = 1.8
@@ -61,17 +62,16 @@ export function prepareSource(box, stage, index) {
     x, y, u: Math.cos(a), v: Math.sin(a),
     lead: Math.cos(a - heading), wave: Math.sin(3 * a + index),
   }))
-  // Limit the shake at the frame edge. Use the silhouette’s actual bounds
+  // Limit vibration at the frame edge. Use the silhouette’s actual bounds
   // so rotated rings and full-bleed illustrations stay in frame.
   let roomX = stage.w / 2, roomY = stage.h / 2
   for (const p of points) {
     roomX = Math.min(roomX, stage.w / 2 - Math.abs(dx + p.x))
     roomY = Math.min(roomY, stage.h / 2 - Math.abs(dy + p.y))
   }
-  const shakeX = Math.cos(heading) * ramp(roomX, 4, 29)
-  const shakeY = Math.sin(heading) * ramp(roomY, 4, 29)
-  const rock = ramp(Math.min(roomX, roomY), 4, 24)
-  return { dx, dy, distance, shakeX, shakeY, rock, radius, points }
+  const travelX = Math.min(5, Math.max(0, roomX - 1))
+  const travelY = Math.min(5, Math.max(0, roomY - 1))
+  return { dx, dy, distance, travelX, travelY, radius, points }
 }
 
 function join(points) {
@@ -234,16 +234,14 @@ export function sliceFrame(time, stage, index, source, direction, paint, pattern
     y = dy * (1 - fall) + drift * Math.sin(orbit)
     angle = now < GATHER ? 0 : spin
 
-    // Five tightening tugs along each piece’s own line of pull. Use the
-    // same clock as the melt so the details and clickable face move together.
-    const t = (now - start * 0.32) / SHAKE
+    // Vibrate about each piece’s centre without rocking the illustration.
+    // Offset the phases so neighbouring colours move independently.
+    const t = (now - start * 0.32) / VIBRATION_SECONDS
     if (t > 0 && t < 1) {
-      const force = ramp(t, 0, 0.46) * (1 - ramp(t, 0.78, 1))
-      const beat = 2 * PI * (3.8 * t + 1.2 * t * t)
-      const tug = force * (6 + 22 * Math.sin(beat))
-      x += tug * source.shakeX
-      y += tug * source.shakeY
-      angle += direction * 1.75 * source.rock * force * Math.cos(beat)
+      const gain = ramp(t, 0, 0.42) * (1 - ramp(t, 0.76, 1))
+      const wave = 2 * PI * VIBRATION_HZ * now + 3 * orbit
+      x += source.travelX * gain * Math.sin(wave)
+      y += source.travelY * gain * 0.55 * Math.cos(wave)
     }
   } else {
     // Launch along the throws. Clamp on contact with the canvas.
