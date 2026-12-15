@@ -45,7 +45,10 @@ function Lightbox({ item, onClose, restoreTo }) {
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') {
+        e.stopPropagation() // Leave the underlying project open.
+        onClose()
+      }
       if (e.key === 'Tab') {
         e.preventDefault() // one focusable (close) — keep focus inside
         closeRef.current?.focus()

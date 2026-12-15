@@ -43,11 +43,11 @@ function intrinsicSize(src) {
   return {}
 }
 
-export default function ProofMedia({ item, active = false, near = false }) {
+export default function ProofMedia({ item, active = false, near = false, crop, startOnRequest = false }) {
   const reducedMotion = useReducedMotion()
   const { open: openLightbox } = useLightbox()
   const videoRef = useRef(null)
-  const [tapPlay, setTapPlay] = useState(false)
+  const [tapPlay, setTapPlay] = useState(startOnRequest)
   const [mounted, setMounted] = useState(false)
   // C: the viewer's own say over playback (non-reduced motion). 'auto'
   // follows the panel (play while active); 'paused' sticks until they
@@ -57,6 +57,7 @@ export default function ProofMedia({ item, active = false, near = false }) {
   const [lastActive, setLastActive] = useState(active)
   if (lastActive !== active) {
     setLastActive(active)
+    if (!active && tapPlay) setTapPlay(false)
     if (userPlay === 'playing') setUserPlay('auto')
   }
   const captionId = useId()
@@ -154,54 +155,56 @@ export default function ProofMedia({ item, active = false, near = false }) {
           </div>
         )}
 
-        {hasVideo && !mounted && (
-          <div className="pm__pending-wrap">
-            <img src={item.poster} alt={item.alt ?? item.caption ?? ''} loading="lazy" />
-            {reducedMotion && (
-              <button
-                type="button"
-                className="pm__play"
-                aria-label={`Play clip: ${item.caption ?? 'project video'}`}
-                onClick={() => setTapPlay(true)}
-              >
-                &#9654;
-              </button>
-            )}
-          </div>
-        )}
+        <ClipWindow crop={crop}>
+          {hasVideo && !mounted && (
+            <div className="pm__pending-wrap">
+              <img src={item.poster} alt={item.alt ?? item.caption ?? ''} loading="lazy" />
+              {reducedMotion && (
+                <button
+                  type="button"
+                  className="pm__play"
+                  aria-label={`Play clip: ${item.caption ?? 'project video'}`}
+                  onClick={() => setTapPlay(true)}
+                >
+                  &#9654;
+                </button>
+              )}
+            </div>
+          )}
 
-        {hasVideo && mounted && (
-          <video
-            ref={videoRef}
-            muted
-            loop
-            playsInline
-            preload="none"
-            poster={item.poster}
-            // C: named by its caption (browser frames carry it in the URL
-            // bar, others in the figcaption); alt as the fallback name.
-            aria-labelledby={item.caption ? `${captionId}-cap` : undefined}
-            aria-label={item.caption ? undefined : item.alt}
-            // Pointer toggle in every mode; keyboard users get the button
-            // below (Enter/Space), so the video itself is not a tab stop.
-            onClick={togglePlay}
-          >
-            {/* Source order = smaller encode first so the browser picks the
-                lighter file. Default webm-first; item.mp4First flips it for
-                the clips whose mp4 encoded smaller than the webm (measured). */}
-            {item.mp4First ? (
-              <>
-                {item.srcMp4 && <source src={item.srcMp4} type="video/mp4" />}
-                {item.srcWebm && <source src={item.srcWebm} type="video/webm" />}
-              </>
-            ) : (
-              <>
-                {item.srcWebm && <source src={item.srcWebm} type="video/webm" />}
-                {item.srcMp4 && <source src={item.srcMp4} type="video/mp4" />}
-              </>
-            )}
-          </video>
-        )}
+          {hasVideo && mounted && (
+            <video
+              ref={videoRef}
+              muted
+              loop
+              playsInline
+              preload="none"
+              poster={item.poster}
+              // C: named by its caption (browser frames carry it in the URL
+              // bar, others in the figcaption); alt as the fallback name.
+              aria-labelledby={item.caption ? `${captionId}-cap` : undefined}
+              aria-label={item.caption ? undefined : item.alt}
+              // Pointer toggle in every mode; keyboard users get the button
+              // below (Enter/Space), so the video itself is not a tab stop.
+              onClick={togglePlay}
+            >
+              {/* Source order = smaller encode first so the browser picks the
+                  lighter file. Default webm-first; item.mp4First flips it for
+                  the clips whose mp4 encoded smaller than the webm (measured). */}
+              {item.mp4First ? (
+                <>
+                  {item.srcMp4 && <source src={item.srcMp4} type="video/mp4" />}
+                  {item.srcWebm && <source src={item.srcWebm} type="video/webm" />}
+                </>
+              ) : (
+                <>
+                  {item.srcWebm && <source src={item.srcWebm} type="video/webm" />}
+                  {item.srcMp4 && <source src={item.srcMp4} type="video/mp4" />}
+                </>
+              )}
+            </video>
+          )}
+        </ClipWindow>
 
         {hasVideo && mounted && (
           <button
@@ -221,5 +224,15 @@ export default function ProofMedia({ item, active = false, near = false }) {
         </figcaption>
       )}
     </figure>
+  )
+}
+
+// The crop moves only the picture. Browser chrome and playback stay fixed.
+function ClipWindow({ crop, children }) {
+  if (!crop) return children
+  return (
+    <div className="pm-crop" style={{ '--scale': crop.scale, '--origin': crop.origin }}>
+      {children}
+    </div>
   )
 }

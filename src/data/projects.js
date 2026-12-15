@@ -16,6 +16,8 @@ import summitRefill from '../assets/shots/summit-refill-desktop.webp'
 import summitWomens from '../assets/shots/summit-womenshealth-desktop.webp'
 import summitOphtho from '../assets/shots/summit-ophthalmology-desktop.webp'
 import summitReviews from '../assets/shots/summit-reviews-desktop.webp'
+import ourcoConcept from '../assets/shots/ourco-early-concept.webp'
+import ourcoNight from '../assets/media/ourco-night.mp4'
 import ourcoHome from '../assets/shots/ourco-home-desktop.webp'
 import ourcoHomeMobile from '../assets/shots/ourco-home-mobile.webp'
 import stellarHome from '../assets/shots/stellar-home-desktop.webp'
@@ -408,17 +410,37 @@ export const projects = [
     preview: ourcoHome,
     panels: [
       {
-        // Preston's standing framing (bold on purpose, client-led) outranks
-        // the draft file's lede here — decision logged in oneshot-report.
         type: 'statement',
-        statement: '“Built to weld.” I wanted a Houston welder to recognize their city and their trade before reading another word.',
+        statement: '“Built to weld.” I wanted a Houston welder to recognize their city and their trade before reading a word. Then I wanted them one tap away from the gases they came for.',
       },
       {
         type: 'media',
-        // Refreshed homepage description for review.
-        body: 'Ourco supplies industrial gas and welding equipment across Houston — a catalog of 4,500-plus products. The homepage puts a welder on one side of the frame and the Houston skyline on the other. Sparks fly in the foreground while an Ourco truck crosses the highway at dusk.',
-        bodyDraft: true,
-        verify: ['supplies industrial gas and welding equipment; 4,500-plus products'],
+        feature: 'scene',
+        title: 'Houston after hours.',
+        href: 'https://ourco.net/',
+        link: 'Explore the live homepage',
+        night: ourcoNight,
+        views: [
+          {
+            label: 'Full scene', scale: 1, origin: '50% 50%',
+            body: 'I put the welder on the left and downtown Houston on the right. The highway connects them. Watch for the orange truck.',
+          },
+          {
+            label: 'Skyline', scale: 1.85, origin: '82% 48%',
+            body: 'On the live homepage, sunset slowly gives way to a starry night. This clip catches Houston at dusk.',
+            nightBody: 'Watch the last light fade behind downtown Houston and the stars come out over the highway.',
+            link: 'Watch the full transition',
+          },
+          {
+            label: 'Traffic', scale: 1.85, origin: '95% 88%',
+            body: 'Follow the cars across the bayou and you’ll spot an Ourco delivery truck. I wanted to show what happens after an order leaves the shop.',
+          },
+          {
+            label: 'Sparks', scale: 2.1, origin: '13% 89%',
+            body: 'The sky changes on its own. At the steel beam, visitors can trigger a burst of welding sparks.',
+            link: 'Try the weld',
+          },
+        ],
         items: [
           {
             kind: 'video',
@@ -429,64 +451,48 @@ export const projects = [
             poster: ourcoHomePoster,
             frame: 'browser',
             caption: 'Houston at dusk in motion',
-            captionDraft: true,
             alt: 'Welding sparks fly as an orange Ourco truck crosses the highway beneath the Houston skyline at sunset.',
           },
         ],
       },
       {
         type: 'media',
-        body: 'A buyer on a job site may know exactly which gases they need. I gave them a way to select those gases and request a quote from their phone.',
-        bodyDraft: true,
+        feature: 'comparison',
+        title: 'A highway of their own.',
         items: [
           {
             kind: 'image',
-            src: ourcoHomeMobile,
-            frame: 'phone',
-            caption: 'Homepage on a phone',
-            alt: 'Ourco’s mobile homepage with a welder, a Houston sunset and a View Industrial Gases button beneath “Built to Weld.”',
+            src: ourcoConcept,
+            frame: 'browser',
+            caption: 'Early concept',
+            body: 'The first sketch had a welder, a skyline and a quiet highway. Setting the traffic in motion made the city feel alive. Putting Ourco’s truck in that traffic made it theirs.',
+            alt: 'Early Ourco homepage concept with a welder at left, a quiet Houston highway and a Let’s Connect button.',
           },
           {
             kind: 'image',
             src: ourcoHome,
-            fit: true,
             frame: 'browser',
-            caption: 'Built to weld — the homepage says so',
+            caption: 'Finished homepage',
+            body: 'The early design put “Let’s Connect” first. I gave “View Industrial Gases” the spotlight so buyers could see exactly where that first tap would take them.',
             alt: 'Ourco’s “Built to Weld” homepage with a steel frame around the welder, highway and painted Houston skyline.',
           },
-        ],
-      },
-      {
-        type: 'media',
-        items: [
-          {
-            kind: 'video',
-            srcMp4: ourcoAboutMp4,
-            mp4First: true,
-            srcWebm: ourcoAboutWebm,
-            poster: ourcoAboutPoster,
-            fit: true,
-            frame: 'browser',
-            caption: 'About — the story and what they stand on',
-            alt: 'The Ourco About page scrolls past the Houston facility sign, company values and neon welder illustration.',
-          },
-        ],
-      },
-      {
-        type: 'media',
-        items: [
           {
             kind: 'image',
-            src: ourcoGallery,
-            fit: true,
+            src: ourcoHomeMobile,
             frame: 'browser',
-            caption: 'Inside the Houston showroom',
-            alt: 'Ourco about page gallery, “The shop, the floor, the yard”: the mural, showroom and customer counter',
+            caption: 'On a phone',
+            body: 'The scene gets smaller. The next step stays in sight, right beneath “Built to Weld.”',
+            alt: 'Ourco’s mobile homepage with a welder, a Houston sunset and a View Industrial Gases button beneath “Built to Weld.”',
           },
         ],
       },
       {
         type: 'media',
+        feature: 'quote',
+        title: 'A quote from the job site.',
+        body: 'A buyer who needs oxygen and argon can select both on a phone. The quote bar keeps count as they go, so they can review their choices before requesting a price.',
+        href: 'https://ourco.net/gases/',
+        link: 'Try the gas selector',
         items: [
           {
             kind: 'video',
@@ -513,11 +519,40 @@ export const projects = [
         items: [
           {
             kind: 'video',
+            srcMp4: ourcoAboutMp4,
+            mp4First: true,
+            srcWebm: ourcoAboutWebm,
+            poster: ourcoAboutPoster,
+            fit: true,
+            frame: 'browser',
+            caption: 'About — Meet the people behind the counter',
+            alt: 'The Ourco About page scrolls past the Houston facility sign, company values and neon welder illustration.',
+          },
+        ],
+      },
+      {
+        type: 'media',
+        items: [
+          {
+            kind: 'image',
+            src: ourcoGallery,
+            fit: true,
+            frame: 'browser',
+            caption: 'Showroom — Inside the Houston shop',
+            alt: 'Ourco about page gallery, “The shop, the floor, the yard”: the mural, showroom and customer counter',
+          },
+        ],
+      },
+      {
+        type: 'media',
+        items: [
+          {
+            kind: 'video',
             srcMp4: ourcoServicesMp4,
             srcWebm: ourcoServicesWebm,
             poster: ourcoServicesPoster,
             frame: 'browser',
-            caption: 'Services — seven ways they earn the call',
+            caption: 'Services — How Ourco supports a crew',
             alt: 'Scrolling the Ourco services page from the hero into the seven services',
           },
         ],
@@ -529,16 +564,19 @@ export const projects = [
             kind: 'image',
             src: ourcoBrandDirectory,
             frame: 'browser',
-            caption: 'The brands they carry',
+            caption: 'Brands — Browse by trade',
             alt: 'Ourco brand directory: Lincoln Electric, Miller, ESAB, Hobart, DeWalt, Milwaukee and more, grouped by trade',
           },
         ],
       },
       {
         type: 'points',
-        points: ['Brand + web, ground up', 'Live at ourco.net'],
+        points: ['Houston skyline, moving traffic and interactive weld', 'Mobile gas selection and quote requests'],
       },
-      { type: 'end' },
+      {
+        type: 'end',
+        closer: 'A buyer can go straight to a quote and miss the truck entirely. Stay a few seconds and you’ll see Ourco making a delivery in its own hometown.',
+      },
     ],
   },
   /* Y1: the Pharmacy Network split into its three brands — each a proof

@@ -27,6 +27,7 @@ import {
 } from 'motion/react'
 import { aboutOverlay, getProof, projects } from '../data/projects.js'
 import { useProofOverlay } from '../context/overlay-context.js'
+import OurcoFeature from './OurcoFeature.jsx'
 import ProofMedia from './ProofMedia.jsx'
 import Quote from './Quote.jsx'
 import { motionTune, closeTransition } from './motion-tune.js'
@@ -735,6 +736,9 @@ export default function ProjectOverlay() {
           </section>
         )
       case 'media':
+        if (proof.id === 'ourco' && panel.feature) {
+          return <OurcoFeature key={panel.feature} panel={panel} active={i === activePanel} near={near} />
+        }
         return (
           <section
             className="ov-panel ov-panel--media"
@@ -849,6 +853,7 @@ export default function ProjectOverlay() {
                     </ol>
                   </>
                 )}
+                {panel.closer && <p className="ourco-closer">{panel.closer}</p>}
                 {proof.liveUrl && (
                   <a
                     className="ov-fin__live"
