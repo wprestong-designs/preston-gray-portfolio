@@ -23,7 +23,7 @@
   text-transform: uppercase;
 }
 .mast .brand { font-size: 23px; letter-spacing: -.035em; }
-.brand i { width: .36em; height: .36em; margin: 0 .19em; background: var(--lead); }
+.brand i { width: .36em; height: .36em; margin: 0 .19em; background: var(--wordmark-square); }
 a:hover:not(.project,.start), .project:hover .case-link { text-decoration: underline; text-underline-offset: 4px; }
 a:focus-visible { outline: 3px solid var(--ink); outline-offset: 5px; }
 main, footer { width: min(1160px, 90%); margin: auto; }

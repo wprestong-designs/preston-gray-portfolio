@@ -33,7 +33,7 @@
   height: 8px;
   margin-inline: 4px;
   border-radius: 0;
-  background: var(--flood-current, var(--accent));
+  background: var(--wordmark-square);
   transition: background-color 0.4s var(--ease);
   align-self: center;
 }
@@ -352,7 +352,7 @@
   height: 8px;
   margin-inline: 4px;
   border-radius: 0;
-  background: var(--flood-current, var(--accent));
+  background: var(--wordmark-square);
   transition: background-color 0.4s var(--ease);
   align-self: center;
 }
