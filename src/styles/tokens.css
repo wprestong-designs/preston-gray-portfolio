@@ -12,6 +12,7 @@
   /* ---- constants — never themed (Rule 4 ink law, Rule 10) ---- */
   --ink: #171717;            /* all reading text on light grounds */
   --paper: #FFFFFF;          /* default ground */
+  --wordmark-square: #00C8FF;
   --anchor-fg: #FFFFFF;      /* text on any dark anchor field */
   --gray-utility: #8D99AE;   /* Floppy Disk Gray — decorative hairlines (2.9:1 on white) */
   --gray-functional: #6C7A93;/* AA-grade border step of the utility gray */
